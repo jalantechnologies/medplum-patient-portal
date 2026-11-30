@@ -253,7 +253,7 @@ const isReadableReference = (reference: Reference): boolean =>
 const namesResult = ({ display, identifier, reference }: Reference): boolean =>
   Boolean(display || identifier || reference);
 
-const summarizeUnreadableResult = (
+const summarizeUnavailableResult = (
   { display }: Reference,
   depth: number,
 ): TestResultSummary => ({
@@ -289,13 +289,19 @@ const findResult = (
   const containedObservation = source.holder.contained?.find(
     isContainedResult(reference.reference),
   );
-  const found = containedObservation
+  return containedObservation
     ? { observation: containedObservation, source }
     : findSharedResult(reference, source);
-  return found?.observation.status === OBSERVATION_STATUS.ENTERED_IN_ERROR
-    ? undefined
-    : found;
 };
+
+const findReadableResult = (
+  reference: Reference,
+  source: ResultSource,
+): FoundResult | undefined =>
+  isReadableReference(reference) ? findResult(reference, source) : undefined;
+
+const isEnteredInError = ({ observation }: FoundResult): boolean =>
+  observation.status === OBSERVATION_STATUS.ENTERED_IN_ERROR;
 
 const summarizeResults = (
   references: Reference[] | undefined,
@@ -303,13 +309,13 @@ const summarizeResults = (
   ancestors: Observation[],
 ): TestResultSummary[] =>
   (references ?? []).flatMap((reference) => {
-    if (!isReadableReference(reference)) {
+    const found = findReadableResult(reference, source);
+    if (!found) {
       return namesResult(reference)
-        ? [summarizeUnreadableResult(reference, ancestors.length)]
+        ? [summarizeUnavailableResult(reference, ancestors.length)]
         : [];
     }
-    const found = findResult(reference, source);
-    if (!found || ancestors.includes(found.observation)) {
+    if (isEnteredInError(found) || ancestors.includes(found.observation)) {
       return [];
     }
     return [
@@ -321,18 +327,20 @@ const summarizeResults = (
     ];
   });
 
-const findReadableResult = (
+const findResultInEffect = (
   reference: Reference,
   source: ResultSource,
-): FoundResult | undefined =>
-  isReadableReference(reference) ? findResult(reference, source) : undefined;
+): FoundResult | undefined => {
+  const found = findReadableResult(reference, source);
+  return found && !isEnteredInError(found) ? found : undefined;
+};
 
 const collectMembers = (
   { observation, source }: FoundResult,
   members: Set<Observation> = new Set(),
 ): Set<Observation> => {
   for (const reference of observation.hasMember ?? []) {
-    const member = findReadableResult(reference, source);
+    const member = findResultInEffect(reference, source);
     if (member && !members.has(member.observation)) {
       members.add(member.observation);
       collectMembers(member, members);
@@ -355,7 +363,7 @@ const listReportResults = (
   source: ResultSource,
 ): Reference[] => {
   const listedResults = (references ?? []).map((reference) => ({
-    found: findReadableResult(reference, source),
+    found: findResultInEffect(reference, source),
     reference,
   }));
   const membersByPanel = new Map(

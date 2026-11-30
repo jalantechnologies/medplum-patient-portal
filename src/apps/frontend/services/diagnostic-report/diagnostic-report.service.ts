@@ -21,14 +21,6 @@ import {
 import MedplumService from "../medplum/medplum.service";
 
 export default class DiagnosticReportService extends MedplumService {
-  private static readonly resultFilters: Filter[] = [
-    {
-      code: SEARCH_PARAMETER.STATUS,
-      operator: Operator.NOT,
-      value: OBSERVATION_STATUS.ENTERED_IN_ERROR,
-    },
-  ];
-
   listReports = async (
     parameters: ListDiagnosticReportsParameters,
   ): Promise<ServiceResponse<DiagnosticReportPage>> => {
@@ -111,7 +103,6 @@ export default class DiagnosticReportService extends MedplumService {
     const observations = await this.searchByIdentifiers(
       RESOURCE_TYPE.OBSERVATION,
       identifiers,
-      DiagnosticReportService.resultFilters,
     );
     return this.addResults(
       new Map([
@@ -120,8 +111,14 @@ export default class DiagnosticReportService extends MedplumService {
           (observation) => [observation.id, observation] as const,
         ),
       ]),
-      observations.flatMap(DiagnosticReportService.listResultReferences),
+      observations
+        .filter(DiagnosticReportService.isInEffect)
+        .flatMap(DiagnosticReportService.listResultReferences),
     );
+  }
+
+  private static isInEffect({ status }: Observation): boolean {
+    return status !== OBSERVATION_STATUS.ENTERED_IN_ERROR;
   }
 
   private static listResultReferences(holder: ResultHolder): Reference[] {
