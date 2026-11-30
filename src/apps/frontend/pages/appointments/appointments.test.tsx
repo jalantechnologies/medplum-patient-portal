@@ -275,6 +275,9 @@ const listVisitTitles = async (panel: HTMLElement, tabKey: string) =>
     (card) => readCard(card, tabKey).title,
   );
 
+const getRetryButton = () =>
+  within(screen.getByTestId("appointments-error-retry")).getByRole("button");
+
 const findVisitSearch = (
   medplum: MockClient,
   calls: Parameters<MockClient["search"]>[],
@@ -540,6 +543,31 @@ describe("Appointments", () => {
     }
   });
 
+  it("sends one search for each tab, and none for visits with no start, which neither tab can list", async () => {
+    receiveRecordsAt(RECEIVED_AT);
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const search = vi.spyOn(medplum, "search");
+    renderAppointments(medplum);
+    await screen.findByTestId(`${UPCOMING}-empty`);
+    await openTab(user, PAST_VISITS);
+    await screen.findByTestId(`${PAST_VISITS}-empty`);
+
+    const visitSearches = search.mock.calls
+      .filter(([resourceType]) => resourceType === RESOURCE_TYPE.APPOINTMENT)
+      .map(([resourceType, query]) =>
+        readSearchRequest(medplum, resourceType, query),
+      );
+    expect(visitSearches).toHaveLength(2);
+    for (const visitSearch of visitSearches) {
+      expect(visitSearch.filters).toContainEqual({
+        code: SEARCH_PARAMETER.DATE,
+        operator: Operator.MISSING,
+        value: String(false),
+      });
+    }
+  });
+
   it("lists every upcoming visit, past the first page, soonest first", async () => {
     receiveRecordsAt(RECEIVED_AT);
     const medplum = new MockClient({ profile: HomerSimpson });
@@ -580,6 +608,42 @@ describe("Appointments", () => {
     const titles = await listVisitTitles(panel, UPCOMING);
     expect(titles.at(-1)).toBe(`Visit ${visitCount}`);
     expect(screen.queryByTestId(`${UPCOMING}-more`)).not.toBeInTheDocument();
+  });
+
+  it("shows an error and no part of Upcoming when its second page cannot be read, and lists every visit once the patient tries again", async () => {
+    receiveRecordsAt(RECEIVED_AT);
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const visitCount = constant.SEARCH_PAGE_SIZE + 1;
+    for (let index = 0; index < visitCount; index += 1) {
+      await createVisit(
+        medplum,
+        `Visit ${index + 1}`,
+        new Date(Date.UTC(2026, 10, 1 + index, 15)).toISOString(),
+      );
+    }
+    let isSecondPageReachable = false;
+    answerVisitsAsServer(medplum, async (resourceType, searchRequest) => {
+      const isSecondPage =
+        resourceType === RESOURCE_TYPE.APPOINTMENT &&
+        (searchRequest.offset ?? 0) > 0;
+      if (isSecondPage && !isSecondPageReachable) {
+        throw networkFailure();
+      }
+    });
+    renderAppointments(medplum);
+
+    const error = await screen.findByTestId("appointments-error");
+    expect(error).toHaveTextContent(constant.DEFAULT_ERROR_MESSAGE);
+    const panel = screen.getByTestId(`${UPCOMING}-panel`);
+    expect(within(panel).queryAllByTestId(`${UPCOMING}-record`)).toEqual([]);
+    isSecondPageReachable = true;
+    await user.click(getRetryButton());
+
+    await waitFor(async () =>
+      expect(await listVisitCards(panel, UPCOMING)).toHaveLength(visitCount),
+    );
+    expect(screen.queryByTestId("appointments-error")).not.toBeInTheDocument();
   });
 
   it("shows the newest page of past visits first, and the older ones when the patient asks for more, with each one's place", async () => {
@@ -673,7 +737,9 @@ describe("Appointments", () => {
 
     await user.click(screen.getByTestId(`${PAST_VISITS}-more`));
 
-    const error = await screen.findByTestId("appointments-error");
+    expect(await screen.findByTestId("appointments-error")).toHaveTextContent(
+      constant.DEFAULT_ERROR_MESSAGE,
+    );
     expect(await listVisitCards(panel, PAST_VISITS)).toHaveLength(
       constant.SEARCH_PAGE_SIZE,
     );
@@ -681,7 +747,7 @@ describe("Appointments", () => {
       screen.queryByTestId(`${PAST_VISITS}-unavailable`),
     ).not.toBeInTheDocument();
     areVisitsReachable = true;
-    await user.click(within(error).getByRole("button", { name: "Try again" }));
+    await user.click(getRetryButton());
 
     await waitFor(async () =>
       expect(await listVisitCards(panel, PAST_VISITS)).toHaveLength(visitCount),
@@ -785,11 +851,7 @@ describe("Appointments", () => {
       UPCOMING,
     );
 
-    await user.click(
-      within(card).getByRole("button", {
-        name: "Details & preparation: Care review",
-      }),
-    );
+    await user.click(within(card).getByTestId(`${UPCOMING}-record-view`));
 
     const dialog = await screen.findByTestId("appointment-dialog");
     expect(dialog).toHaveAccessibleName("Appointment details");
@@ -942,9 +1004,7 @@ describe("Appointments", () => {
       const error = await screen.findByTestId("appointments-error");
       expect(error).toHaveTextContent(constant.DEFAULT_ERROR_MESSAGE);
       areVisitsReachable = true;
-      await user.click(
-        within(error).getByRole("button", { name: "Try again" }),
-      );
+      await user.click(getRetryButton());
 
       expect(
         (
@@ -982,7 +1042,7 @@ describe("Appointments", () => {
       ),
     );
     areSourcesReachable = true;
-    await user.click(within(error).getByRole("button", { name: "Try again" }));
+    await user.click(getRetryButton());
 
     await waitFor(() =>
       expect(readCard(card, UPCOMING).place).toBe(
@@ -1003,9 +1063,10 @@ describe("Appointments", () => {
       screen.getByTestId(`${UPCOMING}-panel`),
       UPCOMING,
     );
-    const detailsButton = within(card).getByRole("button", {
-      name: "Details & preparation: Care review",
-    });
+    const detailsButton = within(card).getByTestId(`${UPCOMING}-record-view`);
+    expect(detailsButton).toHaveAccessibleName(
+      "Details & preparation: Care review",
+    );
 
     for (
       let step = 0;

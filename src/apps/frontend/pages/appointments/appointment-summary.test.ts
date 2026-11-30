@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 import {
   APPOINTMENT_PARTICIPANT_STATUS,
   APPOINTMENT_STATUS,
+  CONTAINED_REFERENCE_PREFIX,
+  REFERENCE_HISTORY_SEGMENT,
   RESOURCE_TYPE,
 } from "../../constants/fhir";
 import { oakDermatology } from "../../test-medplum";
@@ -57,12 +59,7 @@ const summarize = (
       ...overrides,
     },
     {
-      locations: new Map(
-        locations.map((location) => [
-          `${RESOURCE_TYPE.LOCATION}/${location.id}`,
-          location,
-        ]),
-      ),
+      locations: new Map(locations.map((location) => [location.id, location])),
       nextPosition: null,
       resources: [],
     },
@@ -170,6 +167,70 @@ describe("summarizeAppointment", () => {
         [{ ...oakOffice, id: "annex", address: undefined }],
       ).address,
     ).toBe("Oak Synthetic Dermatology office, Old office");
+  });
+
+  it("gives the address of a place the visit names by one of its versions", () => {
+    expect(
+      summarize(
+        {
+          participant: [
+            takePart({
+              reference: `${RESOURCE_TYPE.LOCATION}/${oakOffice.id}/${REFERENCE_HISTORY_SEGMENT}/2`,
+            }),
+          ],
+        },
+        [oakOffice],
+      ).address,
+    ).toBe("120 Example Lane, Austin, TX");
+  });
+
+  it("names a clinician and a place the visit names by their kind alone, with no reference", () => {
+    const summary = summarize({
+      participant: [
+        takePart({
+          type: RESOURCE_TYPE.PRACTITIONER,
+          display: "Dr. Mira Synthetic",
+        }),
+        takePart({
+          type: RESOURCE_TYPE.LOCATION,
+          display: "Oak Synthetic Dermatology, Suite 200",
+        }),
+      ],
+    });
+
+    expect(summary.clinician).toBe("Dr. Mira Synthetic");
+    expect(summary.address).toBe("Oak Synthetic Dermatology, Suite 200");
+  });
+
+  it("reads a place and a clinician kept inside the visit", () => {
+    const summary = summarize({
+      contained: [
+        { ...oakOffice, id: "office" },
+        {
+          resourceType: RESOURCE_TYPE.PRACTITIONER,
+          id: "doctor",
+          name: [{ prefix: ["Dr."], given: ["Mira"], family: "Synthetic" }],
+        },
+      ],
+      participant: [
+        takePart({ reference: `${CONTAINED_REFERENCE_PREFIX}office` }),
+        takePart({ reference: `${CONTAINED_REFERENCE_PREFIX}doctor` }),
+      ],
+    });
+
+    expect(summary.address).toBe("120 Example Lane, Austin, TX");
+    expect(summary.clinician).toBe("Dr. Mira Synthetic");
+  });
+
+  it("names nothing for a reference to something the visit does not keep inside it", () => {
+    const summary = summarize({
+      participant: [
+        takePart({ reference: `${CONTAINED_REFERENCE_PREFIX}missing` }),
+      ],
+    });
+
+    expect(summary.address).toBe("");
+    expect(summary.clinician).toBe("");
   });
 
   it("gives no address to a visit with no place", () => {

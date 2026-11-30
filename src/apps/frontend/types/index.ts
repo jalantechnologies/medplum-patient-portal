@@ -8,7 +8,7 @@ import type {
   AppointmentPage,
   AppointmentSearch,
   ListAppointmentsParameters,
-  LocationsByReference,
+  LocationsByIdentifier,
 } from "./appointment";
 import {
   AsynchronousOperationError,
@@ -112,7 +112,7 @@ export {
   type ListRecordsParameters,
   type ListRecordSourcesParameters,
   type ListVitalSignsParameters,
-  type LocationsByReference,
+  type LocationsByIdentifier,
   type MedicationRequestPage,
   type MedicationRequestSearch,
   type MedicationsByReference,

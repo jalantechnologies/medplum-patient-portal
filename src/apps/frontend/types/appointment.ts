@@ -5,10 +5,10 @@ import type { ListRecordsParameters } from "./record-filter";
 import type { RecordSearch } from "./record-list-tab";
 import type { SearchPage } from "./search-page";
 
-export type LocationsByReference = ReadonlyMap<string, Location>;
+export type LocationsByIdentifier = ReadonlyMap<string, Location>;
 
 export interface AppointmentPage extends SearchPage<WithId<Appointment>> {
-  locations: LocationsByReference;
+  locations: LocationsByIdentifier;
 }
 
 export type AppointmentSearch = RecordSearch<

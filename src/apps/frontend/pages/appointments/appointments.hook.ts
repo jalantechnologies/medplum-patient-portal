@@ -18,11 +18,17 @@ import {
   useRecordSourceNames,
 } from "../../hooks";
 import type { AppointmentPage, Nullable, RecordListTab } from "../../types";
-import { readAppointmentsTabKey } from "../../utilities";
 import {
   summarizeAppointment,
   type AppointmentSummary,
 } from "./appointment-summary";
+
+type AppointmentsTabKey =
+  (typeof APPOINTMENTS_TAB)[keyof typeof APPOINTMENTS_TAB]["key"];
+
+const appointmentsTabKeys: AppointmentsTabKey[] = Object.values(
+  APPOINTMENTS_TAB,
+).map(({ key }) => key);
 
 const APPOINTMENT_TAB_TEXT = {
   UPCOMING: {
@@ -36,6 +42,16 @@ const APPOINTMENT_TAB_TEXT = {
     emptyTitle: "No past visits",
   },
 } as const;
+
+const readAppointmentsTabKey = (
+  search: URLSearchParams,
+): AppointmentsTabKey => {
+  const requestedTabKey = search.get(ROUTE_SEARCH_PARAMETER.TAB);
+  return (
+    appointmentsTabKeys.find((tabKey) => tabKey === requestedTabKey) ??
+    APPOINTMENTS_TAB.UPCOMING.key
+  );
+};
 
 const useAppointmentsAddress = () => {
   const { hash, state } = useLocation();

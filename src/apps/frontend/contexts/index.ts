@@ -3,12 +3,10 @@ import {
   useAllergyIntoleranceContext,
 } from "./allergy-intolerance.context";
 import {
-  AppointmentListContext,
-  useAppointmentListContext,
-} from "./appointment-list.context";
-import {
   AppointmentContext,
+  AppointmentListContext,
   useAppointmentContext,
+  useAppointmentListContext,
 } from "./appointment.context";
 import {
   AuthenticationContext,

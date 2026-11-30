@@ -2,13 +2,22 @@ import type { Appointment } from "@medplum/fhirtypes";
 import { createContext, useContext, useMemo } from "react";
 
 import { useReader } from "../hooks";
-import type { AsynchronousResultState, Nullable } from "../types";
+import type {
+  AppointmentSearch,
+  AsynchronousResultState,
+  Nullable,
+} from "../types";
 
 type AppointmentContextType = {
   getNextAppointment: (
     patientReference: string,
   ) => Promise<Nullable<Appointment>>;
   nextAppointmentState: AsynchronousResultState<Appointment>;
+};
+
+type AppointmentListContextType = {
+  pastAppointments: AppointmentSearch;
+  upcomingAppointments: AppointmentSearch;
 };
 
 export const AppointmentContext =
@@ -32,4 +41,17 @@ export const useAppointmentContext = () => {
     }),
     [error, getNextAppointment, isLoading, result],
   );
+};
+
+export const AppointmentListContext =
+  createContext<Nullable<AppointmentListContextType>>(null);
+
+export const useAppointmentListContext = (): AppointmentListContextType => {
+  const appointmentListContext = useContext(AppointmentListContext);
+  if (!appointmentListContext) {
+    throw new Error(
+      "useAppointmentListContext must be used inside AppointmentListProvider",
+    );
+  }
+  return appointmentListContext;
 };

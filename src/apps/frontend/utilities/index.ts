@@ -1,7 +1,4 @@
-import {
-  buildUpcomingVisitPath,
-  readAppointmentsTabKey,
-} from "./appointments-address";
+import { buildUpcomingVisitPath } from "./appointments-address";
 import { describeActiveCarePlans } from "./care-plan-text";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
@@ -33,6 +30,5 @@ export {
   nameAllergyIntolerance,
   nameCodeableConcept,
   omitRepeatedDetail,
-  readAppointmentsTabKey,
   readHealthRecordsTabKey,
 };

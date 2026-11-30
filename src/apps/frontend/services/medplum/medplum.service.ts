@@ -43,6 +43,7 @@ interface NewestFirstSearch {
   dateParameter: string;
   filters: Filter[];
   include?: IncludeTarget[];
+  skipsUndatedRecords?: boolean;
 }
 
 interface LastUpdatedSearch {
@@ -477,7 +478,7 @@ export default class MedplumService {
         page: { nextPosition: { ...position, offset }, resources },
       };
     }
-    if (!position.hasDate) {
+    if (!position.hasDate || search.skipsUndatedRecords) {
       return { includedResources, page: { nextPosition: null, resources } };
     }
     const undated = await this.searchFrom(

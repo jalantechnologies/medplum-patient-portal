@@ -69,6 +69,6 @@ Harper's results mirror Quinn's. Three more checks:
 - **Medplum's Default Patient Access Policy, unchanged.** Nothing to set up on a new project, and it already keeps patients apart. Not chosen: it lets a patient change or create their own clinical records through the API (a care plan marked revoked in the check above), on resource types the portal never shows, and its contents follow Medplum's releases rather than the portal's.
 - **`_compartment=%patient` for every type, as Medplum's default does.** One pattern for every type. Not chosen: a compartment also holds records in which the patient is only a performer, such as another patient's care plan.
 - **`readonly` on each entry.** Grants read, vread, history and search. Not chosen: Medplum deprecates it, and the portal mostly searches.
-- **`search` on `Medication`, `Organization` and `Location`.** Not chosen: Medplum does not apply the patient limit to a `_has` condition, so a patient could list the medicines or clinics of another patient.
+- **`search` on `Medication`, `Organization` and `Location`.** Not chosen: Medplum does not apply the patient limit to a `_has` condition, so a patient could list the medicines, clinics or places of another patient.
 - **Filtering in the app.** Ruled out by Medplum's rules and `AGENTS.md`: a patient who calls the API directly is not stopped.
 - **A setup script or Bot that applies the policy.** Not chosen: it needs admin credentials, and the policy is one resource to create.

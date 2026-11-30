@@ -1,6 +1,5 @@
 import {
   formatSearchQuery,
-  getReferenceString,
   Operator,
   type Filter,
   type IncludeTarget,
@@ -18,7 +17,7 @@ import {
   ServiceResponse,
   type AppointmentPage,
   type ListAppointmentsParameters,
-  type LocationsByReference,
+  type LocationsByIdentifier,
 } from "../../types";
 import MedplumService from "../medplum/medplum.service";
 
@@ -105,6 +104,7 @@ export default class AppointmentService extends MedplumService {
         ...MedplumService.toRecordFilters(recordFilter),
       ],
       include: [AppointmentService.visitLocation],
+      skipsUndatedRecords: true,
     };
   }
 
@@ -133,13 +133,13 @@ export default class AppointmentService extends MedplumService {
 
   private static mapLocations(
     includedResources: WithId<Resource>[],
-  ): LocationsByReference {
+  ): LocationsByIdentifier {
     return new Map(
       includedResources
         .filter((resource): resource is WithId<Location> =>
           MedplumService.isOfType(resource, RESOURCE_TYPE.LOCATION),
         )
-        .map((location) => [getReferenceString(location), location]),
+        .map((location) => [location.id, location]),
     );
   }
 }
