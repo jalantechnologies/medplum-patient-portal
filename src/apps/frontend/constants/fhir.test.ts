@@ -20,6 +20,7 @@ import type {
   DiagnosticReport,
   Immunization,
   List,
+  Location,
   Medication,
   MedicationRequest,
   Observation,
@@ -291,6 +292,7 @@ describe("patient access policy", () => {
   );
 
   const resourceTypesAboutNoPatient: string[] = [
+    RESOURCE_TYPE.LOCATION,
     RESOURCE_TYPE.MEDICATION,
     RESOURCE_TYPE.ORGANIZATION,
   ];
@@ -331,6 +333,20 @@ describe("patient access policy", () => {
       expect(
         listAllowedInteractions(medication, fillPolicyFor(patient)),
       ).toEqual([AccessPolicyInteraction.READ, AccessPolicyInteraction.VREAD]);
+    }
+  });
+
+  it("lets every patient only read a clinic's place by its identifier, never search places, so no patient can find where another patient's visits are", () => {
+    const place: Location = {
+      resourceType: RESOURCE_TYPE.LOCATION,
+      name: "Oak Synthetic Dermatology, Austin",
+      address: { line: ["120 Example Lane"], city: "Austin", state: "TX" },
+    };
+
+    for (const patient of [quinn, harper]) {
+      expect(listAllowedInteractions(place, fillPolicyFor(patient))).toEqual([
+        AccessPolicyInteraction.READ,
+      ]);
     }
   });
 

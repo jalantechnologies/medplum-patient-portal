@@ -1,3 +1,7 @@
+import {
+  buildUpcomingVisitPath,
+  readAppointmentsTabKey,
+} from "./appointments-address";
 import { describeActiveCarePlans } from "./care-plan-text";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
@@ -18,6 +22,7 @@ import { isSameRecordFilter } from "./record-filter";
 export {
   buildHealthRecordsTabPath,
   buildHealthRecordsTabSearch,
+  buildUpcomingVisitPath,
   describeActiveCarePlans,
   describeCount,
   formatRecordDate,
@@ -28,5 +33,6 @@ export {
   nameAllergyIntolerance,
   nameCodeableConcept,
   omitRepeatedDetail,
+  readAppointmentsTabKey,
   readHealthRecordsTabKey,
 };

@@ -10,7 +10,11 @@ import {
   useRecordSourceContext,
 } from "../../contexts";
 import type { Fact, Nullable } from "../../types";
-import { describeActiveCarePlans, describeCount } from "../../utilities";
+import {
+  buildUpcomingVisitPath,
+  describeActiveCarePlans,
+  describeCount,
+} from "../../utilities";
 import { summarizeCarePlan } from "./care-plan-summary";
 
 const SOURCE_COUNT_WORDS = {
@@ -41,14 +45,18 @@ interface HomeReads {
   recordSource: ReturnType<typeof useRecordSourceContext>;
 }
 
+interface HomeFacts extends Record<
+  "activeCarePlans" | "availableSources" | "nextVisit",
+  Fact
+> {
+  nextVisitPath: Nullable<string>;
+}
+
 const describeFacts = ({
   appointment,
   carePlan,
   recordSource,
-}: HomeReads): Record<
-  "activeCarePlans" | "availableSources" | "nextVisit",
-  Fact
-> => ({
+}: HomeReads): HomeFacts => ({
   activeCarePlans: {
     hasFailed: carePlan.activeCarePlanCountError !== null,
     isLoading: carePlan.isActiveCarePlanCountLoading,
@@ -69,6 +77,9 @@ const describeFacts = ({
     isLoading: appointment.isNextAppointmentLoading,
     value: describeNextVisit(appointment.nextAppointment),
   },
+  nextVisitPath: appointment.nextAppointment?.id
+    ? buildUpcomingVisitPath(appointment.nextAppointment.id)
+    : null,
 });
 
 const describeSections = ({ carePlan, recordSource }: HomeReads) => ({

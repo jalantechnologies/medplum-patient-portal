@@ -33,6 +33,10 @@
       "interaction": ["search"]
     },
     {
+      "resourceType": "Location",
+      "interaction": ["read"]
+    },
+    {
       "resourceType": "Medication",
       "interaction": ["read", "vread"]
     },

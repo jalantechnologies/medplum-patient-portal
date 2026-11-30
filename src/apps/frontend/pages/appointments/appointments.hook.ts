@@ -1,0 +1,132 @@
+import { getReferenceString, type WithId } from "@medplum/core";
+import type { Appointment } from "@medplum/fhirtypes";
+import { useMedplumProfile } from "@medplum/react-hooks";
+import type { Key } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+
+import {
+  APPOINTMENTS_TAB,
+  ROUTE_SEARCH_PARAMETER,
+} from "../../constants/routes";
+import {
+  useAppointmentListContext,
+  useRecordSourceContext,
+} from "../../contexts";
+import {
+  useRecordFilter,
+  useRecordListTab,
+  useRecordSourceNames,
+} from "../../hooks";
+import type { AppointmentPage, Nullable, RecordListTab } from "../../types";
+import { readAppointmentsTabKey } from "../../utilities";
+import {
+  summarizeAppointment,
+  type AppointmentSummary,
+} from "./appointment-summary";
+
+const APPOINTMENT_TAB_TEXT = {
+  UPCOMING: {
+    ...APPOINTMENTS_TAB.UPCOMING,
+    emptyDescription: "No upcoming visit has been shared.",
+    emptyTitle: "No upcoming visits",
+  },
+  PAST: {
+    ...APPOINTMENTS_TAB.PAST,
+    emptyDescription: "No earlier visit has been shared.",
+    emptyTitle: "No past visits",
+  },
+} as const;
+
+const useAppointmentsAddress = () => {
+  const { hash, state } = useLocation();
+  const navigate = useNavigate();
+  const [searchParameters] = useSearchParams();
+
+  const changeAddress = (change: Record<string, Nullable<string>>) => {
+    const search = new URLSearchParams(searchParameters);
+    for (const [name, value] of Object.entries(change)) {
+      if (value === null) {
+        search.delete(name);
+      } else {
+        search.set(name, value);
+      }
+    }
+    void navigate(
+      { hash, search: search.toString() },
+      { replace: true, state },
+    );
+  };
+
+  return {
+    activeTabKey: readAppointmentsTabKey(searchParameters),
+    changeAddress,
+    openedVisitIdentifier: searchParameters.get(ROUTE_SEARCH_PARAMETER.VISIT),
+  };
+};
+
+const findOpenedVisit = (
+  tabs: RecordListTab<AppointmentSummary>[],
+  activeTabKey: Key,
+  openedVisitIdentifier: Nullable<string>,
+): Nullable<AppointmentSummary> =>
+  tabs
+    .find(({ key }) => key === activeTabKey)
+    ?.records.find(({ identifier }) => identifier === openedVisitIdentifier) ??
+  null;
+
+const useAppointments = () => {
+  const profile = useMedplumProfile();
+  const patientReference = profile && getReferenceString(profile);
+  const { pastAppointments, upcomingAppointments } =
+    useAppointmentListContext();
+  const { activeTabKey, changeAddress, openedVisitIdentifier } =
+    useAppointmentsAddress();
+  const { recordSourceNames, recordSourceRequest, recordSources } =
+    useRecordSourceNames({
+      ...useRecordSourceContext(),
+      patientReference,
+    });
+  const { recordFilterChoices, recordListFilter } = useRecordFilter({
+    hasRecordSourcesFailed: recordSourceRequest.error !== null,
+    isSearchable: false,
+    recordSources,
+  });
+  const summarize = (appointment: WithId<Appointment>, page: AppointmentPage) =>
+    summarizeAppointment(appointment, page, recordSourceNames);
+  const tabs = [
+    useRecordListTab({
+      ...upcomingAppointments,
+      ...recordListFilter,
+      activeTabKey,
+      patientReference,
+      summarize,
+      text: APPOINTMENT_TAB_TEXT.UPCOMING,
+    }),
+    useRecordListTab({
+      ...pastAppointments,
+      ...recordListFilter,
+      activeTabKey,
+      patientReference,
+      summarize,
+      text: APPOINTMENT_TAB_TEXT.PAST,
+    }),
+  ];
+
+  return {
+    activeTabKey,
+    closeVisit: () => changeAddress({ [ROUTE_SEARCH_PARAMETER.VISIT]: null }),
+    openTab: (tabKey: Key) =>
+      changeAddress({
+        [ROUTE_SEARCH_PARAMETER.TAB]: String(tabKey),
+        [ROUTE_SEARCH_PARAMETER.VISIT]: null,
+      }),
+    openVisit: (identifier: string) =>
+      changeAddress({ [ROUTE_SEARCH_PARAMETER.VISIT]: identifier }),
+    openedVisit: findOpenedVisit(tabs, activeTabKey, openedVisitIdentifier),
+    recordFilterChoices,
+    recordSourceRequest,
+    tabs,
+  };
+};
+
+export default useAppointments;

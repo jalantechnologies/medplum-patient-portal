@@ -1,4 +1,5 @@
 import { AllergyIntoleranceProvider } from "./allergy-intolerance.provider";
+import { AppointmentListProvider } from "./appointment-list.provider";
 import { AppointmentProvider } from "./appointment.provider";
 import { AuthenticationProvider } from "./authentication.provider";
 import { CarePlanProvider } from "./care-plan.provider";
@@ -12,6 +13,7 @@ import { RecordSourceProvider } from "./record-source.provider";
 
 export {
   AllergyIntoleranceProvider,
+  AppointmentListProvider,
   AppointmentProvider,
   AuthenticationProvider,
   CarePlanProvider,

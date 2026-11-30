@@ -1,19 +1,21 @@
 import { Block } from "baseui/block";
 import type { FC } from "react";
 
-import type { Fact } from "../../types";
+import type { Fact, Nullable } from "../../types";
 import OverviewFact from "./overview-fact";
 
 interface HomeOverviewProperties {
   activeCarePlans: Fact;
   availableSources: Fact;
   nextVisit: Fact;
+  nextVisitPath: Nullable<string>;
 }
 
 const HomeOverview: FC<HomeOverviewProperties> = ({
   activeCarePlans,
   availableSources,
   nextVisit,
+  nextVisitPath,
 }) => (
   <Block
     as="dl"
@@ -39,6 +41,9 @@ const HomeOverview: FC<HomeOverviewProperties> = ({
     <OverviewFact
       {...nextVisit}
       label="Next visit"
+      link={
+        nextVisitPath ? { label: "View next visit", path: nextVisitPath } : null
+      }
       testIdentifier="next-visit"
     />
   </Block>

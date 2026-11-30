@@ -1,5 +1,6 @@
 import ApplicationError from "./application-error/application-error.page";
 import ApplicationLayout from "./application-layout/application-layout";
+import Appointments from "./appointments/appointments.page";
 import HealthProfile from "./health-profile/health-profile.page";
 import HealthRecords from "./health-records/health-records.page";
 import Home from "./home/home.page";
@@ -14,6 +15,7 @@ import TestResults from "./test-results/test-results.page";
 export {
   ApplicationError,
   ApplicationLayout,
+  Appointments,
   HealthProfile,
   HealthRecords,
   Home,

@@ -4,6 +4,12 @@ import type {
   AllergyIntoleranceSearch,
   ListAllergyIntolerancesParameters,
 } from "./allergy-intolerance";
+import type {
+  AppointmentPage,
+  AppointmentSearch,
+  ListAppointmentsParameters,
+  LocationsByReference,
+} from "./appointment";
 import {
   AsynchronousOperationError,
   type AsynchronousResult,
@@ -82,6 +88,8 @@ export {
   type ActiveAllergyIntolerancePreview,
   type AllergyIntolerancePage,
   type AllergyIntoleranceSearch,
+  type AppointmentPage,
+  type AppointmentSearch,
   type AsynchronousResult,
   type AsynchronousResultState,
   type ConditionPage,
@@ -94,6 +102,7 @@ export {
   type ImmunizationPage,
   type ImmunizationSearch,
   type ListAllergyIntolerancesParameters,
+  type ListAppointmentsParameters,
   type ListCarePlanPreviewParameters,
   type ListConditionsParameters,
   type ListDiagnosticReportsParameters,
@@ -103,6 +112,7 @@ export {
   type ListRecordsParameters,
   type ListRecordSourcesParameters,
   type ListVitalSignsParameters,
+  type LocationsByReference,
   type MedicationRequestPage,
   type MedicationRequestSearch,
   type MedicationsByReference,

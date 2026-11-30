@@ -17,6 +17,7 @@ import { ApplicationErrorBoundary } from "../components";
 import constant from "../constants";
 import routes from "../constants/routes";
 import {
+  APPOINTMENT_STATUS,
   CARE_PLAN_STATUS,
   HUMAN_NAME_USE,
   RESOURCE_TYPE,
@@ -25,6 +26,7 @@ import { AuthenticationProvider } from "../providers";
 import {
   addListedOrganizations,
   createAllergyIntolerance,
+  createAppointment,
   createCarePlan,
   createMedicationRequest,
   createRecordSources,
@@ -38,6 +40,8 @@ import { TestProviders } from "../test-providers";
 import { silenceExpectedRenderError } from "../test-render-error";
 import { ApplicationRoutes } from "./index";
 import { routeObjects } from "./route-objects";
+
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 const renderRoutes = (medplum: MockClient, path: InitialEntry = "/") => {
   const router = createMemoryRouter(routeObjects, { initialEntries: [path] });
@@ -391,6 +395,7 @@ describe("ApplicationRoutes", () => {
       [routes.MEDICATIONS, "medications-record-owner"],
       [routes.TEST_RESULTS, "test-results-record-owner"],
       [routes.HEALTH_RECORDS, "health-records-record-owner"],
+      [routes.APPOINTMENTS, "appointments-record-owner"],
     ] as const;
     for (const [path, recordOwnerTestIdentifier] of pages) {
       await act(() => router.navigate(path));
@@ -681,6 +686,7 @@ describe("ApplicationRoutes", () => {
     ["Medications", routes.MEDICATIONS, "medications"],
     ["Test results", routes.TEST_RESULTS, "test-results"],
     ["Health records", routes.HEALTH_RECORDS, "health-records"],
+    ["Appointments", routes.APPOINTMENTS, "appointments"],
   ])(
     "takes a patient to %s from the sidebar and marks it as the current page",
     async (_, path, pageTestIdentifier) => {
@@ -710,6 +716,7 @@ describe("ApplicationRoutes", () => {
     ).toEqual([
       "Home",
       "Health profile",
+      "Appointments",
       "Medications",
       "Test results",
       "Health records",
@@ -737,6 +744,30 @@ describe("ApplicationRoutes", () => {
     expect(
       getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_RECORDS),
     ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("takes a patient from Home's next visit to that visit on Appointments, marked as the current page, and Back returns to Home", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const nextVisit = await createAppointment(
+      medplum,
+      APPOINTMENT_STATUS.BOOKED,
+      new Date(Date.now() + 3 * DAY_IN_MILLISECONDS),
+    );
+    const router = renderRoutes(medplum);
+
+    await user.click(await screen.findByTestId("next-visit-link"));
+
+    expect(await screen.findByTestId("appointment-dialog")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(routes.APPOINTMENTS);
+    expect(router.state.location.search).toBe(
+      `?tab=upcoming&visit=${nextVisit.id}`,
+    );
+    expect(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.APPOINTMENTS),
+    ).toHaveAttribute("aria-current", "page");
+    await act(() => router.navigate(-1));
+    expect(await screen.findByTestId("home")).toBeInTheDocument();
   });
 
   it("opens Conditions from the sidebar's Health records link, and Back returns to the tab the patient was on", async () => {

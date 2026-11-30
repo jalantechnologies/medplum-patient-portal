@@ -17,6 +17,7 @@ import type {
 import { HomerSimpson, MockClient } from "@medplum/mock";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import constant from "../../constants";
@@ -35,6 +36,7 @@ import {
   SEARCH_TOTAL,
   SEARCH_VALUE_SEPARATOR,
 } from "../../constants/fhir";
+import routes from "../../constants/routes";
 import {
   AppointmentProvider,
   CarePlanProvider,
@@ -61,13 +63,15 @@ import Home from "./home.page";
 
 const homeInsideProviders = (medplum: MockClient, isHomeShown = true) => (
   <TestProviders medplum={medplum}>
-    <CarePlanProvider>
-      <AppointmentProvider>
-        <RecordSourceProvider>
-          {isHomeShown ? <Home /> : null}
-        </RecordSourceProvider>
-      </AppointmentProvider>
-    </CarePlanProvider>
+    <MemoryRouter>
+      <CarePlanProvider>
+        <AppointmentProvider>
+          <RecordSourceProvider>
+            {isHomeShown ? <Home /> : null}
+          </RecordSourceProvider>
+        </AppointmentProvider>
+      </CarePlanProvider>
+    </MemoryRouter>
   </TestProviders>
 );
 
@@ -241,6 +245,7 @@ describe("Home", () => {
       "No sources",
     );
     expect(screen.getByTestId("next-visit")).toHaveTextContent("None booked");
+    expect(screen.queryByTestId("next-visit-link")).not.toBeInTheDocument();
     expect(await screen.findByTestId("current-care-empty")).toHaveTextContent(
       "No care plans available",
     );
@@ -879,6 +884,25 @@ describe("Home", () => {
 
     expect(await screen.findByTestId("next-visit")).toHaveTextContent(
       `${formatVisitDay(nextVisitStart)} · 10:30 AM`,
+    );
+  });
+
+  it("links the next visit to that visit on the Appointments page, under Upcoming", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const nextVisit = await createAppointment(
+      medplum,
+      APPOINTMENT_STATUS.BOOKED,
+      daysFromNow(3, 10, 30),
+    );
+
+    renderHome(medplum);
+
+    const link = await screen.findByTestId("next-visit-link");
+    expect(link).toHaveRole("link");
+    expect(link).toHaveAccessibleName("View next visit");
+    expect(link).toHaveAttribute(
+      "href",
+      `${routes.APPOINTMENTS}?tab=upcoming&visit=${nextVisit.id}`,
     );
   });
 

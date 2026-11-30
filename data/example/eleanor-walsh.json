@@ -127,6 +127,118 @@
       }
     },
     {
+      "fullUrl": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Oak Dermatology",
+        "address": {
+          "line": ["120 Example Lane"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.oak-dermatology.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:9e7d2b14-3c6f-4a85-b1e0-2f8a4d6c7b02",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Harbor Laboratory",
+        "address": {
+          "line": ["45 Sample Street"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+          "display": "Harbor Laboratory"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.harbor-laboratory.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Maple Dental",
+        "address": {
+          "line": ["300 Placeholder Avenue"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+          "display": "Maple Dental"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.maple-dental.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:6b3f8e27-1a4d-4c59-a7e2-0d5c9b3f8a04",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.pine-family-clinic.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Pine Family Clinic",
+        "address": {
+          "line": ["18 Demo Road"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:21c8967a-275f-4754-9622-8358ae7d3eb1",
+          "display": "Pine Family Clinic"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.pine-family-clinic.example/Location|main-office"
+      }
+    },
+    {
       "fullUrl": "urn:uuid:2d5839cd-8a6b-4df9-adb3-ef949c2c2262",
       "resource": {
         "resourceType": "Patient",
@@ -1227,12 +1339,108 @@
               "display": "Dr. Mira Chen"
             },
             "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
+          }
+        ],
+        "patientInstruction": "Bring your medication list, insurance information, and questions."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|care-review"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:5f2c7a90-8e3b-4d16-a4c1-3b7e9d2f0a05",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Appointment",
+            "value": "eczema-visit"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Eczema visit",
+        "start": "2026-10-20T09:00:00-05:00",
+        "end": "2026-10-20T09:30:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:2d5839cd-8a6b-4df9-adb3-ef949c2c2262",
+              "display": "Eleanor Walsh"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
           }
         ]
       },
       "request": {
         "method": "PUT",
-        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|care-review"
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|eczema-visit"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a8d4e1b6-2f7c-4e30-9b5a-6c1d8f3e2b06",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Appointment",
+            "value": "dental-checkup"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Dental checkup",
+        "start": "2025-04-08T14:00:00-05:00",
+        "end": "2025-04-08T14:45:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:2d5839cd-8a6b-4df9-adb3-ef949c2c2262",
+              "display": "Eleanor Walsh"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+              "display": "Dr. Lena Park"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+              "display": "Maple Dental"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.maple-dental.example/Appointment|dental-checkup"
       }
     }
   ]
