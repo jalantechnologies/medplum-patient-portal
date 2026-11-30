@@ -957,6 +957,41 @@ describe("Appointments", () => {
     },
   );
 
+  it("lists the visits without their clinic and shows an error while the clinics cannot be read, and names the clinic once the patient tries again", async () => {
+    receiveRecordsAt(RECEIVED_AT);
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createEleanorsVisits(medplum);
+    let areSourcesReachable = false;
+    answerVisitsAsServer(medplum, async (resourceType) => {
+      if (resourceType === RESOURCE_TYPE.LIST && !areSourcesReachable) {
+        throw networkFailure();
+      }
+    });
+    renderAppointments(medplum);
+
+    const error = await screen.findByTestId("appointments-error");
+    expect(error).toHaveTextContent(constant.DEFAULT_ERROR_MESSAGE);
+    const [card] = await listVisitCards(
+      screen.getByTestId(`${UPCOMING}-panel`),
+      UPCOMING,
+    );
+    await waitFor(() =>
+      expect(readCard(card, UPCOMING).place).toBe(
+        "Dr. Mira Synthetic · 120 Example Lane, Austin, TX",
+      ),
+    );
+    areSourcesReachable = true;
+    await user.click(within(error).getByRole("button", { name: "Try again" }));
+
+    await waitFor(() =>
+      expect(readCard(card, UPCOMING).place).toBe(
+        `Dr. Mira Synthetic · ${oakDermatology.name} · 120 Example Lane, Austin, TX`,
+      ),
+    );
+    expect(screen.queryByTestId("appointments-error")).not.toBeInTheDocument();
+  });
+
   it("opens a visit's details with the keyboard", async () => {
     receiveRecordsAt(RECEIVED_AT);
     const user = userEvent.setup();
