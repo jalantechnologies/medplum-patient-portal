@@ -673,6 +673,13 @@ describe("summarizeDiagnosticReport", () => {
       "No value",
     ],
     [
+      "that there is none for a ratio whose sides carry only a unit",
+      {
+        valueRatio: { numerator: { unit: "mg" }, denominator: { unit: "mL" } },
+      },
+      "No value",
+    ],
+    [
       "why there is none for a ratio with no number on either side",
       {
         valueRatio: {},

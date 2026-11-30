@@ -13,10 +13,12 @@ import { formatRecordDate } from "./fhir-text";
 const RATIO_SEPARATOR = ":";
 const RANGE_SEPARATOR = " - ";
 
-const formatRatio = ({ denominator, numerator }: Ratio): string => {
-  const sides = [formatQuantity(numerator), formatQuantity(denominator)];
-  return sides.some(Boolean) ? sides.join(RATIO_SEPARATOR) : "";
-};
+const formatRatio = ({ denominator, numerator }: Ratio): string =>
+  [numerator, denominator].some((side) => side?.value !== undefined)
+    ? [formatQuantity(numerator), formatQuantity(denominator)].join(
+        RATIO_SEPARATOR,
+      )
+    : "";
 
 const formatPeriodOnPatientCalendar = ({ end, start }: Period): string => {
   const startDate = formatRecordDate(start);

@@ -406,6 +406,12 @@ describe("summarizeVitalSign", () => {
       "a ratio whose sides have no number",
       { valueRatio: { numerator: {}, denominator: {} } },
     ],
+    [
+      "a ratio whose sides carry only a unit",
+      {
+        valueRatio: { numerator: { unit: "mg" }, denominator: { unit: "mL" } },
+      },
+    ],
   ])("words nothing for a measurement recorded with %s", (_, overrides) => {
     expect(summarizeVitalSignValue(overrides)).toBe("");
   });
