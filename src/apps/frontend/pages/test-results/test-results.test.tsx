@@ -710,6 +710,39 @@ describe("Test results", () => {
     expect(memberName).toHaveStyle({ paddingLeft: "16px" });
   });
 
+  it("shows a test Medplum does not send once, under its panel, when the report lists both the panel and the test", async () => {
+    const medplum = await createMedplumWithoutSampleReport();
+    const calcium = await createReportResult(medplum, "Calcium");
+    const metabolicPanel = await createReportResult(
+      medplum,
+      "Metabolic panel",
+      {
+        hasMember: [{ ...createReference(calcium), display: "Calcium" }],
+      },
+    );
+    await createDiagnosticReport(
+      medplum,
+      "Comprehensive metabolic panel",
+      "2026-10-18",
+      [],
+      {
+        result: [
+          createReference(metabolicPanel),
+          { ...createReference(calcium), display: "Calcium" },
+        ],
+      },
+    );
+    await medplum.deleteResource(RESOURCE_TYPE.OBSERVATION, calcium.id);
+
+    renderTestResults(medplum);
+
+    const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
+    expect(listResultCells(list, LABORATORY_RESULTS)).toEqual([
+      ["Metabolic panel", "", "", ""],
+      ["Calcium", "Not available here", "", ""],
+    ]);
+  });
+
   it("shows results kept inside the report and results it points to by version", async () => {
     const medplum = await createMedplumWithoutSampleReport();
     const glucose = await createReportResult(medplum, "Glucose");

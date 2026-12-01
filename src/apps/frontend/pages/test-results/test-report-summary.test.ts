@@ -530,6 +530,107 @@ describe("summarizeDiagnosticReport", () => {
     ]);
   });
 
+  it.each([
+    ["plainly", `${RESOURCE_TYPE.OBSERVATION}/calcium`],
+    [
+      "by one of its versions",
+      `${RESOURCE_TYPE.OBSERVATION}/calcium/${REFERENCE_HISTORY_SEGMENT}/2`,
+    ],
+  ])(
+    "lists a test Medplum does not send once under its panel when the report also lists it and the panel names it %s",
+    (_, panelReference) => {
+      const metabolicPanel = buildResult("metabolic-panel", {
+        hasMember: [{ reference: panelReference, display: "Calcium" }],
+      });
+
+      expect(
+        listTestsByDepth(
+          summarize(
+            {
+              result: [
+                createReference(metabolicPanel),
+                {
+                  reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`,
+                  display: "Calcium",
+                },
+              ],
+            },
+            [metabolicPanel],
+          ),
+        ),
+      ).toEqual([
+        [0, "metabolic-panel"],
+        [1, "Calcium"],
+      ]);
+    },
+  );
+
+  it("lists a test Medplum does not send once, two levels down, when the report lists it before its outer panel", () => {
+    const calcium = {
+      reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`,
+      display: "Calcium",
+    };
+    const electrolytes = buildResult("electrolytes", { hasMember: [calcium] });
+    const metabolicPanel = buildResult("metabolic-panel", {
+      hasMember: [createReference(electrolytes)],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize({ result: [calcium, createReference(metabolicPanel)] }, [
+          metabolicPanel,
+          electrolytes,
+        ]),
+      ),
+    ).toEqual([
+      [0, "metabolic-panel"],
+      [1, "electrolytes"],
+      [2, "Calcium"],
+    ]);
+  });
+
+  it("keeps a test Medplum does not send that the report lists on its own when only a panel entered in error names it", () => {
+    const calcium = {
+      reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`,
+      display: "Calcium",
+    };
+    const mistakenPanel = buildResult("metabolic-panel", {
+      status: OBSERVATION_STATUS.ENTERED_IN_ERROR,
+      hasMember: [calcium],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize({ result: [createReference(mistakenPanel), calcium] }, [
+          mistakenPanel,
+        ]),
+      ),
+    ).toEqual([[0, "Calcium"]]);
+  });
+
+  it("keeps a missing test the report says it keeps inside itself when a shared panel names a missing test of its own by the same name", () => {
+    const missingCalcium = {
+      reference: `${CONTAINED_REFERENCE_PREFIX}calcium`,
+      display: "Calcium",
+    };
+    const metabolicPanel = buildResult("metabolic-panel", {
+      hasMember: [missingCalcium],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize(
+          { result: [createReference(metabolicPanel), missingCalcium] },
+          [metabolicPanel],
+        ),
+      ),
+    ).toEqual([
+      [0, "metabolic-panel"],
+      [1, "Calcium"],
+      [0, "Calcium"],
+    ]);
+  });
+
   it("keeps a test the report lists on its own when its panel points to a questionnaire response that shares its identifier", () => {
     const hemoglobin = buildResult("hemoglobin");
     const bloodCount = buildResult("blood-count", {

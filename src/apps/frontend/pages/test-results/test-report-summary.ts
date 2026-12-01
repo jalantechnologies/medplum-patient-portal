@@ -108,6 +108,11 @@ interface FoundResult {
   source: ResultSource;
 }
 
+interface ResultReference {
+  reference: Reference;
+  source: ResultSource;
+}
+
 const nameInterpretationCode = ({ coding }: CodeableConcept): string => {
   const code = coding?.find(
     ({ system }) =>
@@ -358,6 +363,40 @@ const isUnderOtherPanel = (
       members.has(observation) && !membersByPanel.get(observation)?.has(panel),
   );
 
+const collectMemberReferences = (
+  { observation, source }: FoundResult,
+  visitedResults: Set<Observation> = new Set([observation]),
+): ResultReference[] =>
+  (observation.hasMember ?? []).flatMap((reference) => {
+    const member = findResultInEffect(reference, source);
+    if (!member || visitedResults.has(member.observation)) {
+      return [{ reference, source }];
+    }
+    visitedResults.add(member.observation);
+    return [
+      { reference, source },
+      ...collectMemberReferences(member, visitedResults),
+    ];
+  });
+
+const namesSameResult = (
+  first: ResultReference,
+  second: ResultReference,
+): boolean => {
+  const firstParts = tryParseReference(first.reference);
+  const secondParts = tryParseReference(second.reference);
+  if (firstParts && secondParts) {
+    return firstParts[0] === secondParts[0] && firstParts[1] === secondParts[1];
+  }
+  const address = first.reference.reference;
+  return (
+    address !== undefined &&
+    address === second.reference.reference &&
+    (!address.startsWith(CONTAINED_REFERENCE_PREFIX) ||
+      first.source.holder === second.source.holder)
+  );
+};
+
 const listReportResults = (
   references: Reference[] | undefined,
   source: ResultSource,
@@ -371,10 +410,16 @@ const listReportResults = (
       found ? [[found.observation, collectMembers(found)] as const] : [],
     ),
   );
+  const memberReferences = listedResults.flatMap(({ found }) =>
+    found ? collectMemberReferences(found) : [],
+  );
   return listedResults
-    .filter(
-      ({ found }) =>
-        !found || !isUnderOtherPanel(found.observation, membersByPanel),
+    .filter(({ found, reference }) =>
+      found
+        ? !isUnderOtherPanel(found.observation, membersByPanel)
+        : !memberReferences.some((memberReference) =>
+            namesSameResult({ reference, source }, memberReference),
+          ),
     )
     .map(({ reference }) => reference);
 };
