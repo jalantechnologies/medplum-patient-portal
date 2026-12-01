@@ -68,7 +68,7 @@ export const routeObjects = [
                   {
                     path: routes.HEALTH_PROFILE,
                     element: (
-                      <MedicationRequestProvider>
+                      <MedicationRequestProvider key={routes.HEALTH_PROFILE}>
                         <AllergyIntoleranceProvider>
                           <HealthProfile />
                         </AllergyIntoleranceProvider>
@@ -78,7 +78,7 @@ export const routeObjects = [
                   {
                     path: routes.MEDICATIONS,
                     element: (
-                      <MedicationRequestProvider>
+                      <MedicationRequestProvider key={routes.MEDICATIONS}>
                         <Medications />
                       </MedicationRequestProvider>
                     ),
