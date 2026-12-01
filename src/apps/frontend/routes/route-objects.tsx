@@ -5,6 +5,7 @@ import routes from "../constants/routes";
 import {
   ApplicationError,
   ApplicationLayout,
+  Appointments,
   HealthProfile,
   HealthRecords,
   Home,
@@ -17,6 +18,7 @@ import {
 } from "../pages";
 import {
   AllergyIntoleranceProvider,
+  AppointmentListProvider,
   AppointmentProvider,
   CarePlanProvider,
   ConditionProvider,
@@ -66,7 +68,7 @@ export const routeObjects = [
                   {
                     path: routes.HEALTH_PROFILE,
                     element: (
-                      <MedicationRequestProvider>
+                      <MedicationRequestProvider key={routes.HEALTH_PROFILE}>
                         <AllergyIntoleranceProvider>
                           <HealthProfile />
                         </AllergyIntoleranceProvider>
@@ -76,7 +78,7 @@ export const routeObjects = [
                   {
                     path: routes.MEDICATIONS,
                     element: (
-                      <MedicationRequestProvider>
+                      <MedicationRequestProvider key={routes.MEDICATIONS}>
                         <Medications />
                       </MedicationRequestProvider>
                     ),
@@ -103,6 +105,14 @@ export const routeObjects = [
                           </ProcedureProvider>
                         </AllergyIntoleranceProvider>
                       </ConditionProvider>
+                    ),
+                  },
+                  {
+                    path: routes.APPOINTMENTS,
+                    element: (
+                      <AppointmentListProvider>
+                        <Appointments />
+                      </AppointmentListProvider>
                     ),
                   },
                   { path: "*", element: <NotFound /> },

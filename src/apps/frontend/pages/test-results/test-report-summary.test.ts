@@ -219,7 +219,7 @@ describe("summarizeDiagnosticReport", () => {
     expect(summarize(overrides).conclusion).toBe(conclusion);
   });
 
-  it("lists the report's results in its own order, and only those that came with it", () => {
+  it("lists the results the report points to in its own order, and no others", () => {
     const glucose = buildResult("glucose");
     const sodium = buildResult("sodium");
     const otherReportResult = buildResult("other-report-result");
@@ -227,16 +227,65 @@ describe("summarizeDiagnosticReport", () => {
     expect(
       summarize(
         {
-          result: [
-            createReference(sodium),
-            { reference: `${RESOURCE_TYPE.OBSERVATION}/not-shared` },
-            {},
-            createReference(glucose),
-          ],
+          result: [createReference(sodium), {}, createReference(glucose)],
         },
         [glucose, otherReportResult, sodium],
       ).results.map(({ test }) => test),
     ).toEqual(["sodium", "glucose"]);
+  });
+
+  it.each([
+    [
+      "by the name its reference carries",
+      { reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`, display: "Calcium" },
+      "Calcium",
+    ],
+    [
+      "as a test, when its reference carries no name",
+      { reference: `${RESOURCE_TYPE.OBSERVATION}/calcium` },
+      "Test",
+    ],
+    [
+      "kept inside the report, when the report does not hold it",
+      { reference: `${CONTAINED_REFERENCE_PREFIX}calcium`, display: "Calcium" },
+      "Calcium",
+    ],
+  ])(
+    "lists a result Medplum does not send %s, as not available here",
+    (_, missingReference, test) => {
+      const glucose = buildResult("glucose");
+
+      expect(
+        summarize({ result: [missingReference, createReference(glucose)] }, [
+          glucose,
+        ]).results.map(({ test: name, value }) => [name, value]),
+      ).toEqual([
+        [test, "Not available here"],
+        ["glucose", "No value"],
+      ]);
+    },
+  );
+
+  it("lists each result of a panel as not available here when Medplum sends none of them", () => {
+    const bloodCount = buildResult("blood-count", {
+      hasMember: [
+        {
+          reference: `${RESOURCE_TYPE.OBSERVATION}/hemoglobin`,
+          display: "Hemoglobin",
+        },
+        { reference: `${RESOURCE_TYPE.OBSERVATION}/white-cells` },
+      ],
+    });
+
+    expect(
+      summarize({ result: [createReference(bloodCount)] }, [
+        bloodCount,
+      ]).results.map(({ depth, test, value }) => [depth, test, value]),
+    ).toEqual([
+      [0, "blood-count", ""],
+      [1, "Hemoglobin", "Not available here"],
+      [1, "Test", "Not available here"],
+    ]);
   });
 
   it("lists a result kept elsewhere than Medplum by its name, as not available here", () => {
@@ -481,6 +530,107 @@ describe("summarizeDiagnosticReport", () => {
     ]);
   });
 
+  it.each([
+    ["plainly", `${RESOURCE_TYPE.OBSERVATION}/calcium`],
+    [
+      "by one of its versions",
+      `${RESOURCE_TYPE.OBSERVATION}/calcium/${REFERENCE_HISTORY_SEGMENT}/2`,
+    ],
+  ])(
+    "lists a test Medplum does not send once under its panel when the report also lists it and the panel names it %s",
+    (_, panelReference) => {
+      const metabolicPanel = buildResult("metabolic-panel", {
+        hasMember: [{ reference: panelReference, display: "Calcium" }],
+      });
+
+      expect(
+        listTestsByDepth(
+          summarize(
+            {
+              result: [
+                createReference(metabolicPanel),
+                {
+                  reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`,
+                  display: "Calcium",
+                },
+              ],
+            },
+            [metabolicPanel],
+          ),
+        ),
+      ).toEqual([
+        [0, "metabolic-panel"],
+        [1, "Calcium"],
+      ]);
+    },
+  );
+
+  it("lists a test Medplum does not send once, two levels down, when the report lists it before its outer panel", () => {
+    const calcium = {
+      reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`,
+      display: "Calcium",
+    };
+    const electrolytes = buildResult("electrolytes", { hasMember: [calcium] });
+    const metabolicPanel = buildResult("metabolic-panel", {
+      hasMember: [createReference(electrolytes)],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize({ result: [calcium, createReference(metabolicPanel)] }, [
+          metabolicPanel,
+          electrolytes,
+        ]),
+      ),
+    ).toEqual([
+      [0, "metabolic-panel"],
+      [1, "electrolytes"],
+      [2, "Calcium"],
+    ]);
+  });
+
+  it("keeps a test Medplum does not send that the report lists on its own when only a panel entered in error names it", () => {
+    const calcium = {
+      reference: `${RESOURCE_TYPE.OBSERVATION}/calcium`,
+      display: "Calcium",
+    };
+    const mistakenPanel = buildResult("metabolic-panel", {
+      status: OBSERVATION_STATUS.ENTERED_IN_ERROR,
+      hasMember: [calcium],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize({ result: [createReference(mistakenPanel), calcium] }, [
+          mistakenPanel,
+        ]),
+      ),
+    ).toEqual([[0, "Calcium"]]);
+  });
+
+  it("keeps a missing test the report says it keeps inside itself when a shared panel names a missing test of its own by the same name", () => {
+    const missingCalcium = {
+      reference: `${CONTAINED_REFERENCE_PREFIX}calcium`,
+      display: "Calcium",
+    };
+    const metabolicPanel = buildResult("metabolic-panel", {
+      hasMember: [missingCalcium],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize(
+          { result: [createReference(metabolicPanel), missingCalcium] },
+          [metabolicPanel],
+        ),
+      ),
+    ).toEqual([
+      [0, "metabolic-panel"],
+      [1, "Calcium"],
+      [0, "Calcium"],
+    ]);
+  });
+
   it("keeps a test the report lists on its own when its panel points to a questionnaire response that shares its identifier", () => {
     const hemoglobin = buildResult("hemoglobin");
     const bloodCount = buildResult("blood-count", {
@@ -547,6 +697,29 @@ describe("summarizeDiagnosticReport", () => {
         ),
       ),
     ).toEqual([[0, "hemoglobin"]]);
+  });
+
+  it("keeps a test the report lists on its own when the test it sits under in a panel was entered in error", () => {
+    const hemoglobin = buildResult("hemoglobin");
+    const mistakenSubpanel = buildResult("red-cell-indices", {
+      status: OBSERVATION_STATUS.ENTERED_IN_ERROR,
+      hasMember: [createReference(hemoglobin)],
+    });
+    const panel = buildResult("blood-count", {
+      hasMember: [createReference(mistakenSubpanel)],
+    });
+
+    expect(
+      listTestsByDepth(
+        summarize(
+          { result: [createReference(panel), createReference(hemoglobin)] },
+          [panel, mistakenSubpanel, hemoglobin],
+        ),
+      ),
+    ).toEqual([
+      [0, "blood-count"],
+      [0, "hemoglobin"],
+    ]);
   });
 
   it("keeps both results the report lists when each names the other as one of its tests", () => {
@@ -658,6 +831,35 @@ describe("summarizeDiagnosticReport", () => {
       "Not performed",
     ],
     ["that there is none", {}, "No value"],
+    [
+      "that there is none for a ratio with a note standing in for both numbers",
+      {
+        valueRatio: {
+          extension: [
+            {
+              url: "http://example.org/titer-note",
+              valueString: "Below detection",
+            },
+          ],
+        },
+      },
+      "No value",
+    ],
+    [
+      "that there is none for a ratio whose sides carry only a unit",
+      {
+        valueRatio: { numerator: { unit: "mg" }, denominator: { unit: "mL" } },
+      },
+      "No value",
+    ],
+    [
+      "why there is none for a ratio with no number on either side",
+      {
+        valueRatio: {},
+        dataAbsentReason: { coding: [{ display: "Not performed" }] },
+      },
+      "Not performed",
+    ],
   ])("shows %s as the value", (_, overrides, value) => {
     showDatesInChicago();
 

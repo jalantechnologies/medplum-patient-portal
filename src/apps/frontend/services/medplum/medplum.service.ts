@@ -43,6 +43,7 @@ interface NewestFirstSearch {
   dateParameter: string;
   filters: Filter[];
   include?: IncludeTarget[];
+  skipsUndatedRecords?: boolean;
 }
 
 interface LastUpdatedSearch {
@@ -106,7 +107,7 @@ export default class MedplumService {
 
   protected async searchPreview<PreviewResourceType extends ResourceType>(
     resourceType: PreviewResourceType,
-    search: Omit<NewestFirstSearch, "include">,
+    search: Omit<NewestFirstSearch, "include" | "skipsUndatedRecords">,
   ): Promise<SearchPreview<WithId<ExtractResource<PreviewResourceType>>>> {
     const { bundles, resources } = await this.searchNewestFirst(
       resourceType,
@@ -125,7 +126,7 @@ export default class MedplumService {
 
   protected async listNewest<NewestResourceType extends ResourceType>(
     resourceType: NewestResourceType,
-    search: Omit<NewestFirstSearch, "include">,
+    search: Omit<NewestFirstSearch, "include" | "skipsUndatedRecords">,
     count: number,
   ): Promise<WithId<ExtractResource<NewestResourceType>>[]> {
     const { resources } = await this.searchNewestFirst(
@@ -225,7 +226,6 @@ export default class MedplumService {
   >(
     resourceType: SearchedResourceType,
     identifiers: string[],
-    filters: Filter[],
   ): Promise<WithId<ExtractResource<SearchedResourceType>>[]> {
     const batches = await Promise.all(
       MedplumService.splitIntoPages(identifiers).map((pageIdentifiers) =>
@@ -239,7 +239,6 @@ export default class MedplumService {
                 operator: Operator.EQUALS,
                 value: pageIdentifiers.join(SEARCH_VALUE_SEPARATOR),
               },
-              ...filters,
             ],
             count: pageIdentifiers.length,
           }),
@@ -440,7 +439,7 @@ export default class MedplumService {
 
   private async searchNewestFirst<SearchedResourceType extends ResourceType>(
     resourceType: SearchedResourceType,
-    search: Omit<NewestFirstSearch, "include">,
+    search: Omit<NewestFirstSearch, "include" | "skipsUndatedRecords">,
     count: number,
     total: SearchRequest["total"],
   ): Promise<NewestFirstAnswer<WithId<ExtractResource<SearchedResourceType>>>> {
@@ -477,7 +476,7 @@ export default class MedplumService {
         page: { nextPosition: { ...position, offset }, resources },
       };
     }
-    if (!position.hasDate) {
+    if (!position.hasDate || search.skipsUndatedRecords) {
       return { includedResources, page: { nextPosition: null, resources } };
     }
     const undated = await this.searchFrom(

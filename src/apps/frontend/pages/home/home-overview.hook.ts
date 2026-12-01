@@ -4,6 +4,10 @@ import { useMedplumProfile } from "@medplum/react-hooks";
 import { useCallback, useEffect } from "react";
 
 import constant from "../../constants";
+import routes, {
+  APPOINTMENTS_TAB,
+  ROUTE_SEARCH_PARAMETER,
+} from "../../constants/routes";
 import {
   useAppointmentContext,
   useCarePlanContext,
@@ -17,6 +21,13 @@ const SOURCE_COUNT_WORDS = {
   none: "No sources",
   plural: "sources",
   singular: "source",
+};
+
+const buildUpcomingVisitPath = (identifier: string): string => {
+  const search = new URLSearchParams();
+  search.set(ROUTE_SEARCH_PARAMETER.TAB, APPOINTMENTS_TAB.UPCOMING.key);
+  search.set(ROUTE_SEARCH_PARAMETER.VISIT, identifier);
+  return `${routes.APPOINTMENTS}?${search}`;
 };
 
 const describeNextVisit = (appointment: Nullable<Appointment>) => {
@@ -41,14 +52,18 @@ interface HomeReads {
   recordSource: ReturnType<typeof useRecordSourceContext>;
 }
 
+interface HomeFacts extends Record<
+  "activeCarePlans" | "availableSources" | "nextVisit",
+  Fact
+> {
+  nextVisitPath: Nullable<string>;
+}
+
 const describeFacts = ({
   appointment,
   carePlan,
   recordSource,
-}: HomeReads): Record<
-  "activeCarePlans" | "availableSources" | "nextVisit",
-  Fact
-> => ({
+}: HomeReads): HomeFacts => ({
   activeCarePlans: {
     hasFailed: carePlan.activeCarePlanCountError !== null,
     isLoading: carePlan.isActiveCarePlanCountLoading,
@@ -69,6 +84,9 @@ const describeFacts = ({
     isLoading: appointment.isNextAppointmentLoading,
     value: describeNextVisit(appointment.nextAppointment),
   },
+  nextVisitPath: appointment.nextAppointment?.id
+    ? buildUpcomingVisitPath(appointment.nextAppointment.id)
+    : null,
 });
 
 const describeSections = ({ carePlan, recordSource }: HomeReads) => ({

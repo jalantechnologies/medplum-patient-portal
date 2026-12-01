@@ -1,4 +1,5 @@
 const routes = {
+  APPOINTMENTS: "/appointments",
   HEALTH_PROFILE: "/health-profile",
   HEALTH_RECORDS: "/health-records",
   HOME: "/",
@@ -12,6 +13,12 @@ export const ROUTE_SEARCH_PARAMETER = {
   SEARCH: "search",
   SOURCE: "source",
   TAB: "tab",
+  VISIT: "visit",
+} as const;
+
+export const APPOINTMENTS_TAB = {
+  UPCOMING: { key: "upcoming", title: "Upcoming" },
+  PAST: { key: "past-visits", title: "Past visits" },
 } as const;
 
 export const HEALTH_RECORDS_TAB = {

@@ -5,6 +5,7 @@ import {
   Operator,
   type Filter,
   type SearchRequest,
+  type WithId,
 } from "@medplum/core";
 import type { Observation, Patient } from "@medplum/fhirtypes";
 import { HomerDiagnosticReport, HomerSimpson, MockClient } from "@medplum/mock";
@@ -709,6 +710,39 @@ describe("Test results", () => {
     expect(memberName).toHaveStyle({ paddingLeft: "16px" });
   });
 
+  it("shows a test Medplum does not send once, under its panel, when the report lists both the panel and the test", async () => {
+    const medplum = await createMedplumWithoutSampleReport();
+    const calcium = await createReportResult(medplum, "Calcium");
+    const metabolicPanel = await createReportResult(
+      medplum,
+      "Metabolic panel",
+      {
+        hasMember: [{ ...createReference(calcium), display: "Calcium" }],
+      },
+    );
+    await createDiagnosticReport(
+      medplum,
+      "Comprehensive metabolic panel",
+      "2026-10-18",
+      [],
+      {
+        result: [
+          createReference(metabolicPanel),
+          { ...createReference(calcium), display: "Calcium" },
+        ],
+      },
+    );
+    await medplum.deleteResource(RESOURCE_TYPE.OBSERVATION, calcium.id);
+
+    renderTestResults(medplum);
+
+    const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
+    expect(listResultCells(list, LABORATORY_RESULTS)).toEqual([
+      ["Metabolic panel", "", "", ""],
+      ["Calcium", "Not available here", "", ""],
+    ]);
+  });
+
   it("shows results kept inside the report and results it points to by version", async () => {
     const medplum = await createMedplumWithoutSampleReport();
     const glucose = await createReportResult(medplum, "Glucose");
@@ -744,25 +778,76 @@ describe("Test results", () => {
     ).toEqual(["Sodium", "Glucose"]);
   });
 
-  it("shows only the results Medplum sends with the report", async () => {
-    const medplum = new MockClient({ profile: HomerSimpson });
-    const vitaminD = await createReportResult(medplum, "Vitamin D");
-    await createDiagnosticReport(medplum, "Vitamin D", "2026-10-18", [
-      vitaminD,
-      {
-        resourceType: RESOURCE_TYPE.OBSERVATION,
-        id: "not-shared",
-        status: OBSERVATION_STATUS.FINAL,
-        code: { text: "Calcium" },
+  it.each([
+    [
+      "was deleted",
+      async (medplum: MockClient, calcium: WithId<Observation>) => {
+        await medplum.deleteResource(RESOURCE_TYPE.OBSERVATION, calcium.id);
       },
-    ]);
+    ],
+    [
+      "is not shared with the patient",
+      async (medplum: MockClient, calcium: WithId<Observation>) => {
+        interceptSearches(medplum, async (search, resourceType) => {
+          const bundle = await search();
+          return resourceType === RESOURCE_TYPE.OBSERVATION
+            ? {
+                ...bundle,
+                entry: bundle.entry?.filter(
+                  ({ resource }) => resource?.id !== calcium.id,
+                ),
+              }
+            : bundle;
+        });
+      },
+    ],
+  ])(
+    "shows a result that %s by its name, as not available here",
+    async (_, withholdResult) => {
+      const medplum = await createMedplumWithoutSampleReport();
+      const vitaminD = await createReportResult(medplum, "Vitamin D");
+      const calcium = await createReportResult(medplum, "Calcium");
+      await createDiagnosticReport(medplum, "Vitamin D", "2026-10-18", [
+        vitaminD,
+        calcium,
+      ]);
+      await withholdResult(medplum, calcium);
+
+      renderTestResults(medplum);
+
+      const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
+      expect(listResultCells(list, LABORATORY_RESULTS)).toEqual([
+        ["Vitamin D", "No value", "", ""],
+        ["Calcium", "Not available here", "", ""],
+      ]);
+    },
+  );
+
+  it("shows each result of a panel as not available here when Medplum sends none of them", async () => {
+    const medplum = await createMedplumWithoutSampleReport();
+    const hemoglobin = await createReportResult(medplum, "Hemoglobin");
+    const whiteCells = await createReportResult(medplum, "White blood cells");
+    const bloodCount = await createReportResult(medplum, "Blood count", {
+      hasMember: [createReference(hemoglobin), createReference(whiteCells)],
+    });
+    await createDiagnosticReport(
+      medplum,
+      "Complete blood count",
+      "2026-10-18",
+      [bloodCount],
+    );
+    for (const result of [hemoglobin, whiteCells]) {
+      await medplum.deleteResource(RESOURCE_TYPE.OBSERVATION, result.id);
+    }
 
     renderTestResults(medplum);
 
     const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
-    expect(
-      listResultCells(list, LABORATORY_RESULTS).map(([test]) => test),
-    ).toEqual(["Vitamin D"]);
+    expect(listResultCells(list, LABORATORY_RESULTS)).toEqual([
+      ["Blood count", "", "", ""],
+      ["Hemoglobin", "Not available here", "", ""],
+      ["White blood cells", "Not available here", "", ""],
+    ]);
   });
 
   it("shows an imaging report's date as when it was performed, its conclusion, and no results table or reference range note when it has no results", async () => {
@@ -994,7 +1079,7 @@ describe("Test results", () => {
     expect(screen.queryByTestId("test-results-error")).not.toBeInTheDocument();
   });
 
-  it("reads a page's results without Medplum's cache, by identifier, in searches of at most a page each, and leaves out results entered in error", async () => {
+  it("reads a page's results without Medplum's cache, by identifier, in searches of at most a page each, including results entered in error, which it leaves out", async () => {
     const medplum = await createMedplumWithoutSampleReport();
     const results = [];
     for (let index = 0; index <= constant.SEARCH_PAGE_SIZE; index += 1) {
@@ -1024,12 +1109,7 @@ describe("Test results", () => {
         const searchRequest = readSearchRequest(medplum, resourceType, query);
         expect(
           findFilterValues(searchRequest, SEARCH_PARAMETER.STATUS),
-        ).toEqual([
-          {
-            operator: Operator.NOT,
-            value: OBSERVATION_STATUS.ENTERED_IN_ERROR,
-          },
-        ]);
+        ).toEqual([]);
         const [identifiers] = findFilterValues(
           searchRequest,
           SEARCH_PARAMETER.ID,
@@ -1044,6 +1124,43 @@ describe("Test results", () => {
     );
     expect(searchedIdentifiers.toSorted()).toEqual(
       results.map(({ id }) => id).toSorted(),
+    );
+  });
+
+  it("does not read the tests of a panel entered in error, and leaves the panel out", async () => {
+    const medplum = await createMedplumWithoutSampleReport();
+    const hemoglobin = await createReportResult(medplum, "Hemoglobin");
+    const mistakenPanel = await createReportResult(
+      medplum,
+      "Blood count, entered by mistake",
+      {
+        status: OBSERVATION_STATUS.ENTERED_IN_ERROR,
+        hasMember: [createReference(hemoglobin)],
+      },
+    );
+    const calcium = await createReportResult(medplum, "Calcium");
+    await createDiagnosticReport(medplum, "Panel", "2026-10-18", [
+      mistakenPanel,
+      calcium,
+    ]);
+    const search = vi.spyOn(medplum, "search");
+
+    renderTestResults(medplum);
+
+    const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
+    expect(listResultCells(list, LABORATORY_RESULTS)).toEqual([
+      ["Calcium", "No value", "", ""],
+    ]);
+    const searchedIdentifiers = search.mock.calls
+      .filter(([resourceType]) => resourceType === RESOURCE_TYPE.OBSERVATION)
+      .flatMap(([resourceType, query]) =>
+        findFilterValues(
+          readSearchRequest(medplum, resourceType, query),
+          SEARCH_PARAMETER.ID,
+        ).flatMap(({ value }) => value.split(SEARCH_VALUE_SEPARATOR)),
+      );
+    expect(searchedIdentifiers.toSorted()).toEqual(
+      [mistakenPanel.id, calcium.id].toSorted(),
     );
   });
 
@@ -1194,6 +1311,37 @@ describe("Test results", () => {
 
     const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
     expect(listReportTitles(list, LABORATORY_RESULTS)).toEqual(["Vitamin D"]);
+    expect(screen.queryByTestId("test-results-error")).not.toBeInTheDocument();
+  });
+
+  it("shows an error, and no result as not available, when a report's results cannot be read, and lists them once the patient tries again", async () => {
+    const user = userEvent.setup();
+    const medplum = await createMedplumWithoutSampleReport();
+    const vitaminD = await createReportResult(medplum, "Vitamin D", {
+      valueQuantity: { value: 24, unit: "ng/mL" },
+    });
+    await createDiagnosticReport(medplum, "Vitamin D", "2026-10-18", [
+      vitaminD,
+    ]);
+    let areResultsReachable = false;
+    failSearches(
+      medplum,
+      ({ resourceType }) =>
+        resourceType === RESOURCE_TYPE.OBSERVATION && !areResultsReachable,
+    );
+
+    renderTestResults(medplum);
+    const retry = await screen.findByTestId("test-results-error-retry");
+    expect(
+      screen.queryByTestId(`${LABORATORY_RESULTS}-record-result`),
+    ).not.toBeInTheDocument();
+    areResultsReachable = true;
+    await user.click(within(retry).getByRole("button"));
+
+    const list = await screen.findByTestId(`${LABORATORY_RESULTS}-list`);
+    expect(listResultCells(list, LABORATORY_RESULTS)).toEqual([
+      ["Vitamin D", "24 ng/mL", "", ""],
+    ]);
     expect(screen.queryByTestId("test-results-error")).not.toBeInTheDocument();
   });
 

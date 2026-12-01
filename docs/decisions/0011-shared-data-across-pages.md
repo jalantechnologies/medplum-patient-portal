@@ -29,6 +29,7 @@ Facts that shape it:
 - A change to `useAsynchronousResult`, `useReader` or a provider is checked, before its pull request, against every page that reads it and against the next page planned to read it.
 - Rule 4 relies on each page asking again when it arrives, as every page does. A component that reads a layout provider without asking, opened beside a page after that page's request failed, would show "Loading…" instead of the failure, because the failure came before it arrived. Telling it apart from a page that arrives after navigation takes an effect that counts readers, which rule 4 rules out.
 - A component that stays mounted and reads a layout provider, such as the layout itself, shows every failure that comes after it mounted, until the next request clears it.
+- React keeps a provider when the patient moves between two routes whose elements start with that same provider, and with it the records and the failure it holds. A page that finds its request already made shows the held records or failure without asking again, as Medications did, and a page that asks again shows the held answer or failure until the new one arrives, as Health profile did. So two routes whose elements start with the same provider each give it a key of their own, the route's path, as Health profile and Medications do with `MedicationRequestProvider`.
 
 ## Alternatives considered
 

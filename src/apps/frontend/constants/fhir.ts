@@ -14,6 +14,7 @@ import type {
   MedicationRequest,
   Observation,
   Procedure,
+  Quantity,
   ResourceType,
   SearchParameter,
   TimingRepeat,
@@ -29,6 +30,7 @@ export const RESOURCE_TYPE = {
   DIAGNOSTIC_REPORT: "DiagnosticReport",
   IMMUNIZATION: "Immunization",
   LIST: "List",
+  LOCATION: "Location",
   MEDICATION: "Medication",
   MEDICATION_REQUEST: "MedicationRequest",
   OBSERVATION: "Observation",
@@ -379,6 +381,7 @@ export const SEARCH_PARAMETER = {
   INTENT: "intent",
   ITEM: "item",
   LAST_UPDATED: "_lastUpdated",
+  LOCATION: "location",
   MEDICATION: "medication",
   PATIENT: "patient",
   PROFILE: "profile",
@@ -400,6 +403,10 @@ export const TIMING_PERIOD_UNIT = {
 } as const satisfies Record<string, TimingRepeat["periodUnit"]>;
 
 export const SEARCH_VALUE_SEPARATOR = ",";
+
+export const QUANTITY_COMPARATOR = {
+  LESS_THAN: "<",
+} as const satisfies Record<string, Quantity["comparator"]>;
 
 export const BUNDLE_LINK_RELATION = {
   NEXT: "next",

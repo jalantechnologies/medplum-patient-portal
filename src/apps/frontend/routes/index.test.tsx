@@ -17,6 +17,7 @@ import { ApplicationErrorBoundary } from "../components";
 import constant from "../constants";
 import routes from "../constants/routes";
 import {
+  APPOINTMENT_STATUS,
   CARE_PLAN_STATUS,
   HUMAN_NAME_USE,
   RESOURCE_TYPE,
@@ -25,6 +26,7 @@ import { AuthenticationProvider } from "../providers";
 import {
   addListedOrganizations,
   createAllergyIntolerance,
+  createAppointment,
   createCarePlan,
   createMedicationRequest,
   createRecordSources,
@@ -38,6 +40,8 @@ import { TestProviders } from "../test-providers";
 import { silenceExpectedRenderError } from "../test-render-error";
 import { ApplicationRoutes } from "./index";
 import { routeObjects } from "./route-objects";
+
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 const renderRoutes = (medplum: MockClient, path: InitialEntry = "/") => {
   const router = createMemoryRouter(routeObjects, { initialEntries: [path] });
@@ -239,6 +243,41 @@ const watchPageReload = () => {
   return reload;
 };
 
+const failPrescriptionSearchesWhileUnreachable = (medplum: MockClient) => {
+  const prescriptions = { areReachable: false };
+  interceptSearches(medplum, (search, resourceType) =>
+    resourceType === RESOURCE_TYPE.MEDICATION_REQUEST &&
+    !prescriptions.areReachable
+      ? Promise.reject(networkFailure())
+      : search(),
+  );
+  return prescriptions;
+};
+
+const holdFirstPrescriptionSearch = (medplum: MockClient) => {
+  const heldSearch = {
+    isHeld: false,
+    release: (): Promise<unknown> => Promise.resolve(),
+  };
+  interceptSearches(medplum, (search, resourceType) => {
+    if (
+      resourceType !== RESOURCE_TYPE.MEDICATION_REQUEST ||
+      heldSearch.isHeld
+    ) {
+      return search();
+    }
+    heldSearch.isHeld = true;
+    const answer = search();
+    return new Promise((resolve) => {
+      heldSearch.release = () => {
+        resolve(answer);
+        return answer;
+      };
+    });
+  });
+  return heldSearch;
+};
+
 const listPrescriptionTitles = async () =>
   within(await screen.findByTestId("all-medications-list"))
     .getAllByRole("heading", { level: 2 })
@@ -406,6 +445,7 @@ describe("ApplicationRoutes", () => {
       [routes.MEDICATIONS, "medications-record-owner"],
       [routes.TEST_RESULTS, "test-results-record-owner"],
       [routes.HEALTH_RECORDS, "health-records-record-owner"],
+      [routes.APPOINTMENTS, "appointments-record-owner"],
     ] as const;
     for (const [path, recordOwnerTestIdentifier] of pages) {
       await act(() => router.navigate(path));
@@ -696,6 +736,7 @@ describe("ApplicationRoutes", () => {
     ["Medications", routes.MEDICATIONS, "medications"],
     ["Test results", routes.TEST_RESULTS, "test-results"],
     ["Health records", routes.HEALTH_RECORDS, "health-records"],
+    ["Appointments", routes.APPOINTMENTS, "appointments"],
   ])(
     "takes a patient to %s from the sidebar and marks it as the current page",
     async (_, path, pageTestIdentifier) => {
@@ -725,6 +766,7 @@ describe("ApplicationRoutes", () => {
     ).toEqual([
       "Home",
       "Health profile",
+      "Appointments",
       "Medications",
       "Test results",
       "Health records",
@@ -752,6 +794,30 @@ describe("ApplicationRoutes", () => {
     expect(
       getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_RECORDS),
     ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("takes a patient from Home's next visit to that visit on Appointments, marked as the current page, and Back returns to Home", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const nextVisit = await createAppointment(
+      medplum,
+      APPOINTMENT_STATUS.BOOKED,
+      new Date(Date.now() + 3 * DAY_IN_MILLISECONDS),
+    );
+    const router = renderRoutes(medplum);
+
+    await user.click(await screen.findByTestId("next-visit-link"));
+
+    expect(await screen.findByTestId("appointment-dialog")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(routes.APPOINTMENTS);
+    expect(router.state.location.search).toBe(
+      `?tab=upcoming&visit=${nextVisit.id}`,
+    );
+    expect(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.APPOINTMENTS),
+    ).toHaveAttribute("aria-current", "page");
+    await act(() => router.navigate(-1));
+    expect(await screen.findByTestId("home")).toBeInTheDocument();
   });
 
   it("opens Conditions from the sidebar's Health records link, and Back returns to the tab the patient was on", async () => {
@@ -1007,6 +1073,258 @@ describe("ApplicationRoutes", () => {
       expect(router.state.location.pathname).toBe(path);
     },
   );
+
+  it("loads Medications again when the patient comes back from Health profile, with a prescription added in between", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(
+      medplum,
+      "Synthetic lisinopril",
+      "2026-10-20",
+    );
+    renderRoutes(medplum, routes.MEDICATIONS);
+    expect(await listPrescriptionTitles()).toEqual(["Synthetic lisinopril"]);
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_PROFILE),
+    );
+    await screen.findByTestId("health-profile-active-prescriptions");
+
+    await createMedicationRequest(medplum, "Synthetic metformin", "2026-11-02");
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.MEDICATIONS),
+    );
+
+    await waitFor(async () =>
+      expect(await listPrescriptionTitles()).toEqual([
+        "Synthetic metformin",
+        "Synthetic lisinopril",
+      ]),
+    );
+  });
+
+  it("counts the active prescriptions again when the patient comes back to Health profile from Medications", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(
+      medplum,
+      "Synthetic lisinopril",
+      "2026-10-20",
+    );
+    renderRoutes(medplum, routes.HEALTH_PROFILE);
+    expect(
+      await screen.findByTestId("health-profile-active-prescriptions"),
+    ).toHaveTextContent("1 active prescription");
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.MEDICATIONS),
+    );
+    await screen.findByTestId("all-medications-list");
+
+    await createMedicationRequest(medplum, "Synthetic metformin", "2026-11-02");
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_PROFILE),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("health-profile-active-prescriptions"),
+      ).toHaveTextContent("2 active prescriptions"),
+    );
+  });
+
+  it("shows none of Medications' earlier failure when the patient comes back from Health profile", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(
+      medplum,
+      "Synthetic lisinopril",
+      "2026-10-20",
+    );
+    const prescriptions = failPrescriptionSearchesWhileUnreachable(medplum);
+    renderRoutes(medplum, routes.MEDICATIONS);
+    await screen.findByTestId("all-medications-unavailable");
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_PROFILE),
+    );
+    await screen.findByTestId(
+      "health-profile-active-prescriptions-unavailable",
+    );
+    prescriptions.areReachable = true;
+
+    expect(
+      await watchForTestIdentifiers(
+        ["all-medications-unavailable"],
+        async () => {
+          await user.click(
+            getNavigationLink(
+              screen.getByTestId("sidebar"),
+              routes.MEDICATIONS,
+            ),
+          );
+          expect(await listPrescriptionTitles()).toEqual([
+            "Synthetic lisinopril",
+          ]);
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it("shows none of Health profile's earlier failed prescription count when the patient comes back from Medications", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(
+      medplum,
+      "Synthetic lisinopril",
+      "2026-10-20",
+    );
+    const prescriptions = failPrescriptionSearchesWhileUnreachable(medplum);
+    renderRoutes(medplum, routes.HEALTH_PROFILE);
+    await screen.findByTestId(
+      "health-profile-active-prescriptions-unavailable",
+    );
+    prescriptions.areReachable = true;
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.MEDICATIONS),
+    );
+    expect(await listPrescriptionTitles()).toEqual(["Synthetic lisinopril"]);
+
+    expect(
+      await watchForTestIdentifiers(
+        ["health-profile-active-prescriptions-unavailable"],
+        async () => {
+          await user.click(
+            getNavigationLink(
+              screen.getByTestId("sidebar"),
+              routes.HEALTH_PROFILE,
+            ),
+          );
+          expect(
+            await screen.findByTestId("health-profile-active-prescriptions"),
+          ).toHaveTextContent("1 active prescription");
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it.each([
+    [
+      "Medications",
+      routes.MEDICATIONS,
+      "all-medications-list",
+      routes.HEALTH_PROFILE,
+      "health-profile-active-prescriptions",
+      "all-medications-unavailable",
+    ],
+    [
+      "Health profile",
+      routes.HEALTH_PROFILE,
+      "health-profile-active-prescriptions",
+      routes.MEDICATIONS,
+      "all-medications-list",
+      "health-profile-active-prescriptions-unavailable",
+    ],
+  ])(
+    "shows that %s could not load, and none of its earlier answer, when its prescriptions cannot be read on the patient's return",
+    async (
+      _,
+      path,
+      answerTestIdentifier,
+      otherPath,
+      otherAnswerTestIdentifier,
+      failureTestIdentifier,
+    ) => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createMedicationRequest(
+        medplum,
+        "Synthetic lisinopril",
+        "2026-10-20",
+      );
+      const prescriptions = failPrescriptionSearchesWhileUnreachable(medplum);
+      prescriptions.areReachable = true;
+      renderRoutes(medplum, path);
+      await screen.findByTestId(answerTestIdentifier);
+      await user.click(
+        getNavigationLink(screen.getByTestId("sidebar"), otherPath),
+      );
+      await screen.findByTestId(otherAnswerTestIdentifier);
+      prescriptions.areReachable = false;
+
+      expect(
+        await watchForTestIdentifiers([answerTestIdentifier], async () => {
+          await user.click(
+            getNavigationLink(screen.getByTestId("sidebar"), path),
+          );
+          expect(
+            await screen.findByTestId(failureTestIdentifier),
+          ).toBeInTheDocument();
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it("loads Medications again when the patient goes back to it from Health profile with the browser's back button", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(
+      medplum,
+      "Synthetic lisinopril",
+      "2026-10-20",
+    );
+    const router = renderRoutes(medplum, routes.MEDICATIONS);
+    expect(await listPrescriptionTitles()).toEqual(["Synthetic lisinopril"]);
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_PROFILE),
+    );
+    await screen.findByTestId("health-profile-active-prescriptions");
+    await createMedicationRequest(medplum, "Synthetic metformin", "2026-11-02");
+
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.pathname).toBe(routes.MEDICATIONS);
+    await waitFor(async () =>
+      expect(await listPrescriptionTitles()).toEqual([
+        "Synthetic metformin",
+        "Synthetic lisinopril",
+      ]),
+    );
+  });
+
+  it("shows the prescriptions of the patient's return, not the late answer of a visit left before it loaded", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(
+      medplum,
+      "Synthetic lisinopril",
+      "2026-10-20",
+    );
+    const heldSearch = holdFirstPrescriptionSearch(medplum);
+    renderRoutes(medplum, routes.MEDICATIONS);
+    await screen.findByTestId("all-medications-loading");
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.HEALTH_PROFILE),
+    );
+    await screen.findByTestId("health-profile-active-prescriptions");
+    await createMedicationRequest(medplum, "Synthetic metformin", "2026-11-02");
+    await user.click(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.MEDICATIONS),
+    );
+    await waitFor(async () =>
+      expect(await listPrescriptionTitles()).toEqual([
+        "Synthetic metformin",
+        "Synthetic lisinopril",
+      ]),
+    );
+
+    await act(async () => {
+      await heldSearch.release();
+    });
+
+    expect(await listPrescriptionTitles()).toEqual([
+      "Synthetic metformin",
+      "Synthetic lisinopril",
+    ]);
+    expect(screen.queryByTestId("medications-error")).not.toBeInTheDocument();
+  });
 
   it("takes a patient from another page to Home with the keyboard", async () => {
     const user = userEvent.setup();

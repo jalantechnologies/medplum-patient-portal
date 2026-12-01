@@ -14,10 +14,12 @@ import {
 } from "@medplum/core";
 import { readJson } from "@medplum/definitions";
 import type {
+  Appointment,
   Bundle,
   BundleEntry,
   Immunization,
   List,
+  Location,
   OperationOutcome,
   Organization,
   Patient,
@@ -28,6 +30,7 @@ import type {
 import { beforeAll, describe, expect, it } from "vitest";
 
 import {
+  APPOINTMENT_STATUS,
   BUNDLE_REQUEST_METHOD,
   BUNDLE_TYPE,
   IDENTIFIER_SYSTEM,
@@ -52,7 +55,7 @@ import {
 const LOAD_DAY = Temporal.PlainDate.from("2026-11-17");
 const SUMMER_LOAD_DAY = Temporal.PlainDate.from("2027-07-01");
 const DAYS_TO_LOAD_DAY = 19;
-const DATES_IN_EXAMPLE = 25;
+const DATES_IN_EXAMPLE = 29;
 const DAY_LENGTH = "YYYY-MM-DD".length;
 const CLOCK_TIME_LENGTH = "YYYY-MM-DDThh:mm:ss".length;
 const NOT_RECORDED_EXTENSION = {
@@ -69,6 +72,26 @@ let resources: Resource[];
 
 const isSource = (resource: Resource): resource is Organization =>
   isResource<Organization>(resource, RESOURCE_TYPE.ORGANIZATION);
+
+const findByReference = (reference: string | undefined) =>
+  exampleBundle.entry?.find(({ fullUrl }) => fullUrl === reference)?.resource;
+
+const findVisit = (description: string): Appointment =>
+  resources.find(
+    (resource) =>
+      isResource<Appointment>(resource, RESOURCE_TYPE.APPOINTMENT) &&
+      resource.description === description,
+  ) as Appointment;
+
+const nameVisitParticipants = ({ participant }: Appointment): string[] =>
+  participant.map(({ actor }) => actor?.display ?? "");
+
+const findVisitPlace = ({ participant }: Appointment) =>
+  participant
+    .map(({ actor }) => findByReference(actor?.reference))
+    .find((resource) =>
+      isResource<Location>(resource, RESOURCE_TYPE.LOCATION),
+    ) as Location;
 
 const sourceAddresses = (): string[] =>
   resources
@@ -172,9 +195,6 @@ describe("example data", () => {
   });
 
   it("records the skin biopsy as the prototype shows it: from Oak Dermatology, on March 12, 2024, completed, and performed by Dr. Mira Chen for Oak Dermatology", () => {
-    const findByReference = (reference: string | undefined) =>
-      exampleBundle.entry?.find(({ fullUrl }) => fullUrl === reference)
-        ?.resource;
     const skinBiopsy = resources.find((resource) =>
       isResource<Procedure>(resource, RESOURCE_TYPE.PROCEDURE),
     ) as Procedure;
@@ -213,6 +233,66 @@ describe("example data", () => {
     ]);
     expect(influenzaVaccine.note).toEqual([
       { text: "One historical influenza dose is recorded." },
+    ]);
+  });
+
+  it("gives each source a place with its street address in Austin, run by that source", () => {
+    const places = resources.filter((resource) =>
+      isResource<Location>(resource, RESOURCE_TYPE.LOCATION),
+    );
+
+    expect(places.map(({ meta }) => meta?.source)).toEqual(sourceAddresses());
+    for (const place of places) {
+      expect(place.address?.line).toHaveLength(1);
+      expect(place.address).toMatchObject({ city: "Austin", state: "TX" });
+      expect(findByReference(place.managingOrganization?.reference)).toEqual(
+        expect.objectContaining({ name: place.name }),
+      );
+    }
+  });
+
+  it("records the care review as the prototype shows it: from Oak Dermatology, on November 3, 2026 at 10:30 AM Central, scheduled, with Dr. Mira Chen at 120 Example Lane, Austin, TX, and with its preparation", () => {
+    const careReview = findVisit("Care review");
+
+    expect(careReview.meta?.source).toBe(
+      "https://fhir.oak-dermatology.example",
+    );
+    expect(careReview.start).toBe("2026-11-03T10:30:00-06:00");
+    expect(careReview.status).toBe(APPOINTMENT_STATUS.BOOKED);
+    expect(nameVisitParticipants(careReview)).toEqual([
+      "Eleanor Walsh",
+      "Dr. Mira Chen",
+      "Oak Dermatology",
+    ]);
+    expect(findVisitPlace(careReview).address).toEqual({
+      line: ["120 Example Lane"],
+      city: "Austin",
+      state: "TX",
+    });
+    expect(careReview.patientInstruction).toBe(
+      "Bring your medication list, insurance information, and questions.",
+    );
+  });
+
+  it("records the prototype's two past visits, each completed at its source's place: the eczema visit with Dr. Mira Chen and the dental checkup with Dr. Lena Park", () => {
+    const eczemaVisit = findVisit("Eczema visit");
+    const dentalCheckup = findVisit("Dental checkup");
+
+    expect(eczemaVisit.start).toBe("2026-10-20T09:00:00-05:00");
+    expect(dentalCheckup.start).toBe("2025-04-08T14:00:00-05:00");
+    for (const visit of [eczemaVisit, dentalCheckup]) {
+      expect(visit.status).toBe(APPOINTMENT_STATUS.FULFILLED);
+      expect(findVisitPlace(visit).meta?.source).toBe(visit.meta?.source);
+    }
+    expect(nameVisitParticipants(eczemaVisit)).toEqual([
+      "Eleanor Walsh",
+      "Dr. Mira Chen",
+      "Oak Dermatology",
+    ]);
+    expect(nameVisitParticipants(dentalCheckup)).toEqual([
+      "Eleanor Walsh",
+      "Dr. Lena Park",
+      "Maple Dental",
     ]);
   });
 

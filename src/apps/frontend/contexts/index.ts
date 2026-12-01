@@ -4,7 +4,9 @@ import {
 } from "./allergy-intolerance.context";
 import {
   AppointmentContext,
+  AppointmentListContext,
   useAppointmentContext,
+  useAppointmentListContext,
 } from "./appointment.context";
 import {
   AuthenticationContext,
@@ -37,6 +39,7 @@ import {
 export {
   AllergyIntoleranceContext,
   AppointmentContext,
+  AppointmentListContext,
   AuthenticationContext,
   CarePlanContext,
   ConditionContext,
@@ -48,6 +51,7 @@ export {
   RecordSourceContext,
   useAllergyIntoleranceContext,
   useAppointmentContext,
+  useAppointmentListContext,
   useAuthenticationContext,
   useCarePlanContext,
   useConditionContext,
