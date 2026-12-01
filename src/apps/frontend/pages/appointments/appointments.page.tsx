@@ -31,7 +31,12 @@ const Appointments: FC = () => {
       >
         {recordOwner}
       </ParagraphSmall>
-      <HeadingMedium as="h1" marginTop="0" marginBottom="scale300">
+      <HeadingMedium
+        as="h1"
+        marginTop="0"
+        marginBottom="scale300"
+        data-testid="appointments-title"
+      >
         Appointments
       </HeadingMedium>
       <ParagraphSmall

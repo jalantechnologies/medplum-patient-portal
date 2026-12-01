@@ -339,12 +339,12 @@ describe("Appointments", () => {
         when: "November 3, 2026 · 10:30 AM Central Time",
       }),
     );
-    expect(
-      within(card).getByRole("heading", { level: 2, name: "Care review" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Appointments" }),
-    ).toBeInTheDocument();
+    expect(within(card).getByTestId(`${UPCOMING}-record-title`).tagName).toBe(
+      "H2",
+    );
+    const title = screen.getByTestId("appointments-title");
+    expect(title.tagName).toBe("H1");
+    expect(title).toHaveTextContent(/^Appointments$/);
   });
 
   it("names the clinic once on a visit whose place could not be read and that names its place by the clinic's name, on its card and in its details", async () => {
@@ -666,14 +666,14 @@ describe("Appointments", () => {
       "18 Demo Road",
     );
     const visitCount = constant.SEARCH_PAGE_SIZE + 1;
-    const placeOf = (index: number) => {
+    const choosePlace = (index: number) => {
       if (index === visitCount - 1) {
         return mapleOffice;
       }
       return index === 0 ? pineOffice : oakOffice;
     };
     for (let index = 0; index < visitCount; index += 1) {
-      const place = placeOf(index);
+      const place = choosePlace(index);
       await createVisit(
         medplum,
         `Visit ${index + 1}`,
