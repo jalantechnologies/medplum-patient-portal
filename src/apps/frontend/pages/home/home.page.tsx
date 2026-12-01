@@ -7,6 +7,7 @@ import type { FC } from "react";
 import { usePatientName } from "../../hooks";
 import ConnectedRecords from "./connected-records";
 import CurrentCare from "./current-care";
+import HealthProfileSection from "./health-profile-section";
 import HomeOverview from "./home-overview";
 import useHomeOverview from "./home-overview.hook";
 
@@ -62,7 +63,10 @@ const Home: FC = () => {
         gridGap="scale800"
         paddingTop="scale1000"
       >
-        <CurrentCare {...currentCare} />
+        <Block display="grid" gridGap="scale1000">
+          <CurrentCare {...currentCare} />
+          <HealthProfileSection />
+        </Block>
         <ConnectedRecords {...connectedRecords} />
       </Block>
     </Block>

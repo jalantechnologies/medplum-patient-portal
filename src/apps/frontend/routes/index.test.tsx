@@ -209,6 +209,21 @@ const FAILURES_ABOVE_THE_PAGES = [
   ],
 ] as const;
 
+const HEALTH_PROFILE_SECTION_LINKS = [
+  [
+    "View profile",
+    "health-profile-section-view-profile",
+    routes.HEALTH_PROFILE,
+    "health-profile",
+  ],
+  [
+    "Browse records",
+    "health-profile-section-browse-records",
+    routes.HEALTH_RECORDS,
+    "health-records",
+  ],
+] as const;
+
 const watchPageReload = () => {
   const location = Object.getOwnPropertyDescriptor(window, "location");
   const reload = vi.fn();
@@ -960,6 +975,38 @@ describe("ApplicationRoutes", () => {
     );
     expect(screen.queryByTestId("medications-error")).not.toBeInTheDocument();
   });
+
+  it.each(HEALTH_PROFILE_SECTION_LINKS)(
+    "opens the page behind Home's %s link",
+    async (_, linkTestIdentifier, path, pageTestIdentifier) => {
+      const user = userEvent.setup();
+      const router = renderRoutes(new MockClient({ profile: HomerSimpson }));
+      const section = await screen.findByTestId("health-profile-section");
+
+      await user.click(within(section).getByTestId(linkTestIdentifier));
+
+      expect(await screen.findByTestId(pageTestIdentifier)).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(path);
+    },
+  );
+
+  it.each(HEALTH_PROFILE_SECTION_LINKS)(
+    "opens the page behind Home's %s link with the keyboard",
+    async (_, linkTestIdentifier, path, pageTestIdentifier) => {
+      const user = userEvent.setup();
+      const router = renderRoutes(new MockClient({ profile: HomerSimpson }));
+      const section = await screen.findByTestId("health-profile-section");
+
+      await tabUntilFocused(
+        user,
+        within(section).getByTestId(linkTestIdentifier),
+      );
+      await user.keyboard("{Enter}");
+
+      expect(await screen.findByTestId(pageTestIdentifier)).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(path);
+    },
+  );
 
   it("takes a patient from another page to Home with the keyboard", async () => {
     const user = userEvent.setup();
