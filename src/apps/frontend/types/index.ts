@@ -45,6 +45,7 @@ import {
 } from "./medication-request";
 import type {
   ListVitalSignsParameters,
+  Measurement,
   VitalSignPage,
   VitalSignSearch,
 } from "./observation";
@@ -113,6 +114,7 @@ export {
   type ListRecordSourcesParameters,
   type ListVitalSignsParameters,
   type LocationsByIdentifier,
+  type Measurement,
   type MedicationRequestPage,
   type MedicationRequestSearch,
   type MedicationsByReference,
