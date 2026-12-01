@@ -145,6 +145,7 @@ describe("Home", () => {
     renderHome(new MockClient({ profile: HomerSimpson }));
 
     const section = screen.getByTestId("health-profile-section");
+    expect(section.parentElement).toHaveStyle({ alignContent: "start" });
     expect(section).toHaveRole("region");
     expect(section).toHaveAccessibleName("Your health profile");
     const title = within(section).getByTestId("health-profile-section-title");

@@ -63,7 +63,7 @@ const Home: FC = () => {
         gridGap="scale800"
         paddingTop="scale1000"
       >
-        <Block display="grid" gridGap="scale1000">
+        <Block display="grid" gridGap="scale1000" alignContent="start">
           <CurrentCare {...currentCare} />
           <HealthProfileSection />
         </Block>
