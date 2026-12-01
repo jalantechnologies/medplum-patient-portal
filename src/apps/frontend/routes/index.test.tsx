@@ -228,7 +228,7 @@ const watchPageReload = () => {
   return reload;
 };
 
-const failPrescriptionSearchesUntilReachable = (medplum: MockClient) => {
+const failPrescriptionSearchesWhileUnreachable = (medplum: MockClient) => {
   const prescriptions = { areReachable: false };
   interceptSearches(medplum, (search, resourceType) =>
     resourceType === RESOURCE_TYPE.MEDICATION_REQUEST &&
@@ -252,9 +252,9 @@ const holdFirstPrescriptionSearch = (medplum: MockClient) => {
       return search();
     }
     heldSearch.isHeld = true;
+    const answer = search();
     return new Promise((resolve) => {
       heldSearch.release = () => {
-        const answer = search();
         resolve(answer);
         return answer;
       };
@@ -1092,7 +1092,7 @@ describe("ApplicationRoutes", () => {
       "Synthetic lisinopril",
       "2026-10-20",
     );
-    const prescriptions = failPrescriptionSearchesUntilReachable(medplum);
+    const prescriptions = failPrescriptionSearchesWhileUnreachable(medplum);
     renderRoutes(medplum, routes.MEDICATIONS);
     await screen.findByTestId("all-medications-unavailable");
     await user.click(
@@ -1129,7 +1129,7 @@ describe("ApplicationRoutes", () => {
       "Synthetic lisinopril",
       "2026-10-20",
     );
-    const prescriptions = failPrescriptionSearchesUntilReachable(medplum);
+    const prescriptions = failPrescriptionSearchesWhileUnreachable(medplum);
     renderRoutes(medplum, routes.HEALTH_PROFILE);
     await screen.findByTestId(
       "health-profile-active-prescriptions-unavailable",
@@ -1192,7 +1192,7 @@ describe("ApplicationRoutes", () => {
         "Synthetic lisinopril",
         "2026-10-20",
       );
-      const prescriptions = failPrescriptionSearchesUntilReachable(medplum);
+      const prescriptions = failPrescriptionSearchesWhileUnreachable(medplum);
       prescriptions.areReachable = true;
       renderRoutes(medplum, path);
       await screen.findByTestId(answerTestIdentifier);
