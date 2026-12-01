@@ -17,7 +17,13 @@ import {
   useRecordListTab,
   useRecordSourceNames,
 } from "../../hooks";
-import type { AppointmentPage, Nullable, RecordListTab } from "../../types";
+import type {
+  AppointmentPage,
+  Nullable,
+  RecordListFilter,
+  RecordListTab,
+  RecordSourceNames,
+} from "../../types";
 import {
   summarizeAppointment,
   type AppointmentSummary,
@@ -90,26 +96,24 @@ const findOpenedVisit = (
     ?.records.find(({ identifier }) => identifier === openedVisitIdentifier) ??
   null;
 
-const useAppointments = () => {
-  const profile = useMedplumProfile();
-  const patientReference = profile && getReferenceString(profile);
+interface AppointmentTabsSource {
+  activeTabKey: Key;
+  patientReference: string | undefined;
+  recordListFilter: RecordListFilter;
+  recordSourceNames: RecordSourceNames;
+}
+
+const useAppointmentTabs = ({
+  activeTabKey,
+  patientReference,
+  recordListFilter,
+  recordSourceNames,
+}: AppointmentTabsSource): RecordListTab<AppointmentSummary>[] => {
   const { pastAppointments, upcomingAppointments } =
     useAppointmentListContext();
-  const { activeTabKey, changeAddress, openedVisitIdentifier } =
-    useAppointmentsAddress();
-  const { recordSourceNames, recordSourceRequest, recordSources } =
-    useRecordSourceNames({
-      ...useRecordSourceContext(),
-      patientReference,
-    });
-  const { recordFilterChoices, recordListFilter } = useRecordFilter({
-    hasRecordSourcesFailed: recordSourceRequest.error !== null,
-    isSearchable: false,
-    recordSources,
-  });
   const summarize = (appointment: WithId<Appointment>, page: AppointmentPage) =>
     summarizeAppointment(appointment, page, recordSourceNames);
-  const tabs = [
+  return [
     useRecordListTab({
       ...upcomingAppointments,
       ...recordListFilter,
@@ -127,6 +131,29 @@ const useAppointments = () => {
       text: APPOINTMENT_TAB_TEXT.PAST,
     }),
   ];
+};
+
+const useAppointments = () => {
+  const profile = useMedplumProfile();
+  const patientReference = profile && getReferenceString(profile);
+  const { activeTabKey, changeAddress, openedVisitIdentifier } =
+    useAppointmentsAddress();
+  const { recordSourceNames, recordSourceRequest, recordSources } =
+    useRecordSourceNames({
+      ...useRecordSourceContext(),
+      patientReference,
+    });
+  const { recordFilterChoices, recordListFilter } = useRecordFilter({
+    hasRecordSourcesFailed: recordSourceRequest.error !== null,
+    isSearchable: false,
+    recordSources,
+  });
+  const tabs = useAppointmentTabs({
+    activeTabKey,
+    patientReference,
+    recordListFilter,
+    recordSourceNames,
+  });
 
   return {
     activeTabKey,

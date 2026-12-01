@@ -4,23 +4,30 @@ import { useMedplumProfile } from "@medplum/react-hooks";
 import { useCallback, useEffect } from "react";
 
 import constant from "../../constants";
+import routes, {
+  APPOINTMENTS_TAB,
+  ROUTE_SEARCH_PARAMETER,
+} from "../../constants/routes";
 import {
   useAppointmentContext,
   useCarePlanContext,
   useRecordSourceContext,
 } from "../../contexts";
 import type { Fact, Nullable } from "../../types";
-import {
-  buildUpcomingVisitPath,
-  describeActiveCarePlans,
-  describeCount,
-} from "../../utilities";
+import { describeActiveCarePlans, describeCount } from "../../utilities";
 import { summarizeCarePlan } from "./care-plan-summary";
 
 const SOURCE_COUNT_WORDS = {
   none: "No sources",
   plural: "sources",
   singular: "source",
+};
+
+const buildUpcomingVisitPath = (identifier: string): string => {
+  const search = new URLSearchParams();
+  search.set(ROUTE_SEARCH_PARAMETER.TAB, APPOINTMENTS_TAB.UPCOMING.key);
+  search.set(ROUTE_SEARCH_PARAMETER.VISIT, identifier);
+  return `${routes.APPOINTMENTS}?${search}`;
 };
 
 const describeNextVisit = (appointment: Nullable<Appointment>) => {

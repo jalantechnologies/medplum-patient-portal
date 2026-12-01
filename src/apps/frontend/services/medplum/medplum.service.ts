@@ -107,7 +107,7 @@ export default class MedplumService {
 
   protected async searchPreview<PreviewResourceType extends ResourceType>(
     resourceType: PreviewResourceType,
-    search: Omit<NewestFirstSearch, "include">,
+    search: Omit<NewestFirstSearch, "include" | "skipsUndatedRecords">,
   ): Promise<SearchPreview<WithId<ExtractResource<PreviewResourceType>>>> {
     const { bundles, resources } = await this.searchNewestFirst(
       resourceType,
@@ -126,7 +126,7 @@ export default class MedplumService {
 
   protected async listNewest<NewestResourceType extends ResourceType>(
     resourceType: NewestResourceType,
-    search: Omit<NewestFirstSearch, "include">,
+    search: Omit<NewestFirstSearch, "include" | "skipsUndatedRecords">,
     count: number,
   ): Promise<WithId<ExtractResource<NewestResourceType>>[]> {
     const { resources } = await this.searchNewestFirst(
@@ -441,7 +441,7 @@ export default class MedplumService {
 
   private async searchNewestFirst<SearchedResourceType extends ResourceType>(
     resourceType: SearchedResourceType,
-    search: Omit<NewestFirstSearch, "include">,
+    search: Omit<NewestFirstSearch, "include" | "skipsUndatedRecords">,
     count: number,
     total: SearchRequest["total"],
   ): Promise<NewestFirstAnswer<WithId<ExtractResource<SearchedResourceType>>>> {
