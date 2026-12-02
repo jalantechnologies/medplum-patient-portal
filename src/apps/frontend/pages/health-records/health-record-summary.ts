@@ -1,7 +1,6 @@
 import { getCodeBySystem, isDateTimeString, type WithId } from "@medplum/core";
 import type {
   AllergyIntolerance,
-  Annotation,
   CodeableConcept,
   Condition,
   Immunization,
@@ -20,7 +19,7 @@ import {
   CONDITION_VERIFICATION_STATUS,
   IMMUNIZATION_STATUS,
 } from "../../constants/fhir";
-import type { RecordSourceNames } from "../../types";
+import type { HealthRecordNote, RecordSourceNames } from "../../types";
 import {
   formatMeasurementValue,
   formatRecordDate,
@@ -28,13 +27,8 @@ import {
   humanizeCode,
   nameAllergyIntolerance,
   nameCodeableConcept,
+  summarizeNote,
 } from "../../utilities";
-
-export interface HealthRecordNote {
-  author: string;
-  date: string;
-  text: string;
-}
 
 export interface HealthRecordSummary {
   author: string;
@@ -87,17 +81,6 @@ const ENDED_ALLERGY_INTOLERANCE_CODES: string[] = [
 const UNCONFIRMED_ALLERGY_INTOLERANCE_CODES: string[] = [
   ALLERGY_INTOLERANCE_VERIFICATION_STATUS.UNCONFIRMED,
 ];
-
-const summarizeNote = ({
-  authorReference,
-  authorString,
-  text,
-  time,
-}: Annotation): HealthRecordNote => ({
-  author: authorReference?.display ?? authorString ?? "",
-  date: formatRecordDate(time),
-  text,
-});
 
 const namePerformers = (
   performers: (ImmunizationPerformer | ProcedurePerformer)[] = [],

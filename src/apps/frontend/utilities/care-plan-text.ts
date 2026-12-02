@@ -1,8 +1,8 @@
 import { formatHumanName, formatTiming, type WithId } from "@medplum/core";
 import type {
   CarePlan,
-  CarePlanActivity,
   CarePlanActivityDetail,
+  Timing,
 } from "@medplum/fhirtypes";
 
 import {
@@ -11,14 +11,16 @@ import {
   CARE_PLAN_STATUS_GROUP,
 } from "../constants/fhir";
 import type { CarePlanSummary, Nullable, RecordSourceNames } from "../types";
+import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
 import { joinDetails } from "./detail-line";
 import {
-  findContainedResource,
   formatPeriodOnPatientCalendar,
   formatRecordDate,
   nameCodeableConcept,
 } from "./fhir-text";
+import { chooseNameInUse } from "./human-name";
+import { summarizeNote } from "./note-text";
 
 const CARE_PLAN_STATUS_WORDS = {
   [CARE_PLAN_STATUS.ACTIVE]: "Ongoing in source",
@@ -33,14 +35,13 @@ const CARE_PLAN_STATUS_WORDS = {
 const CURRENT_STATUSES: readonly CarePlan["status"][] =
   CARE_PLAN_STATUS_GROUP.CURRENT;
 
-const FINISHED_ACTIVITY_STATUSES: readonly (
-  CarePlanActivityDetail["status"] | undefined
-)[] = [
-  CARE_PLAN_ACTIVITY_STATUS.CANCELLED,
-  CARE_PLAN_ACTIVITY_STATUS.COMPLETED,
-  CARE_PLAN_ACTIVITY_STATUS.ENTERED_IN_ERROR,
-  CARE_PLAN_ACTIVITY_STATUS.STOPPED,
-];
+const FINISHED_ACTIVITY_STATUSES: readonly CarePlanActivityDetail["status"][] =
+  [
+    CARE_PLAN_ACTIVITY_STATUS.CANCELLED,
+    CARE_PLAN_ACTIVITY_STATUS.COMPLETED,
+    CARE_PLAN_ACTIVITY_STATUS.ENTERED_IN_ERROR,
+    CARE_PLAN_ACTIVITY_STATUS.STOPPED,
+  ];
 
 export const describeActiveCarePlans = (
   activeCarePlanCount: Nullable<number>,
@@ -51,28 +52,34 @@ export const describeActiveCarePlans = (
     singular: "ongoing plan",
   });
 
-const describeNextStep = ({ detail, reference }: CarePlanActivity): string => {
-  const name =
-    detail?.description ||
-    nameCodeableConcept(detail?.code) ||
-    reference?.display ||
-    "Planned activity";
-  const scheduled =
-    formatRecordDate(detail?.scheduledPeriod?.start) ||
-    detail?.scheduledString ||
-    formatTiming(detail?.scheduledTiming);
-  return joinDetails(
-    detail?.doNotPerform ? `Do not: ${name}` : name,
-    scheduled,
+const describeScheduledTiming = ({ event = [], repeat }: Timing): string =>
+  joinDetails(
+    formatTiming({ repeat }),
+    ...new Set(event.map(formatRecordDate)),
   );
+
+const describeNextStep = ({
+  code,
+  description,
+  doNotPerform,
+  scheduledPeriod,
+  scheduledString,
+  scheduledTiming,
+}: CarePlanActivityDetail): string => {
+  const name = description || nameCodeableConcept(code) || "Planned activity";
+  const scheduled =
+    formatRecordDate(scheduledPeriod?.start) ||
+    scheduledString ||
+    (scheduledTiming ? describeScheduledTiming(scheduledTiming) : "");
+  return joinDetails(doNotPerform ? `Do not: ${name}` : name, scheduled);
 };
 
 const listNextSteps = ({ activity = [] }: CarePlan): string[] =>
-  activity
-    .filter(
-      ({ detail }) => !FINISHED_ACTIVITY_STATUSES.includes(detail?.status),
-    )
-    .map(describeNextStep);
+  activity.flatMap(({ detail }) =>
+    detail && !FINISHED_ACTIVITY_STATUSES.includes(detail.status)
+      ? [describeNextStep(detail)]
+      : [],
+  );
 
 const nameContainedAuthor = (carePlan: CarePlan): string => {
   const containedAuthor = findContainedResource(carePlan, carePlan.author);
@@ -83,7 +90,8 @@ const nameContainedAuthor = (carePlan: CarePlan): string => {
   if (typeof name === "string") {
     return name;
   }
-  return name?.[0] ? formatHumanName(name[0]) : "";
+  const nameInUse = chooseNameInUse(name ?? []);
+  return nameInUse ? formatHumanName(nameInUse) : "";
 };
 
 const nameAuthor = (carePlan: CarePlan): string =>
@@ -101,6 +109,7 @@ export const summarizeCarePlan = (
     identifier: carePlan.id,
     isCurrent,
     nextSteps: isCurrent ? listNextSteps(carePlan) : [],
+    notes: carePlan.note?.map(summarizeNote) ?? [],
     period: carePlan.period
       ? formatPeriodOnPatientCalendar(carePlan.period)
       : "",

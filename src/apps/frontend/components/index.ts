@@ -5,6 +5,7 @@ import DetailRow from "./detail-row/detail-row";
 import ErrorMessage from "./error-message/error-message";
 import ErrorScreen from "./error-screen/error-screen";
 import FactValue from "./fact-value/fact-value";
+import HealthRecordNoteParagraph from "./health-record-note/health-record-note-paragraph";
 import RecordDetail from "./record-detail/record-detail";
 import RecordFilterControls from "./record-filter/record-filter-controls";
 import RecordListTabContent from "./record-list-tab/record-list-tab-content";
@@ -20,6 +21,7 @@ export {
   ErrorMessage,
   ErrorScreen,
   FactValue,
+  HealthRecordNoteParagraph,
   RecordDetail,
   RecordFilterControls,
   RecordListTabContent,

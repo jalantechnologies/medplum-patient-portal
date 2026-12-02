@@ -37,6 +37,7 @@ import type {
   ResultsByIdentifier,
 } from "./diagnostic-report";
 import type { Fact } from "./fact";
+import type { HealthRecordNote } from "./health-record-note";
 import type {
   ImmunizationPage,
   ImmunizationSearch,
@@ -108,6 +109,7 @@ export {
   type DiagnosticReportPage,
   type DiagnosticReportSearch,
   type Fact,
+  type HealthRecordNote,
   type FindLastReceivedParameters,
   type ImmunizationPage,
   type ImmunizationSearch,

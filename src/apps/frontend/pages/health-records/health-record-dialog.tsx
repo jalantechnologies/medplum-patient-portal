@@ -13,9 +13,8 @@ import { Tag, KIND as TAG_KIND, SIZE as TAG_SIZE } from "baseui/tag";
 import { ParagraphMedium } from "baseui/typography";
 import type { FC } from "react";
 
-import { RecordDetail } from "../../components";
+import { HealthRecordNoteParagraph, RecordDetail } from "../../components";
 import type { Nullable } from "../../types";
-import HealthRecordNoteParagraph from "./health-record-note-paragraph";
 import type { HealthRecordSummary } from "./health-record-summary";
 
 interface HealthRecordDialogProperties {

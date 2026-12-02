@@ -1,7 +1,7 @@
 import { ParagraphMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
-import type { HealthRecordNote } from "./health-record-summary";
+import type { HealthRecordNote } from "../../types";
 
 interface HealthRecordNoteParagraphProperties {
   note: HealthRecordNote;

@@ -1,8 +1,8 @@
 import { describeActiveCarePlans, summarizeCarePlan } from "./care-plan-text";
+import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
 import {
-  findContainedResource,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
@@ -14,12 +14,15 @@ import {
   buildHealthRecordsTabSearch,
   readHealthRecordsTabKey,
 } from "./health-records-address";
+import { chooseNameInUse } from "./human-name";
 import { formatMeasurementValue } from "./measurement-text";
+import { summarizeNote } from "./note-text";
 import { isSameRecordFilter } from "./record-filter";
 
 export {
   buildHealthRecordsTabPath,
   buildHealthRecordsTabSearch,
+  chooseNameInUse,
   describeActiveCarePlans,
   describeCount,
   formatMeasurementValue,
@@ -34,4 +37,5 @@ export {
   omitRepeatedDetail,
   readHealthRecordsTabKey,
   summarizeCarePlan,
+  summarizeNote,
 };

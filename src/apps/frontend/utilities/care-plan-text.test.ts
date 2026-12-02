@@ -8,6 +8,7 @@ import {
   CARE_PLAN_INTENT,
   CARE_PLAN_STATUS,
   CONTAINED_REFERENCE_PREFIX,
+  HUMAN_NAME_USE,
   RESOURCE_TYPE,
   TIMING_PERIOD_UNIT,
 } from "../constants/fhir";
@@ -58,6 +59,7 @@ describe("summarizeCarePlan", () => {
       identifier: "eczema-care",
       isCurrent: true,
       nextSteps: [],
+      notes: [],
       period: "From October 20, 2026",
       received: "October 28, 2026",
       recorded: "October 18, 2026",
@@ -88,6 +90,28 @@ describe("summarizeCarePlan", () => {
             resourceType: RESOURCE_TYPE.PRACTITIONER,
             id: "mira",
             name: [{ prefix: ["Dr."], given: ["Mira"], family: "Synthetic" }],
+          },
+        ],
+        author: { reference: `${CONTAINED_REFERENCE_PREFIX}mira` },
+      },
+      "Dr. Mira Synthetic",
+    ],
+    [
+      "by the name in use of a clinician kept inside the plan, not a name no longer in use listed first",
+      {
+        contained: [
+          {
+            resourceType: RESOURCE_TYPE.PRACTITIONER,
+            id: "mira",
+            name: [
+              { use: HUMAN_NAME_USE.OLD, given: ["Mira"], family: "Former" },
+              {
+                use: HUMAN_NAME_USE.OFFICIAL,
+                prefix: ["Dr."],
+                given: ["Mira"],
+                family: "Synthetic",
+              },
+            ],
           },
         ],
         author: { reference: `${CONTAINED_REFERENCE_PREFIX}mira` },
@@ -194,7 +218,7 @@ describe("summarizeCarePlan", () => {
     );
   });
 
-  it("lists each planned activity by its own words, else its code's first name, else the name of the record it refers to, else a plain word, with its scheduled date", () => {
+  it("lists each planned activity by its own words, else its code's first name, else a plain word, with its scheduled date", () => {
     showDatesInChicago();
 
     expect(
@@ -220,19 +244,99 @@ describe("summarizeCarePlan", () => {
               scheduledString: "Twice a day",
             },
           },
-          { reference: { display: "Patch test appointment" } },
-          {
-            reference: { reference: `${RESOURCE_TYPE.APPOINTMENT}/synthetic` },
-          },
           { detail: { status: CARE_PLAN_ACTIVITY_STATUS.NOT_STARTED } },
         ],
       }).nextSteps,
     ).toEqual([
       "Follow-up review · November 3, 2026",
       "Apply moisturizer · Twice a day",
-      "Patch test appointment",
       "Planned activity",
-      "Planned activity",
+    ]);
+  });
+
+  it("lists no next step for an activity described only by a reference to another record, which keeps that step's progress", () => {
+    expect(
+      summarize({
+        activity: [
+          {
+            reference: {
+              reference: `${RESOURCE_TYPE.APPOINTMENT}/synthetic`,
+              display: "Patch test appointment",
+            },
+          },
+          {
+            detail: {
+              status: CARE_PLAN_ACTIVITY_STATUS.SCHEDULED,
+              description: "Follow-up review",
+            },
+          },
+        ],
+      }).nextSteps,
+    ).toEqual(["Follow-up review"]);
+  });
+
+  it("dates a planned activity scheduled at moments on the patient's own calendar, each day once, after how often it repeats", () => {
+    showDatesInChicago();
+
+    expect(
+      summarize({
+        activity: [
+          {
+            detail: {
+              status: CARE_PLAN_ACTIVITY_STATUS.SCHEDULED,
+              description: "Follow-up review",
+              scheduledTiming: {
+                event: [
+                  "2026-11-03T15:00:00Z",
+                  "2026-11-04T03:00:00Z",
+                  "2026-11-10",
+                ],
+              },
+            },
+          },
+          {
+            detail: {
+              status: CARE_PLAN_ACTIVITY_STATUS.IN_PROGRESS,
+              description: "Apply moisturizer",
+              scheduledTiming: {
+                event: ["2026-11-03"],
+                repeat: {
+                  frequency: 2,
+                  period: 1,
+                  periodUnit: TIMING_PERIOD_UNIT.DAY,
+                },
+              },
+            },
+          },
+        ],
+      }).nextSteps,
+    ).toEqual([
+      "Follow-up review · November 3, 2026 · November 10, 2026",
+      "Apply moisturizer · 2 times per day · November 3, 2026",
+    ]);
+  });
+
+  it("gives a plan the notes its clinic wrote, with who wrote each and when", () => {
+    showDatesInChicago();
+
+    expect(
+      summarize({
+        note: [
+          {
+            text: "Eat less salt.",
+            authorString: "Dr. Mira Synthetic",
+            time: "2026-10-21T03:00:00Z",
+          },
+          { text: "Walk daily." },
+        ],
+      }).notes,
+    ).toEqual([
+      {
+        author: "Dr. Mira Synthetic",
+        date: "October 20, 2026",
+        text: "Eat less salt.",
+      },
+      { author: "", date: "", text: "Walk daily." },
     ]);
   });
 
@@ -334,7 +438,7 @@ describe("summarizeCarePlan", () => {
 
   it("gives no words or next steps for a plan whose clinic wrote none", () => {
     expect(summarize({})).toEqual(
-      expect.objectContaining({ description: "", nextSteps: [] }),
+      expect.objectContaining({ description: "", nextSteps: [], notes: [] }),
     );
   });
 });

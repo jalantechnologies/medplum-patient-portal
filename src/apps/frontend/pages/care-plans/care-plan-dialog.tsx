@@ -13,8 +13,9 @@ import { Tag, KIND as TAG_KIND, SIZE as TAG_SIZE } from "baseui/tag";
 import { ParagraphMedium } from "baseui/typography";
 import type { FC } from "react";
 
-import { RecordDetail } from "../../components";
+import { HealthRecordNoteParagraph, RecordDetail } from "../../components";
 import type { CarePlanSummary, Nullable } from "../../types";
+import { omitRepeatedDetail } from "../../utilities";
 
 interface CarePlanDialogProperties {
   carePlan: Nullable<CarePlanSummary>;
@@ -47,6 +48,9 @@ const CarePlanDialogBody: FC<CarePlanDialogBodyProperties> = ({
         {carePlan.description}
       </ParagraphMedium>
     ) : null}
+    {carePlan.notes.map((note, index) => (
+      <HealthRecordNoteParagraph key={index} note={note} />
+    ))}
     <Block
       as="dl"
       display="grid"
@@ -61,7 +65,10 @@ const CarePlanDialogBody: FC<CarePlanDialogBodyProperties> = ({
       <RecordDetail label="Plan dates" value={carePlan.period} />
       <RecordDetail label="Recorded" value={carePlan.recorded} />
       <RecordDetail label="Received" value={carePlan.received} />
-      <RecordDetail label="Author" value={carePlan.author} />
+      <RecordDetail
+        label="Author"
+        value={omitRepeatedDetail(carePlan.author, carePlan.source)}
+      />
     </Block>
   </ModalBody>
 );

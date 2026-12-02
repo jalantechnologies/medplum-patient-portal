@@ -14,9 +14,13 @@ import {
 } from "baseui/typography";
 import type { FC } from "react";
 
-import { RecordDetail, RecordListTabContent } from "../../components";
+import {
+  HealthRecordNoteParagraph,
+  RecordDetail,
+  RecordListTabContent,
+} from "../../components";
 import type { CarePlanSummary, RecordListTab } from "../../types";
-import { joinDetails } from "../../utilities";
+import { joinDetails, omitRepeatedDetail } from "../../utilities";
 
 interface CarePlanListProperties {
   onViewPlan: (identifier: string) => void;
@@ -35,7 +39,7 @@ interface CarePlanPartProperties {
 }
 
 const PlanAndNextSteps: FC<CarePlanPartProperties> = ({
-  carePlan: { description, nextSteps },
+  carePlan: { description, nextSteps, notes },
   testIdentifier,
 }) => (
   <Block data-testid={`${testIdentifier}-plan`}>
@@ -48,6 +52,9 @@ const PlanAndNextSteps: FC<CarePlanPartProperties> = ({
         {description}
       </ParagraphMedium>
     ) : null}
+    {notes.map((note, index) => (
+      <HealthRecordNoteParagraph key={index} note={note} />
+    ))}
     {nextSteps.length > 0 ? (
       <Block as="ul" marginTop="0" paddingLeft="scale800">
         {nextSteps.map((nextStep, index) => (
@@ -57,7 +64,7 @@ const PlanAndNextSteps: FC<CarePlanPartProperties> = ({
         ))}
       </Block>
     ) : null}
-    {description || nextSteps.length > 0 ? null : (
+    {description || notes.length > 0 || nextSteps.length > 0 ? null : (
       <ParagraphMedium margin="0" color="contentSecondary">
         The clinic recorded no plan or open next steps.
       </ParagraphMedium>
@@ -88,7 +95,10 @@ const CarePlanCardHeader: FC<CarePlanPartProperties> = ({
   carePlan,
   testIdentifier,
 }) => {
-  const byline = joinDetails(carePlan.source, carePlan.author);
+  const byline = joinDetails(
+    carePlan.source,
+    omitRepeatedDetail(carePlan.author, carePlan.source),
+  );
 
   return (
     <Block

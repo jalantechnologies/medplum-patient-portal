@@ -361,6 +361,19 @@ describe("Care plans", () => {
         ],
       },
     ],
+    [
+      "only a step described by a reference to another record",
+      {
+        activity: [
+          {
+            reference: {
+              reference: `${RESOURCE_TYPE.APPOINTMENT}/synthetic`,
+              display: "Patch test appointment",
+            },
+          },
+        ],
+      },
+    ],
   ])(
     "says the clinic recorded no plan or open next steps for a plan that records %s",
     async (_, recorded) => {
@@ -383,6 +396,77 @@ describe("Care plans", () => {
       ).toBe("The clinic recorded no plan or open next steps.");
     },
   );
+
+  it("shows the notes a clinic wrote on a plan with no description, in its card and in its record, and never says it recorded no plan", async () => {
+    showDatesInChicago();
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createCarePlan(medplum, CARE_PLAN_STATUS.ACTIVE, {
+      title: "Weight management",
+      note: [
+        {
+          text: "Eat less salt.",
+          authorString: "Dr. Mira Synthetic",
+          time: "2026-10-20",
+        },
+      ],
+    });
+    renderCarePlans(medplum);
+    const [card] = await listPlanCards(
+      screen.getByTestId(`${CURRENT_PLANS}-panel`),
+      CURRENT_PLANS,
+    );
+
+    await user.click(getPlanToggle(card, CURRENT_PLANS));
+
+    const plan = within(card).getByTestId(`${CURRENT_PLANS}-record-plan`);
+    expect(within(plan).getByTestId("health-record-note").textContent).toBe(
+      "Eat less salt.",
+    );
+    expect(
+      within(plan).getByTestId("health-record-note-writer").textContent,
+    ).toBe("By Dr. Mira Synthetic, October 20, 2026");
+    expect(plan.textContent).toBe(
+      "Eat less salt.By Dr. Mira Synthetic, October 20, 2026",
+    );
+
+    await user.click(getViewButton(card, CURRENT_PLANS));
+
+    const dialog = await screen.findByTestId("care-plan-dialog");
+    expect(within(dialog).getByTestId("health-record-note").textContent).toBe(
+      "Eat less salt.",
+    );
+  });
+
+  it("names the clinic once when the plan's author is the clinic itself, in its card and in its record", async () => {
+    receiveRecordsAt(RECEIVED_AT);
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createRecordSources(medplum, [oakDermatology]);
+    await createCarePlan(medplum, CARE_PLAN_STATUS.ACTIVE, {
+      title: "Eczema care",
+      author: {
+        reference: `${RESOURCE_TYPE.ORGANIZATION}/oak`,
+        display: oakDermatology.name,
+      },
+      meta: { source: oakDermatology.address },
+    });
+    answerAsServer(medplum);
+    renderCarePlans(medplum);
+    const [card] = await listPlanCards(
+      screen.getByTestId(`${CURRENT_PLANS}-panel`),
+      CURRENT_PLANS,
+    );
+
+    expect(readCard(card, CURRENT_PLANS).byline).toBe(oakDermatology.name);
+
+    await user.click(getViewButton(card, CURRENT_PLANS));
+
+    const dialog = await screen.findByTestId("care-plan-dialog");
+    expect(within(dialog).getByTestId("care-plan-details").textContent).toBe(
+      `PatientHomer SimpsonSource${oakDermatology.name}ReceivedOctober 28, 2026`,
+    );
+  });
 
   it("keeps the line breaks in a plan the clinic wrote over several lines", async () => {
     const user = userEvent.setup();
