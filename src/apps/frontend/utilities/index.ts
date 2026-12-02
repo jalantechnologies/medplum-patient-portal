@@ -2,6 +2,7 @@ import { describeActiveCarePlans } from "./care-plan-text";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
 import {
+  formatPeriodOnPatientCalendar,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
@@ -22,6 +23,7 @@ export {
   describeActiveCarePlans,
   describeCount,
   formatMeasurementValue,
+  formatPeriodOnPatientCalendar,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,

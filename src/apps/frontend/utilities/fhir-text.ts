@@ -1,5 +1,9 @@
 import { capitalize, formatDate, formatDateTime } from "@medplum/core";
-import type { AllergyIntolerance, CodeableConcept } from "@medplum/fhirtypes";
+import type {
+  AllergyIntolerance,
+  CodeableConcept,
+  Period,
+} from "@medplum/fhirtypes";
 
 import constant from "../constants";
 import { DATE_FORMAT } from "../constants/date-format";
@@ -8,6 +12,7 @@ import { joinDetails } from "./detail-line";
 const CODE_WORD_SEPARATOR = "-";
 const DATE_PART_SEPARATOR = "-";
 const TIME_SEPARATOR = "T";
+const PERIOD_SEPARATOR = " - ";
 
 export const humanizeCode = (code: string | undefined): string =>
   code ? capitalize(code.replaceAll(CODE_WORD_SEPARATOR, " ")) : "";
@@ -43,6 +48,21 @@ export const formatRecordDate = (date: string | undefined): string => {
     return formatDateTime(date, constant.LOCALE, DATE_FORMAT.DAY);
   }
   return formatDate(date, constant.LOCALE, selectCalendarDateFormat(date));
+};
+
+export const formatPeriodOnPatientCalendar = ({
+  end,
+  start,
+}: Period): string => {
+  const startDate = formatRecordDate(start);
+  const endDate = formatRecordDate(end);
+  if (startDate && endDate) {
+    return [startDate, endDate].join(PERIOD_SEPARATOR);
+  }
+  if (startDate) {
+    return `From ${startDate}`;
+  }
+  return endDate && `Until ${endDate}`;
 };
 
 export const formatRecordDateTime = (date: string | undefined): string =>
