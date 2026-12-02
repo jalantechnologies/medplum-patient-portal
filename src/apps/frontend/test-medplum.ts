@@ -129,12 +129,14 @@ export const createAppointment = (
 export const createCarePlan = (
   medplum: MockClient,
   status: CarePlan["status"],
-): Promise<CarePlan> =>
+  overrides: Partial<CarePlan> = {},
+): Promise<WithId<CarePlan>> =>
   medplum.createResource<CarePlan>({
     resourceType: RESOURCE_TYPE.CARE_PLAN,
     status,
     intent: CARE_PLAN_INTENT.PLAN,
     subject: createReference(HomerSimpson),
+    ...overrides,
   });
 
 export const createMedicationRequest = (

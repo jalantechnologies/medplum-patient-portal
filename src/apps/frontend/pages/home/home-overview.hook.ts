@@ -14,8 +14,11 @@ import {
   useRecordSourceContext,
 } from "../../contexts";
 import type { Fact, Nullable } from "../../types";
-import { describeActiveCarePlans, describeCount } from "../../utilities";
-import { summarizeCarePlan } from "./care-plan-summary";
+import {
+  describeActiveCarePlans,
+  describeCount,
+  summarizeCarePlan,
+} from "../../utilities";
 
 const SOURCE_COUNT_WORDS = {
   none: "No sources",

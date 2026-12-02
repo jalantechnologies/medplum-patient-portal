@@ -15,7 +15,13 @@ import {
   type AsynchronousResult,
   type AsynchronousResultState,
 } from "./asynchronous-operation";
-import type { ListCarePlanPreviewParameters } from "./care-plan";
+import type {
+  CarePlanPage,
+  CarePlanSearch,
+  CarePlanSummary,
+  ListCarePlanPreviewParameters,
+  ListCarePlansParameters,
+} from "./care-plan";
 import type { Nullable } from "./common";
 import type {
   ConditionPage,
@@ -93,6 +99,9 @@ export {
   type AppointmentSearch,
   type AsynchronousResult,
   type AsynchronousResultState,
+  type CarePlanPage,
+  type CarePlanSearch,
+  type CarePlanSummary,
   type ConditionPage,
   type ConditionSearch,
   type DiagnosticReportKind,
@@ -105,6 +114,7 @@ export {
   type ListAllergyIntolerancesParameters,
   type ListAppointmentsParameters,
   type ListCarePlanPreviewParameters,
+  type ListCarePlansParameters,
   type ListConditionsParameters,
   type ListDiagnosticReportsParameters,
   type ListImmunizationsParameters,

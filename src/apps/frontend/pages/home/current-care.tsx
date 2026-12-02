@@ -1,15 +1,59 @@
 import { Block } from "baseui/block";
+import { Button, KIND, SIZE } from "baseui/button";
 import { HeadingSmall, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
-import { FactValue, RecordRow } from "../../components";
-import type { CarePlanSummary } from "./care-plan-summary";
+import { FactValue, RecordRow, RouterLink } from "../../components";
+import routes, {
+  CARE_PLANS_TAB,
+  ROUTE_SEARCH_PARAMETER,
+} from "../../constants/routes";
+import type { CarePlanSummary } from "../../types";
+
+const buildCarePlanPath = ({
+  identifier,
+  isCurrent,
+}: Pick<CarePlanSummary, "identifier" | "isCurrent">): string => {
+  const search = new URLSearchParams();
+  search.set(
+    ROUTE_SEARCH_PARAMETER.TAB,
+    isCurrent ? CARE_PLANS_TAB.CURRENT.key : CARE_PLANS_TAB.PAST.key,
+  );
+  search.set(ROUTE_SEARCH_PARAMETER.PLAN, identifier);
+  return `${routes.CARE_PLANS}?${search}`;
+};
 
 interface CurrentCareProperties {
   carePlans: CarePlanSummary[];
   hasFailed: boolean;
   isLoading: boolean;
 }
+
+interface CurrentCarePlanRowProperties {
+  carePlan: CarePlanSummary;
+}
+
+const CurrentCarePlanRow: FC<CurrentCarePlanRowProperties> = ({ carePlan }) => (
+  <RecordRow
+    author={carePlan.author}
+    date={carePlan.date}
+    source={carePlan.source}
+    status={carePlan.status}
+    testIdentifier="current-care-plan"
+    title={carePlan.title}
+  >
+    <Button
+      href={buildCarePlanPath(carePlan)}
+      kind={KIND.tertiary}
+      size={SIZE.compact}
+      aria-label={`View record: ${carePlan.title}`}
+      overrides={{ BaseButton: { props: { $as: RouterLink } } }}
+      data-testid="current-care-plan-view"
+    >
+      View record
+    </Button>
+  </RecordRow>
+);
 
 const CurrentCare: FC<CurrentCareProperties> = ({
   carePlans,
@@ -37,15 +81,7 @@ const CurrentCare: FC<CurrentCareProperties> = ({
       {carePlans.length > 0 ? (
         <Block as="ul" margin="0" padding="0" data-testid="current-care-list">
           {carePlans.map((carePlan) => (
-            <RecordRow
-              key={carePlan.identifier}
-              author={carePlan.author}
-              date={carePlan.date}
-              source={carePlan.source}
-              status={carePlan.status}
-              testIdentifier="current-care-plan"
-              title={carePlan.title}
-            />
+            <CurrentCarePlanRow key={carePlan.identifier} carePlan={carePlan} />
           ))}
         </Block>
       ) : (

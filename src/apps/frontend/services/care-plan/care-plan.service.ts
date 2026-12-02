@@ -5,19 +5,22 @@ import constant from "../../constants";
 import {
   CARE_PLAN_INTENT,
   CARE_PLAN_STATUS,
+  CARE_PLAN_STATUS_GROUP,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   SEARCH_VALUE_SEPARATOR,
 } from "../../constants/fhir";
 import {
   ServiceResponse,
+  type CarePlanPage,
   type ListCarePlanPreviewParameters,
+  type ListCarePlansParameters,
 } from "../../types";
 import MedplumService from "../medplum/medplum.service";
 
 interface StatusSelection {
   operator: Operator;
-  statuses: CarePlan["status"][];
+  statuses: readonly CarePlan["status"][];
 }
 
 // A proposal or an option was only suggested to the patient, never agreed, so it is not care the patient is under.
@@ -72,6 +75,36 @@ export default class CarePlanService extends MedplumService {
     );
   };
 
+  listCurrentCarePlans = (
+    parameters: ListCarePlansParameters,
+  ): Promise<ServiceResponse<CarePlanPage>> =>
+    this.listCarePlansWithStatuses(parameters, CARE_PLAN_STATUS_GROUP.CURRENT);
+
+  listPastCarePlans = (
+    parameters: ListCarePlansParameters,
+  ): Promise<ServiceResponse<CarePlanPage>> =>
+    this.listCarePlansWithStatuses(parameters, CARE_PLAN_STATUS_GROUP.PAST);
+
+  private listCarePlansWithStatuses(
+    { patientReference, previousPage, recordFilter }: ListCarePlansParameters,
+    statuses: readonly CarePlan["status"][],
+  ): Promise<ServiceResponse<CarePlanPage>> {
+    return this.searchPage(
+      RESOURCE_TYPE.CARE_PLAN,
+      {
+        dateParameter: SEARCH_PARAMETER.DATE,
+        filters: [
+          ...CarePlanService.toFilters(patientReference, {
+            operator: Operator.EQUALS,
+            statuses,
+          }),
+          ...MedplumService.toRecordFilters(recordFilter),
+        ],
+      },
+      previousPage,
+    );
+  }
+
   private listNewestCarePlans(
     parameters: ListCarePlanPreviewParameters,
     statusSelection: StatusSelection,
@@ -80,14 +113,17 @@ export default class CarePlanService extends MedplumService {
       RESOURCE_TYPE.CARE_PLAN,
       {
         dateParameter: SEARCH_PARAMETER.DATE,
-        filters: CarePlanService.toFilters(parameters, statusSelection),
+        filters: CarePlanService.toFilters(
+          parameters.patientReference,
+          statusSelection,
+        ),
       },
       constant.SEARCH_PREVIEW_SIZE,
     );
   }
 
   private static toFilters(
-    { patientReference }: ListCarePlanPreviewParameters,
+    patientReference: string,
     { operator, statuses }: StatusSelection,
   ): Filter[] {
     return [

@@ -17,11 +17,14 @@ import type {
 import {
   APPOINTMENT_PARTICIPANT_STATUS,
   APPOINTMENT_STATUS,
-  CONTAINED_REFERENCE_PREFIX,
   RESOURCE_TYPE,
 } from "../../constants/fhir";
 import type { AppointmentPage, RecordSourceNames } from "../../types";
-import { formatRecordDateTime, nameCodeableConcept } from "../../utilities";
+import {
+  findContainedResource,
+  formatRecordDateTime,
+  nameCodeableConcept,
+} from "../../utilities";
 
 export interface AppointmentSummary {
   address: string;
@@ -62,19 +65,11 @@ const CLINICIAN_RESOURCE_TYPES: string[] = [
   RESOURCE_TYPE.PRACTITIONER_ROLE,
 ];
 
-const findContainedActor = (
-  { contained }: Appointment,
-  { actor }: AppointmentParticipant,
-): Resource | undefined =>
-  contained?.find(
-    ({ id }) => `${CONTAINED_REFERENCE_PREFIX}${id}` === actor?.reference,
-  );
-
 const readActor = (
   appointment: Appointment,
   participant: AppointmentParticipant,
 ): ParticipantActor => {
-  const contained = findContainedActor(appointment, participant);
+  const contained = findContainedResource(appointment, participant.actor);
   const [referenceType, identifier] =
     tryParseReference(participant.actor) ?? [];
   return {

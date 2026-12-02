@@ -1,9 +1,10 @@
 import { useMedplumContext } from "@medplum/react-hooks";
 import { useMemo, type FC, type PropsWithChildren } from "react";
 
-import { CarePlanContext } from "../contexts";
-import { useAsynchronousResultState } from "../hooks";
+import { CarePlanContext, CarePlanListContext } from "../contexts";
+import { useAsynchronousResultState, useRecordSearch } from "../hooks";
 import { CarePlanService } from "../services";
+import type { CarePlanSearch } from "../types";
 
 export const CarePlanProvider: FC<PropsWithChildren> = ({ children }) => {
   const { medplum } = useMedplumContext();
@@ -35,5 +36,30 @@ export const CarePlanProvider: FC<PropsWithChildren> = ({ children }) => {
     <CarePlanContext.Provider value={value}>
       {children}
     </CarePlanContext.Provider>
+  );
+};
+
+export const CarePlanListProvider: FC<PropsWithChildren> = ({ children }) => {
+  const { medplum } = useMedplumContext();
+  const carePlanService = useMemo(
+    () => new CarePlanService(medplum),
+    [medplum],
+  );
+  const currentCarePlans: CarePlanSearch = useRecordSearch(
+    carePlanService.listCurrentCarePlans,
+  );
+  const pastCarePlans: CarePlanSearch = useRecordSearch(
+    carePlanService.listPastCarePlans,
+  );
+
+  const value = useMemo(
+    () => ({ currentCarePlans, pastCarePlans }),
+    [currentCarePlans, pastCarePlans],
+  );
+
+  return (
+    <CarePlanListContext.Provider value={value}>
+      {children}
+    </CarePlanListContext.Provider>
   );
 };

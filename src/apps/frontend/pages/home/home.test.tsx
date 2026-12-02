@@ -36,7 +36,7 @@ import {
   SEARCH_TOTAL,
   SEARCH_VALUE_SEPARATOR,
 } from "../../constants/fhir";
-import routes from "../../constants/routes";
+import routes, { CARE_PLANS_TAB } from "../../constants/routes";
 import {
   AppointmentProvider,
   CarePlanProvider,
@@ -411,15 +411,42 @@ describe("Home", () => {
 
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careOak Synthetic Dermatology · October 20, 2026Dr. Mira SyntheticActive",
-        "Flu season careOctober 1, 2019Active",
-        "Dental checkupMaple Synthetic Dental · April 8, 2025Dr. Lena SyntheticCompleted",
+        "Eczema careOak Synthetic Dermatology · October 20, 2026Dr. Mira SyntheticOngoing in sourceView record",
+        "Flu season careOctober 1, 2019Ongoing in sourceView record",
+        "Dental checkupMaple Synthetic Dental · April 8, 2025Dr. Lena SyntheticCompletedView record",
       ]),
     );
     const currentCare = screen.getByTestId("current-care-section");
     expect(currentCare).toHaveRole("region");
     expect(currentCare).toHaveAccessibleName("Current care");
     expect(screen.getByTestId("current-care-list").tagName).toBe("UL");
+  });
+
+  it("opens each plan on the Care plans page, under Current plans when it is ongoing and Past plans when it has ended", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const eczemaCare = await createPlan(medplum, {
+      title: "Eczema care",
+      period: { start: "2026-10-20" },
+    });
+    const dentalCheckup = await createPlan(medplum, {
+      title: "Dental checkup",
+      status: CARE_PLAN_STATUS.COMPLETED,
+      period: { start: "2025-04-08" },
+    });
+
+    renderHome(medplum);
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId("current-care-plan-view")).toHaveLength(2),
+    );
+    expect(
+      screen
+        .getAllByTestId("current-care-plan-view")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      `${routes.CARE_PLANS}?tab=${CARE_PLANS_TAB.CURRENT.key}&plan=${eczemaCare.id}`,
+      `${routes.CARE_PLANS}?tab=${CARE_PLANS_TAB.PAST.key}&plan=${dentalCheckup.id}`,
+    ]);
   });
 
   it("never hides an ongoing plan behind newer plans that are done or stopped, and gives no place to a draft", async () => {
@@ -440,9 +467,9 @@ describe("Home", () => {
 
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careJanuary 15, 2024Active",
-        "PhysiotherapyJune 2, 2025Revoked",
-        "Dental checkupApril 8, 2025Completed",
+        "Eczema careJanuary 15, 2024Ongoing in sourceView record",
+        "PhysiotherapyJune 2, 2025Stopped earlyView record",
+        "Dental checkupApril 8, 2025CompletedView record",
       ]),
     );
   });
@@ -472,7 +499,7 @@ describe("Home", () => {
 
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careOctober 20, 2026Active",
+        "Eczema careOctober 20, 2026Ongoing in sourceView record",
       ]),
     );
   });
@@ -497,7 +524,7 @@ describe("Home", () => {
 
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careOctober 20, 2026Active",
+        "Eczema careOctober 20, 2026Ongoing in sourceView record",
       ]),
     );
   });
@@ -517,9 +544,9 @@ describe("Home", () => {
 
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careOctober 20, 2026Active",
-        "PhysiotherapySeptember 1, 2026Active",
-        "DietAugust 15, 2026Active",
+        "Eczema careOctober 20, 2026Ongoing in sourceView record",
+        "PhysiotherapySeptember 1, 2026Ongoing in sourceView record",
+        "DietAugust 15, 2026Ongoing in sourceView record",
       ]),
     );
     expect(
@@ -616,7 +643,7 @@ describe("Home", () => {
     ).toHaveTextContent("Could not load");
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careOctober 20, 2026Active",
+        "Eczema careOctober 20, 2026Ongoing in sourceView record",
       ]),
     );
     expect(await screen.findByTestId("active-care-plans")).toHaveTextContent(
@@ -710,7 +737,7 @@ describe("Home", () => {
       "1 source",
     );
     expect(listCarePlanTexts()).toEqual([
-      "Eczema careOak Synthetic Dermatology · October 20, 2026Active",
+      "Eczema careOak Synthetic Dermatology · October 20, 2026Ongoing in sourceView record",
     ]);
     expect(screen.getByTestId("last-received")).toHaveTextContent(
       received ?? "",
@@ -738,8 +765,8 @@ describe("Home", () => {
 
     await waitFor(() =>
       expect(listCarePlanTexts()).toEqual([
-        "Eczema careOctober 20, 2026Active",
-        "Weight managementActive",
+        "Eczema careOctober 20, 2026Ongoing in sourceView record",
+        "Weight managementOngoing in sourceView record",
       ]),
     );
   });

@@ -6,6 +6,7 @@ import {
   ApplicationError,
   ApplicationLayout,
   Appointments,
+  CarePlans,
   HealthProfile,
   HealthRecords,
   Home,
@@ -20,6 +21,7 @@ import {
   AllergyIntoleranceProvider,
   AppointmentListProvider,
   AppointmentProvider,
+  CarePlanListProvider,
   CarePlanProvider,
   ConditionProvider,
   DiagnosticReportProvider,
@@ -113,6 +115,14 @@ export const routeObjects = [
                       <AppointmentListProvider>
                         <Appointments />
                       </AppointmentListProvider>
+                    ),
+                  },
+                  {
+                    path: routes.CARE_PLANS,
+                    element: (
+                      <CarePlanListProvider>
+                        <CarePlans />
+                      </CarePlanListProvider>
                     ),
                   },
                   { path: "*", element: <NotFound /> },

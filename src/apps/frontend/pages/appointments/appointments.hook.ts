@@ -2,7 +2,6 @@ import { getReferenceString, type WithId } from "@medplum/core";
 import type { Appointment } from "@medplum/fhirtypes";
 import { useMedplumProfile } from "@medplum/react-hooks";
 import type { Key } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import {
   APPOINTMENTS_TAB,
@@ -14,12 +13,12 @@ import {
 } from "../../contexts";
 import {
   useRecordFilter,
+  useRecordListAddress,
   useRecordListTab,
   useRecordSourceNames,
 } from "../../hooks";
 import type {
   AppointmentPage,
-  Nullable,
   RecordListFilter,
   RecordListTab,
   RecordSourceNames,
@@ -29,12 +28,9 @@ import {
   type AppointmentSummary,
 } from "./appointment-summary";
 
-type AppointmentsTabKey =
-  (typeof APPOINTMENTS_TAB)[keyof typeof APPOINTMENTS_TAB]["key"];
-
-const appointmentsTabKeys: AppointmentsTabKey[] = Object.values(
-  APPOINTMENTS_TAB,
-).map(({ key }) => key);
+const APPOINTMENTS_TAB_KEYS = Object.values(APPOINTMENTS_TAB).map(
+  ({ key }) => key,
+);
 
 const APPOINTMENT_TAB_TEXT = {
   UPCOMING: {
@@ -48,53 +44,6 @@ const APPOINTMENT_TAB_TEXT = {
     emptyTitle: "No past visits",
   },
 } as const;
-
-const readAppointmentsTabKey = (
-  search: URLSearchParams,
-): AppointmentsTabKey => {
-  const requestedTabKey = search.get(ROUTE_SEARCH_PARAMETER.TAB);
-  return (
-    appointmentsTabKeys.find((tabKey) => tabKey === requestedTabKey) ??
-    APPOINTMENTS_TAB.UPCOMING.key
-  );
-};
-
-const useAppointmentsAddress = () => {
-  const { hash, state } = useLocation();
-  const navigate = useNavigate();
-  const [searchParameters] = useSearchParams();
-
-  const changeAddress = (change: Record<string, Nullable<string>>) => {
-    const search = new URLSearchParams(searchParameters);
-    for (const [name, value] of Object.entries(change)) {
-      if (value === null) {
-        search.delete(name);
-      } else {
-        search.set(name, value);
-      }
-    }
-    void navigate(
-      { hash, search: search.toString() },
-      { replace: true, state },
-    );
-  };
-
-  return {
-    activeTabKey: readAppointmentsTabKey(searchParameters),
-    changeAddress,
-    openedVisitIdentifier: searchParameters.get(ROUTE_SEARCH_PARAMETER.VISIT),
-  };
-};
-
-const findOpenedVisit = (
-  tabs: RecordListTab<AppointmentSummary>[],
-  activeTabKey: Key,
-  openedVisitIdentifier: Nullable<string>,
-): Nullable<AppointmentSummary> =>
-  tabs
-    .find(({ key }) => key === activeTabKey)
-    ?.records.find(({ identifier }) => identifier === openedVisitIdentifier) ??
-  null;
 
 interface AppointmentTabsSource {
   activeTabKey: Key;
@@ -136,8 +85,12 @@ const useAppointmentTabs = ({
 const useAppointments = () => {
   const profile = useMedplumProfile();
   const patientReference = profile && getReferenceString(profile);
-  const { activeTabKey, changeAddress, openedVisitIdentifier } =
-    useAppointmentsAddress();
+  const { activeTabKey, closeRecord, findOpenedRecord, openRecord, openTab } =
+    useRecordListAddress({
+      defaultTabKey: APPOINTMENTS_TAB.UPCOMING.key,
+      recordParameter: ROUTE_SEARCH_PARAMETER.VISIT,
+      tabKeys: APPOINTMENTS_TAB_KEYS,
+    });
   const { recordSourceNames, recordSourceRequest, recordSources } =
     useRecordSourceNames({
       ...useRecordSourceContext(),
@@ -157,15 +110,10 @@ const useAppointments = () => {
 
   return {
     activeTabKey,
-    closeVisit: () => changeAddress({ [ROUTE_SEARCH_PARAMETER.VISIT]: null }),
-    openTab: (tabKey: Key) =>
-      changeAddress({
-        [ROUTE_SEARCH_PARAMETER.TAB]: String(tabKey),
-        [ROUTE_SEARCH_PARAMETER.VISIT]: null,
-      }),
-    openVisit: (identifier: string) =>
-      changeAddress({ [ROUTE_SEARCH_PARAMETER.VISIT]: identifier }),
-    openedVisit: findOpenedVisit(tabs, activeTabKey, openedVisitIdentifier),
+    closeVisit: closeRecord,
+    openTab,
+    openVisit: openRecord,
+    openedVisit: findOpenedRecord(tabs),
     recordFilterChoices,
     recordSourceRequest,
     tabs,

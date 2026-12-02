@@ -446,6 +446,7 @@ describe("ApplicationRoutes", () => {
       [routes.TEST_RESULTS, "test-results-record-owner"],
       [routes.HEALTH_RECORDS, "health-records-record-owner"],
       [routes.APPOINTMENTS, "appointments-record-owner"],
+      [routes.CARE_PLANS, "care-plans-record-owner"],
     ] as const;
     for (const [path, recordOwnerTestIdentifier] of pages) {
       await act(() => router.navigate(path));
@@ -737,6 +738,7 @@ describe("ApplicationRoutes", () => {
     ["Test results", routes.TEST_RESULTS, "test-results"],
     ["Health records", routes.HEALTH_RECORDS, "health-records"],
     ["Appointments", routes.APPOINTMENTS, "appointments"],
+    ["Care plans", routes.CARE_PLANS, "care-plans"],
   ])(
     "takes a patient to %s from the sidebar and marks it as the current page",
     async (_, path, pageTestIdentifier) => {
@@ -770,6 +772,7 @@ describe("ApplicationRoutes", () => {
       "Medications",
       "Test results",
       "Health records",
+      "Care plans",
     ]);
   });
 
@@ -815,6 +818,30 @@ describe("ApplicationRoutes", () => {
     );
     expect(
       getNavigationLink(screen.getByTestId("sidebar"), routes.APPOINTMENTS),
+    ).toHaveAttribute("aria-current", "page");
+    await act(() => router.navigate(-1));
+    expect(await screen.findByTestId("home")).toBeInTheDocument();
+  });
+
+  it("takes a patient from a plan under Home's Current care to that plan's record on Care plans, marked as the current page, and Back returns to Home", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const carePlan = await createCarePlan(medplum, CARE_PLAN_STATUS.ON_HOLD, {
+      title: "Physiotherapy",
+    });
+    const router = renderRoutes(medplum);
+
+    await user.click(await screen.findByTestId("current-care-plan-view"));
+
+    expect(await screen.findByTestId("care-plan-dialog")).toHaveAccessibleName(
+      "Physiotherapy",
+    );
+    expect(router.state.location.pathname).toBe(routes.CARE_PLANS);
+    expect(router.state.location.search).toBe(
+      `?tab=current-plans&plan=${carePlan.id}`,
+    );
+    expect(
+      getNavigationLink(screen.getByTestId("sidebar"), routes.CARE_PLANS),
     ).toHaveAttribute("aria-current", "page");
     await act(() => router.navigate(-1));
     expect(await screen.findByTestId("home")).toBeInTheDocument();

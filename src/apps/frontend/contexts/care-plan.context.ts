@@ -5,6 +5,7 @@ import { createContext, useContext, useMemo } from "react";
 import { useReader } from "../hooks";
 import type {
   AsynchronousResultState,
+  CarePlanSearch,
   ListCarePlanPreviewParameters,
   Nullable,
 } from "../types";
@@ -16,6 +17,11 @@ type CarePlanContextType = {
   listCarePlanPreview: (
     parameters: ListCarePlanPreviewParameters,
   ) => Promise<Nullable<WithId<CarePlan>[]>>;
+};
+
+type CarePlanListContextType = {
+  currentCarePlans: CarePlanSearch;
+  pastCarePlans: CarePlanSearch;
 };
 
 export const CarePlanContext =
@@ -58,4 +64,17 @@ export const useCarePlanContext = () => {
       listCarePlanPreview,
     ],
   );
+};
+
+export const CarePlanListContext =
+  createContext<Nullable<CarePlanListContextType>>(null);
+
+export const useCarePlanListContext = (): CarePlanListContextType => {
+  const carePlanListContext = useContext(CarePlanListContext);
+  if (!carePlanListContext) {
+    throw new Error(
+      "useCarePlanListContext must be used inside CarePlanListProvider",
+    );
+  }
+  return carePlanListContext;
 };

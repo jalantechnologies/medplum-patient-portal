@@ -6,6 +6,7 @@ import type {
   BundleEntryRequest,
   BundleEntrySearch,
   CarePlan,
+  CarePlanActivityDetail,
   DiagnosticReport,
   HumanName,
   Immunization,
@@ -81,6 +82,27 @@ export const CARE_PLAN_STATUS = {
   REVOKED: "revoked",
   UNKNOWN: "unknown",
 } as const satisfies Record<string, CarePlan["status"]>;
+
+export const CARE_PLAN_ACTIVITY_STATUS = {
+  CANCELLED: "cancelled",
+  COMPLETED: "completed",
+  ENTERED_IN_ERROR: "entered-in-error",
+  IN_PROGRESS: "in-progress",
+  NOT_STARTED: "not-started",
+  ON_HOLD: "on-hold",
+  SCHEDULED: "scheduled",
+  STOPPED: "stopped",
+  UNKNOWN: "unknown",
+} as const satisfies Record<string, CarePlanActivityDetail["status"]>;
+
+export const CARE_PLAN_STATUS_GROUP = {
+  CURRENT: [CARE_PLAN_STATUS.ACTIVE, CARE_PLAN_STATUS.ON_HOLD],
+  PAST: [
+    CARE_PLAN_STATUS.COMPLETED,
+    CARE_PLAN_STATUS.REVOKED,
+    CARE_PLAN_STATUS.UNKNOWN,
+  ],
+} as const satisfies Record<string, readonly CarePlan["status"][]>;
 
 export const DIAGNOSTIC_REPORT_STATUS = {
   AMENDED: "amended",

@@ -12,7 +12,12 @@ import {
   AuthenticationContext,
   useAuthenticationContext,
 } from "./authentication.context";
-import { CarePlanContext, useCarePlanContext } from "./care-plan.context";
+import {
+  CarePlanContext,
+  CarePlanListContext,
+  useCarePlanContext,
+  useCarePlanListContext,
+} from "./care-plan.context";
 import { ConditionContext, useConditionContext } from "./condition.context";
 import {
   DiagnosticReportContext,
@@ -42,6 +47,7 @@ export {
   AppointmentListContext,
   AuthenticationContext,
   CarePlanContext,
+  CarePlanListContext,
   ConditionContext,
   DiagnosticReportContext,
   ImmunizationContext,
@@ -54,6 +60,7 @@ export {
   useAppointmentListContext,
   useAuthenticationContext,
   useCarePlanContext,
+  useCarePlanListContext,
   useConditionContext,
   useDiagnosticReportContext,
   useImmunizationContext,

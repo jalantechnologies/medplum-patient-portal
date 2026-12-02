@@ -1,7 +1,8 @@
-import { describeActiveCarePlans } from "./care-plan-text";
+import { describeActiveCarePlans, summarizeCarePlan } from "./care-plan-text";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
 import {
+  findContainedResource,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
@@ -22,6 +23,7 @@ export {
   describeActiveCarePlans,
   describeCount,
   formatMeasurementValue,
+  findContainedResource,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
@@ -31,4 +33,5 @@ export {
   nameCodeableConcept,
   omitRepeatedDetail,
   readHealthRecordsTabKey,
+  summarizeCarePlan,
 };

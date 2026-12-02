@@ -4,14 +4,13 @@ import {
   formatRange,
   formatWallTime,
 } from "@medplum/core";
-import type { Period, Ratio } from "@medplum/fhirtypes";
+import type { Ratio } from "@medplum/fhirtypes";
 
 import constant from "../constants";
 import type { Measurement } from "../types";
-import { formatRecordDate } from "./fhir-text";
+import { formatPeriodOnPatientCalendar, formatRecordDate } from "./fhir-text";
 
 const RATIO_SEPARATOR = ":";
-const RANGE_SEPARATOR = " - ";
 
 const formatRatio = ({ denominator, numerator }: Ratio): string =>
   [numerator, denominator].some((side) => side?.value !== undefined)
@@ -19,18 +18,6 @@ const formatRatio = ({ denominator, numerator }: Ratio): string =>
         RATIO_SEPARATOR,
       )
     : "";
-
-const formatPeriodOnPatientCalendar = ({ end, start }: Period): string => {
-  const startDate = formatRecordDate(start);
-  const endDate = formatRecordDate(end);
-  if (startDate && endDate) {
-    return [startDate, endDate].join(RANGE_SEPARATOR);
-  }
-  if (startDate) {
-    return `From ${startDate}`;
-  }
-  return endDate && `Until ${endDate}`;
-};
 
 const formatOtherValue = (measurement: Measurement): string => {
   if (measurement.valueInteger !== undefined) {

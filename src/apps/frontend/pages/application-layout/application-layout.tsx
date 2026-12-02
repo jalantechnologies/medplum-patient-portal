@@ -12,6 +12,7 @@ const navigationItems = [
   { title: "Medications", itemId: routes.MEDICATIONS },
   { title: "Test results", itemId: routes.TEST_RESULTS },
   { title: "Health records", itemId: routes.HEALTH_RECORDS },
+  { title: "Care plans", itemId: routes.CARE_PLANS },
 ];
 
 const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
