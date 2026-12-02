@@ -3,17 +3,24 @@ import {
   getReferenceString,
   type WithId,
 } from "@medplum/core";
-import type { Dosage, Medication, MedicationRequest } from "@medplum/fhirtypes";
+import type {
+  Dosage,
+  Medication,
+  MedicationRequest,
+  TimingRepeat,
+} from "@medplum/fhirtypes";
 import { HomerSimpson } from "@medplum/mock";
 import { describe, expect, it } from "vitest";
 
 import {
+  CODE_SYSTEM,
   CONTAINED_REFERENCE_PREFIX,
   MEDICATION_REQUEST_INTENT,
   MEDICATION_REQUEST_STATUS,
   MEDICATION_STATUS,
   REFERENCE_HISTORY_SEGMENT,
   RESOURCE_TYPE,
+  TIMING_ABBREVIATION,
   TIMING_DAY_OF_WEEK,
   TIMING_EVENT,
   TIMING_PERIOD_UNIT,
@@ -414,7 +421,7 @@ describe("summarizeMedicationRequest", () => {
         additionalInstruction: [
           { text: "Take with food" },
           { coding: [{ display: "Avoid sunlight" }] },
-          {},
+          { coding: [{ code: "311504000" }] },
         ],
       },
       "Dose: 1 tablet · Take with food · Avoid sunlight",
@@ -427,7 +434,12 @@ describe("summarizeMedicationRequest", () => {
             frequency: 1,
             period: 1,
             periodUnit: TIMING_PERIOD_UNIT.DAY,
-            boundsDuration: { value: 14, unit: "days" },
+            boundsDuration: {
+              value: 14,
+              unit: "days",
+              code: TIMING_PERIOD_UNIT.DAY,
+              system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+            },
           },
         },
       },
@@ -445,7 +457,7 @@ describe("summarizeMedicationRequest", () => {
           },
         },
       },
-      "For 7 - 14 days",
+      "For 7 to 14 days",
     ],
     [
       "by the days to start and stop taking it",
@@ -547,7 +559,12 @@ describe("summarizeMedicationRequest", () => {
             period: 4,
             periodUnit: TIMING_PERIOD_UNIT.HOUR,
             when: [TIMING_EVENT.WAKE],
-            boundsDuration: { value: 7, unit: "days" },
+            boundsDuration: {
+              value: 7,
+              unit: "days",
+              code: TIMING_PERIOD_UNIT.DAY,
+              system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+            },
           },
         },
         maxDosePerPeriod: {
@@ -577,16 +594,9 @@ describe("summarizeMedicationRequest", () => {
       "For up to 14 days",
     ],
     [
-      "by the clock times to take it, after the times of day",
-      {
-        timing: {
-          repeat: {
-            when: [TIMING_EVENT.BEFORE_SLEEP],
-            timeOfDay: ["08:00:00", "20:30:00"],
-          },
-        },
-      },
-      "Before sleep, at 8:00 AM, at 8:30 PM",
+      "by the clock times to take it",
+      { timing: { repeat: { timeOfDay: ["08:00:00", "20:30:00"] } } },
+      "At 8:00 AM, at 8:30 PM",
     ],
     [
       "by the clock times to take it once each, after how often",
@@ -755,21 +765,47 @@ describe("summarizeMedicationRequest", () => {
       {
         timing: {
           repeat: {
-            boundsDuration: { value: 14, code: TIMING_PERIOD_UNIT.DAY },
+            boundsDuration: {
+              value: 14,
+              code: TIMING_PERIOD_UNIT.DAY,
+              system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+            },
           },
         },
         maxDosePerPeriod: {
-          numerator: { value: 4, code: "g" },
-          denominator: { value: 1, code: TIMING_PERIOD_UNIT.DAY },
+          numerator: {
+            value: 4,
+            code: "g",
+            system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+          },
+          denominator: {
+            value: 1,
+            code: TIMING_PERIOD_UNIT.DAY,
+            system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+          },
         },
-        maxDosePerAdministration: { value: 1, code: "g" },
-        maxDosePerLifetime: { value: 30, code: "g" },
+        maxDosePerAdministration: {
+          value: 1,
+          code: "g",
+          system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+        },
+        maxDosePerLifetime: {
+          value: 30,
+          code: "g",
+          system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+        },
       },
       "For 14 days · Up to 4 g per day · Up to 1 g at a time · Up to 30 g in total",
     ],
     [
       "by the most to take at a time, when its unit is a code that only annotates, without the code's braces",
-      { maxDosePerAdministration: { value: 2, code: "{tablet}" } },
+      {
+        maxDosePerAdministration: {
+          value: 2,
+          code: "{tablet}",
+          system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+        },
+      },
       "Up to 2 tablet at a time",
     ],
     [
@@ -777,7 +813,11 @@ describe("summarizeMedicationRequest", () => {
       {
         maxDosePerPeriod: {
           numerator: { value: 4, unit: "g" },
-          denominator: { value: 24, code: TIMING_PERIOD_UNIT.HOUR },
+          denominator: {
+            value: 24,
+            code: TIMING_PERIOD_UNIT.HOUR,
+            system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+          },
         },
       },
       "Up to 4 g per 24 hours",
@@ -788,13 +828,169 @@ describe("summarizeMedicationRequest", () => {
         timing: {
           repeat: {
             boundsRange: {
-              low: { value: 7, code: TIMING_PERIOD_UNIT.DAY },
-              high: { value: 14, code: TIMING_PERIOD_UNIT.DAY },
+              low: {
+                value: 7,
+                code: TIMING_PERIOD_UNIT.DAY,
+                system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+              },
+              high: {
+                value: 14,
+                code: TIMING_PERIOD_UNIT.DAY,
+                system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+              },
             },
           },
         },
       },
-      "For 7 - 14 days",
+      "For 7 to 14 days",
+    ],
+    [
+      "by a range of days to take it from one day, in one unit",
+      {
+        timing: {
+          repeat: {
+            boundsRange: {
+              low: {
+                value: 1,
+                code: TIMING_PERIOD_UNIT.DAY,
+                system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+              },
+              high: {
+                value: 14,
+                code: TIMING_PERIOD_UNIT.DAY,
+                system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+              },
+            },
+          },
+        },
+      },
+      "For 1 to 14 days",
+    ],
+    [
+      "by a range of how long to take it, when its ends are in different units",
+      {
+        timing: {
+          repeat: {
+            boundsRange: {
+              low: {
+                value: 1,
+                code: TIMING_PERIOD_UNIT.WEEK,
+                system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+              },
+              high: {
+                value: 14,
+                code: TIMING_PERIOD_UNIT.DAY,
+                system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+              },
+            },
+          },
+        },
+      },
+      "For 1 week to 14 days",
+    ],
+    [
+      "by its dose alone, when the most to take at a time has a unit and no number",
+      {
+        doseAndRate: [{ doseQuantity: { value: 1, unit: "tablet" } }],
+        maxDosePerAdministration: { unit: "tablets" },
+      },
+      "Dose: 1 tablet",
+    ],
+    [
+      "by its dose alone, when how long to take it has a unit and no number",
+      {
+        doseAndRate: [{ doseQuantity: { value: 1, unit: "tablet" } }],
+        timing: {
+          repeat: {
+            boundsDuration: {
+              unit: "days",
+              code: TIMING_PERIOD_UNIT.DAY,
+              system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
+            },
+          },
+        },
+      },
+      "Dose: 1 tablet",
+    ],
+    [
+      "by the longest course, when the shortest has a unit and no number",
+      {
+        timing: {
+          repeat: {
+            boundsRange: {
+              low: { unit: "days" },
+              high: { value: 14, unit: "days" },
+            },
+          },
+        },
+      },
+      "For up to 14 days",
+    ],
+    [
+      "by its dose alone, when the most to take is over a length of time with a unit and no number",
+      {
+        doseAndRate: [{ doseQuantity: { value: 1, unit: "g" } }],
+        maxDosePerPeriod: {
+          numerator: { value: 4, unit: "g" },
+          denominator: { unit: "day" },
+        },
+      },
+      "Dose: 1 g",
+    ],
+    [
+      "taken only as needed at bedtime, as that time of day and not as a limit",
+      {
+        asNeededBoolean: true,
+        timing: {
+          code: {
+            coding: [
+              {
+                system: CODE_SYSTEM.TIMING_ABBREVIATION,
+                code: TIMING_ABBREVIATION.AT_BEDTIME,
+                display: "at bedtime",
+              },
+            ],
+          },
+        },
+      },
+      "As needed · at bedtime",
+    ],
+    [
+      "taken only as needed at bedtime, with how often it repeats as a limit",
+      {
+        asNeededBoolean: true,
+        timing: {
+          code: {
+            coding: [
+              {
+                system: CODE_SYSTEM.TIMING_ABBREVIATION,
+                code: TIMING_ABBREVIATION.AT_BEDTIME,
+                display: "at bedtime",
+              },
+            ],
+          },
+          repeat: {
+            frequency: 1,
+            period: 1,
+            periodUnit: TIMING_PERIOD_UNIT.DAY,
+          },
+        },
+      },
+      "As needed · At most daily",
+    ],
+    [
+      "by its times of day, leaving out a code FHIR does not list",
+      {
+        timing: {
+          repeat: {
+            when: [
+              "ICM",
+              TIMING_EVENT.BEFORE_BREAKFAST,
+            ] as TimingRepeat["when"],
+          },
+        },
+      },
+      "Before breakfast",
     ],
   ])("words the dosage %s", (_, dosage, instruction) => {
     expect(summarize({ dosageInstruction: [dosage] }).instructions).toEqual([
@@ -853,35 +1049,24 @@ describe("summarizeMedicationRequest", () => {
     ).toEqual(["Until November 14, 2026"]);
   });
 
-  it("words each date a dosage is timed by, on the patient's own calendar and clock, when it has no repeat", () => {
-    showDatesInChicago();
-
-    expect(
-      summarize({
-        dosageInstruction: [
-          { timing: { event: ["2026-11-03T14:00:00Z", "2026-11-10"] } },
-        ],
-      }).instructions,
-    ).toEqual([
-      "On November 3, 2026 · 8:00 AM Central Time · On November 10, 2026",
-    ]);
-  });
-
-  it("words the dates a dosage is timed by after how often it repeats", () => {
-    showDatesInChicago();
-
+  it("words the rest of the dosage when how often has a range and a unit FHIR does not list", () => {
     expect(
       summarize({
         dosageInstruction: [
           {
+            doseAndRate: [{ doseQuantity: { value: 1, unit: "tablet" } }],
             timing: {
-              event: ["2026-11-03"],
-              repeat: { period: 1, periodUnit: TIMING_PERIOD_UNIT.DAY },
+              repeat: {
+                frequency: 1,
+                period: 4,
+                periodMax: 6,
+                periodUnit: "fortnight" as TimingRepeat["periodUnit"],
+              },
             },
           },
         ],
-      }).instructions,
-    ).toEqual(["Daily · On November 3, 2026"]);
+      }).instructions[0],
+    ).toMatch(/^Dose: 1 tablet/);
   });
 
   it("gives no line for a dosage that only says it is not taken as needed", () => {

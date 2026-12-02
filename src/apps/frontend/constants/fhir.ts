@@ -170,6 +170,9 @@ export const CODE_SYSTEM = {
     "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
   OBSERVATION_INTERPRETATION_VERSION_TWO:
     "http://terminology.hl7.org/CodeSystem/v2-0078",
+  TIMING_ABBREVIATION:
+    "http://terminology.hl7.org/CodeSystem/v3-GTSAbbreviation",
+  UNIFIED_CODE_FOR_UNITS_OF_MEASURE: "http://unitsofmeasure.org",
 } as const;
 
 export const CODE_SYSTEM_CONCEPT_PROPERTY = {
@@ -407,6 +410,12 @@ export const TIMING_PERIOD_UNIT = {
   WEEK: "wk",
   YEAR: "a",
 } as const satisfies Record<string, TimingRepeat["periodUnit"]>;
+
+export const TIMING_ABBREVIATION = {
+  AT_BEDTIME: "BED",
+  EVERY_AFTERNOON: "PM",
+  EVERY_MORNING: "AM",
+} as const;
 
 export const TIMING_DAY_OF_WEEK = {
   MONDAY: "mon",

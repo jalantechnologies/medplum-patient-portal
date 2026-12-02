@@ -4,6 +4,7 @@ import {
   formatRange,
   formatTiming,
   formatWallTime,
+  getCodeBySystem,
   type WithId,
 } from "@medplum/core";
 import type {
@@ -19,7 +20,12 @@ import type {
 } from "@medplum/fhirtypes";
 
 import constant from "../../constants";
-import { TIMING_EVENT, TIMING_PERIOD_UNIT } from "../../constants/fhir";
+import {
+  CODE_SYSTEM,
+  TIMING_ABBREVIATION,
+  TIMING_EVENT,
+  TIMING_PERIOD_UNIT,
+} from "../../constants/fhir";
 import {
   PrescribedMedicine,
   type MedicationRequestPage,
@@ -28,8 +34,8 @@ import {
 import {
   formatPeriodOnPatientCalendar,
   formatRecordDate,
-  formatRecordDateTime,
   humanizeCode,
+  joinDetails,
   nameCodeableConcept,
 } from "../../utilities";
 
@@ -49,7 +55,6 @@ type TimingEvent = NonNullable<TimingRepeat["when"]>[number];
 type TimeUnit = NonNullable<TimingRepeat["periodUnit"]>;
 
 const SEQUENCE_WHEN_MISSING = Number.MAX_SAFE_INTEGER;
-const INSTRUCTION_PART_SEPARATOR = " · ";
 const TIME_OF_DAY_SEPARATOR = ", ";
 const DAY_OF_WEEK_SEPARATOR = ", ";
 const RANGE_WORD = " to ";
@@ -95,6 +100,12 @@ const TIME_UNIT_WORDS = {
   [TIMING_PERIOD_UNIT.YEAR]: { one: "year", many: "years" },
 } satisfies Record<TimeUnit, { one: string; many: string }>;
 
+const TIME_OF_DAY_ABBREVIATIONS: string[] = [
+  TIMING_ABBREVIATION.AT_BEDTIME,
+  TIMING_ABBREVIATION.EVERY_AFTERNOON,
+  TIMING_ABBREVIATION.EVERY_MORNING,
+];
+
 const compareDosageSequence = (first: Dosage, second: Dosage) =>
   (first.sequence ?? SEQUENCE_WHEN_MISSING) -
   (second.sequence ?? SEQUENCE_WHEN_MISSING);
@@ -106,6 +117,20 @@ const lowercaseFirst = (text: string): string =>
 
 const isTimeUnit = (code: string): code is TimeUnit =>
   Object.hasOwn(TIME_UNIT_WORDS, code);
+
+const isTimingEvent = (code: string): code is TimingEvent =>
+  Object.hasOwn(TIME_OF_DAY_WORDS, code);
+
+const isTimeOfDayAbbreviation = (
+  code: CodeableConcept | undefined,
+): boolean => {
+  const abbreviation =
+    code && getCodeBySystem(code, CODE_SYSTEM.TIMING_ABBREVIATION);
+  return (
+    abbreviation !== undefined &&
+    TIME_OF_DAY_ABBREVIATIONS.includes(abbreviation)
+  );
+};
 
 const nameUnitCode = (
   value: number | undefined,
@@ -130,7 +155,9 @@ const fillUnitFromCode = (
   };
 
 const formatQuantityWithUnit = (quantity: Quantity | undefined): string =>
-  formatQuantity(fillUnitFromCode(quantity));
+  quantity?.value === undefined
+    ? ""
+    : formatQuantity(fillUnitFromCode(quantity));
 
 const describeNumberRange = (low: number, high: number | undefined): string =>
   high === undefined || high === low
@@ -188,6 +215,7 @@ const describeRepeatRange = (
 
 const describeHowOften = (repeat: TimingRepeat = {}): string =>
   repeat.periodUnit &&
+  isTimeUnit(repeat.periodUnit) &&
   (repeat.frequencyMax !== undefined || repeat.periodMax !== undefined)
     ? describeRepeatRange(repeat, repeat.periodUnit)
     : formatTiming({ repeat: { ...repeat, timeOfDay: undefined } });
@@ -207,13 +235,13 @@ const describeTiming = (
     isAsNeeded && timing?.repeat
       ? narrowToLimit(timing.repeat)
       : timing?.repeat;
+  const howOftenByRepeat = describeHowOften(repeat);
   const howOften =
-    timing?.code?.text ||
-    describeHowOften(repeat) ||
-    nameCodeableConcept(timing?.code);
-  return howOften && isAsNeeded
-    ? `At most ${lowercaseFirst(howOften)}`
-    : howOften;
+    timing?.code?.text || howOftenByRepeat || nameCodeableConcept(timing?.code);
+  const isLimit =
+    isAsNeeded &&
+    (howOften === howOftenByRepeat || !isTimeOfDayAbbreviation(timing?.code));
+  return howOften && isLimit ? `At most ${lowercaseFirst(howOften)}` : howOften;
 };
 
 const describeTimeOfDay = ({
@@ -223,7 +251,7 @@ const describeTimeOfDay = ({
   capitalize(
     [
       ...new Set([
-        ...when.map((event) => TIME_OF_DAY_WORDS[event]),
+        ...when.filter(isTimingEvent).map((event) => TIME_OF_DAY_WORDS[event]),
         ...timeOfDay.map(
           (time) => `at ${formatWallTime(time, constant.LOCALE)}`,
         ),
@@ -231,22 +259,33 @@ const describeTimeOfDay = ({
     ].join(TIME_OF_DAY_SEPARATOR),
   );
 
-const describeEventDates = (event: Timing["event"] = []): string[] =>
-  event.map((date) => `On ${formatRecordDateTime(date)}`);
+const isSameUnit = (low: Quantity, high: Quantity): boolean =>
+  low.code === undefined && high.code === undefined
+    ? low.unit === high.unit
+    : low.code === high.code;
 
-const describeCourseLength = (range: Range | undefined): string => {
-  const low = formatQuantityWithUnit(range?.low);
-  const high = formatQuantityWithUnit(range?.high);
-  if (low && high) {
-    return formatRange({
-      low: fillUnitFromCode(range?.low),
-      high: fillUnitFromCode(range?.high),
-    });
+const describeRangeInOneUnit = (
+  low: number,
+  high: number,
+  unit: string | undefined,
+): string => [describeNumberRange(low, high), unit].filter(Boolean).join(" ");
+
+const describeCourseLength = ({ high, low }: Range = {}): string => {
+  const lowLength = formatQuantityWithUnit(low);
+  const highLength = formatQuantityWithUnit(high);
+  if (low?.value !== undefined && high?.value !== undefined) {
+    return isSameUnit(low, high)
+      ? describeRangeInOneUnit(
+          low.value,
+          high.value,
+          fillUnitFromCode(high)?.unit,
+        )
+      : `${lowLength}${RANGE_WORD}${highLength}`;
   }
-  if (low) {
-    return `at least ${low}`;
+  if (lowLength) {
+    return `at least ${lowLength}`;
   }
-  return high && `up to ${high}`;
+  return highLength && `up to ${highLength}`;
 };
 
 const describeCourse = ({
@@ -272,7 +311,7 @@ const describeDoseCount = ({ count, countMax }: TimingRepeat = {}): string => {
 
 const describePeriod = (period: Quantity | undefined): string => {
   const periodWithUnit = fillUnitFromCode(period);
-  if (!periodWithUnit?.unit) {
+  if (periodWithUnit?.value === undefined || !periodWithUnit.unit) {
     return "";
   }
   return periodWithUnit.value === 1
@@ -315,7 +354,7 @@ const describeCodedDosage = (dosage: Dosage): string => {
     describeSite(dosage.site),
     describeTiming(dosage.timing, Boolean(asNeeded)),
     describeTimeOfDay(dosage.timing?.repeat),
-    ...describeEventDates(dosage.timing?.event),
+    formatTiming({ event: dosage.timing?.event }),
     describeCourse(dosage.timing?.repeat),
     describeDoseCount(dosage.timing?.repeat),
     describeMaximumPerPeriod(dosage.maxDosePerPeriod),
@@ -323,7 +362,7 @@ const describeCodedDosage = (dosage: Dosage): string => {
     describeMaximum(dosage.maxDosePerLifetime, "in total"),
     ...(dosage.additionalInstruction ?? []).map(nameCodeableConcept),
   ];
-  return [...new Set(parts.filter(Boolean))].join(INSTRUCTION_PART_SEPARATOR);
+  return joinDetails(...new Set(parts));
 };
 
 const describeDosage = (dosage: Dosage): string[] => {
