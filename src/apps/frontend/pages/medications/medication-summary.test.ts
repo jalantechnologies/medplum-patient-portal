@@ -902,11 +902,7 @@ describe("summarizeMedicationRequest", () => {
         doseAndRate: [{ doseQuantity: { value: 1, unit: "tablet" } }],
         timing: {
           repeat: {
-            boundsDuration: {
-              unit: "days",
-              code: TIMING_PERIOD_UNIT.DAY,
-              system: CODE_SYSTEM.UNIFIED_CODE_FOR_UNITS_OF_MEASURE,
-            },
+            boundsDuration: { unit: "days" },
           },
         },
       },
