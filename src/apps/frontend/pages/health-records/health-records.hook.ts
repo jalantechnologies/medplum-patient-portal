@@ -28,6 +28,7 @@ import {
   useRecordSourceNames,
 } from "../../hooks";
 import type {
+  Nullable,
   RecordListFilter,
   RecordListTabText,
   RecordSourceNames,
@@ -36,7 +37,7 @@ import {
   buildHealthRecordsTabSearch,
   readHealthRecordsTabKey,
 } from "../../utilities";
-import buildAllRecordsTab from "./all-records";
+import buildAllRecordsTab, { type RecordPlace } from "./all-records";
 import useFailedKindKeys from "./failed-kind-keys.hook";
 import {
   summarizeAllergyIntolerance,
@@ -45,6 +46,7 @@ import {
   summarizeProcedure,
   summarizeVitalSign,
 } from "./health-record-summary";
+import useSearchMemory from "./search-memory.hook";
 
 const HEALTH_RECORD_TAB_TEXT = {
   ALL_RECORDS: {
@@ -195,18 +197,28 @@ const useHealthRecordKindTabs = (tabSource: HealthRecordTabSource) => [
 ];
 
 const useHealthRecordTabs = (tabSource: HealthRecordTabSource) => {
-  const { recordListFilter } = tabSource;
+  const { activeTabKey, recordListFilter } = tabSource;
   const kindTabs = useHealthRecordKindTabs(tabSource);
   const failedKindKeys = useFailedKindKeys(
     kindTabs,
     recordListFilter.recordFilter,
   );
-  const { tab, unreadKindTitles } = buildAllRecordsTab({
+  const [rememberedPlace, rememberPlace] = useSearchMemory<
+    Nullable<RecordPlace>
+  >(recordListFilter.recordFilter, null);
+  const { oldestListedPlace, tab, unreadKindTitles } = buildAllRecordsTab({
     failedKindKeys,
     kindTabs,
+    oldestListedPlace: rememberedPlace,
     recordListFilter,
     text: HEALTH_RECORD_TAB_TEXT.ALL_RECORDS,
   });
+  if (
+    activeTabKey === ALL_HEALTH_RECORDS_TAB.key &&
+    oldestListedPlace !== rememberedPlace
+  ) {
+    rememberPlace(oldestListedPlace);
+  }
   return { tabs: [tab, ...kindTabs], unreadKindTitles };
 };
 

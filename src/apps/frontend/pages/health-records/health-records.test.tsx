@@ -389,13 +389,12 @@ describe("Health records", () => {
       "Immunizations",
       "Measurements",
     ]);
-    expect(screen.getByTestId("all-records-tab")).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(await screen.findByTestId("all-records-empty")).toHaveTextContent(
-      "No records available",
-    );
+    expect(
+      screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-tab`),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      await screen.findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-empty`),
+    ).toHaveTextContent("No records available");
   });
 
   it("shows loading in a tab until the record answers", async () => {
@@ -2018,11 +2017,12 @@ describe("Health records", () => {
   ])("opens All records when the address %s", async (_, path) => {
     renderHealthRecords(new MockClient({ profile: HomerSimpson }), path);
 
-    expect(screen.getByTestId("all-records-tab")).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(await screen.findByTestId("all-records-empty")).toBeInTheDocument();
+    expect(
+      screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-tab`),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      await screen.findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-empty`),
+    ).toBeInTheDocument();
   });
 
   it("keeps the open tab in the address, beside the rest of the address and its history state, without adding a history entry", async () => {
@@ -2037,7 +2037,7 @@ describe("Health records", () => {
         state: historyState,
       },
     );
-    await screen.findByTestId("all-records-empty");
+    await screen.findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-empty`);
 
     await openTab(user, "measurements");
 
@@ -4127,7 +4127,7 @@ describe("Health records, all records", () => {
   const renderAllRecords = async (medplum: MockClient) => {
     const rendered = renderHealthRecords(medplum, routes.HEALTH_RECORDS);
     const panel = screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-panel`);
-    await within(panel).findByTestId("all-records-list");
+    await within(panel).findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-list`);
     return { ...rendered, panel };
   };
 
@@ -4140,11 +4140,11 @@ describe("Health records, all records", () => {
     const { panel } = await renderAllRecords(medplum);
 
     await waitFor(() =>
-      expect(listRecordTexts(panel, "all-records")[0]).toContain(
+      expect(listRecordTexts(panel, ALL_HEALTH_RECORDS_TAB.key)[0]).toContain(
         oakDermatology.name,
       ),
     );
-    expect(listRecordTitles(panel, "all-records")).toEqual([
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
       "Blood pressure",
       "Eczema",
       "Influenza vaccine",
@@ -4171,7 +4171,7 @@ describe("Health records, all records", () => {
         RESOURCE_TYPE.PROCEDURE,
       ].sort(),
     );
-    const allRecordTexts = listRecordTexts(panel, "all-records");
+    const allRecordTexts = listRecordTexts(panel, ALL_HEALTH_RECORDS_TAB.key);
     const kindRecordTexts: (string | null)[] = [];
     for (const tabKey of kindTabKeys) {
       const kindPanel = await openTab(user, tabKey);
@@ -4232,7 +4232,9 @@ describe("Health records, all records", () => {
 
     const { panel } = await renderAllRecords(medplum);
 
-    expect(listRecordTitles(panel, "all-records")).toEqual(["Eczema"]);
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+      "Eczema",
+    ]);
   });
 
   it("shows only the signed-in patient's records of every kind", async () => {
@@ -4272,7 +4274,9 @@ describe("Health records, all records", () => {
 
     const { panel } = await renderAllRecords(medplum);
 
-    expect(listRecordTitles(panel, "all-records")).toEqual(["Eczema"]);
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+      "Eczema",
+    ]);
   });
 
   it("shows the dates of its rows in order on the patient's own calendar, with an evening below a day, a month or a year that starts after it", async () => {
@@ -4300,7 +4304,7 @@ describe("Health records, all records", () => {
 
     const { panel } = await renderAllRecords(medplum);
 
-    expect(listRecordTexts(panel, "all-records")).toEqual([
+    expect(listRecordTexts(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
       "EczemaOctober 20, 2026Dr. Mira SyntheticActiveView record",
       "Blood pressureOctober 19, 2026Dr. Mira SyntheticFinalView record",
       "RosaceaJune 2026Dr. Mira SyntheticActiveView record",
@@ -4320,7 +4324,7 @@ describe("Health records, all records", () => {
     await chooseRecordSource(user, oakDermatology.name);
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual([
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
         "Blood pressure",
         "Eczema",
         "Penicillin",
@@ -4338,7 +4342,9 @@ describe("Health records, all records", () => {
     ]) {
       await searchRecords(user, text);
       await waitFor(() =>
-        expect(listRecordTitles(panel, "all-records")).toEqual([title]),
+        expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+          title,
+        ]),
       );
     }
   });
@@ -4399,26 +4405,28 @@ describe("Health records, all records", () => {
 
     const { panel } = await renderAllRecords(medplum);
 
-    const firstTitles = listRecordTitles(panel, "all-records");
+    const firstTitles = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
     expect(firstTitles).toHaveLength(constant.SEARCH_PAGE_SIZE);
     expect(firstTitles[0]).toBe(`Condition ${conditionCount}`);
     expect(firstTitles).not.toContain("Penicillin");
 
-    await user.click(within(panel).getByTestId("all-records-more"));
+    await user.click(
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
+    );
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual([
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
         ...firstTitles,
         "Condition 1",
         "Penicillin",
       ]),
     );
     expect(
-      within(panel).queryByTestId("all-records-more"),
+      within(panel).queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("all-records-status").textContent).toBe(
-      `${conditionCount + 1} records shown`,
-    );
+    expect(
+      screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-status`).textContent,
+    ).toBe(`${conditionCount + 1} records shown`);
   });
 
   it("keeps every record already shown in place when an evening sits on the page before a day that starts after it on the patient's own calendar", async () => {
@@ -4436,13 +4444,15 @@ describe("Health records, all records", () => {
     await createCondition(medplum, "Evening", "2020-01-20T02:00:00Z");
     await createCondition(medplum, "Next day", "2020-01-20");
     const { panel } = await renderAllRecords(medplum);
-    const firstTitles = listRecordTitles(panel, "all-records");
+    const firstTitles = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
     expect(firstTitles).toHaveLength(newerConditionCount);
 
-    await user.click(within(panel).getByTestId("all-records-more"));
+    await user.click(
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
+    );
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual([
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
         ...firstTitles,
         "Next day",
         "Evening",
@@ -4470,19 +4480,21 @@ describe("Health records, all records", () => {
     const { panel } = await renderAllRecords(medplum);
     await chooseRecordSource(user, oakDermatology.name);
     await waitFor(() =>
-      expect(within(panel).getAllByTestId("all-records-record")).toHaveLength(
-        constant.SEARCH_PAGE_SIZE,
-      ),
+      expect(
+        within(panel).getAllByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-record`),
+      ).toHaveLength(constant.SEARCH_PAGE_SIZE),
     );
 
-    await user.click(await within(panel).findByTestId("all-records-more"));
+    await user.click(
+      await within(panel).findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
+    );
 
     await waitFor(() =>
       expect(
-        within(panel).queryByTestId("all-records-more"),
+        within(panel).queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
       ).not.toBeInTheDocument(),
     );
-    const titles = listRecordTitles(panel, "all-records");
+    const titles = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
     expect(titles).toHaveLength(conditionCount);
     expect(titles.at(-1)).toBe("Condition 1");
   });
@@ -4505,15 +4517,19 @@ describe("Health records, all records", () => {
         resourceType === RESOURCE_TYPE.CONDITION && !isConditionReachable,
     );
     const { panel } = await renderAllRecords(medplum);
-    const firstTitles = listRecordTitles(panel, "all-records");
+    const firstTitles = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
     isConditionReachable = false;
 
-    await user.click(within(panel).getByTestId("all-records-more"));
+    await user.click(
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
+    );
 
     await screen.findByTestId("health-records-error");
-    expect(listRecordTitles(panel, "all-records")).toEqual(firstTitles);
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual(
+      firstTitles,
+    );
     expect(
-      screen.queryByTestId("all-records-unavailable"),
+      screen.queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-unavailable`),
     ).not.toBeInTheDocument();
     isConditionReachable = true;
     await user.click(
@@ -4523,7 +4539,7 @@ describe("Health records, all records", () => {
     );
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual([
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
         ...firstTitles,
         "Condition 1",
         "Penicillin",
@@ -4540,23 +4556,29 @@ describe("Health records, all records", () => {
     await createRecordOfEveryKind(medplum);
     answerAsServer(medplum);
     const { panel } = await renderAllRecords(medplum);
-    const everyTitle = listRecordTitles(panel, "all-records");
+    const everyTitle = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
 
     await searchRecords(user, "zzz");
 
     expect(
-      await within(panel).findByTestId("all-records-no-match"),
+      await within(panel).findByTestId(
+        `${ALL_HEALTH_RECORDS_TAB.key}-no-match`,
+      ),
     ).toHaveTextContent(
       "No records availableNo matching records are available. This does not establish that you have no relevant history.",
     );
     expect(
-      within(panel).queryByTestId("all-records-list"),
+      within(panel).queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-list`),
     ).not.toBeInTheDocument();
 
-    await user.click(within(panel).getByTestId("all-records-clear-filters"));
+    await user.click(
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-clear-filters`),
+    );
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual(everyTitle),
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual(
+        everyTitle,
+      ),
     );
     expect(everyTitle).toHaveLength(6);
     expect(getSearchBox()).toHaveValue("");
@@ -4569,11 +4591,13 @@ describe("Health records, all records", () => {
       routes.HEALTH_RECORDS,
     );
 
-    expect(await screen.findByTestId("all-records-empty")).toHaveTextContent(
+    expect(
+      await screen.findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-empty`),
+    ).toHaveTextContent(
       "No records availableNo health record information has been shared.",
     );
     expect(
-      screen.queryByTestId("all-records-clear-filters"),
+      screen.queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-clear-filters`),
     ).not.toBeInTheDocument();
   });
 
@@ -4601,9 +4625,13 @@ describe("Health records, all records", () => {
 
     const error = await screen.findByTestId("health-records-error");
     expect(error).toHaveTextContent(constant.DEFAULT_ERROR_MESSAGE);
-    expect(listRecordTitles(panel, "all-records")).toEqual(["Eczema"]);
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+      "Eczema",
+    ]);
     expect(
-      within(panel).getByTestId("all-records-partly-unavailable"),
+      within(panel).getByTestId(
+        `${ALL_HEALTH_RECORDS_TAB.key}-partly-unavailable`,
+      ),
     ).toHaveTextContent("Could not load Allergies.");
 
     isAllergyReachable = true;
@@ -4618,18 +4646,22 @@ describe("Health records, all records", () => {
         screen.queryByTestId("health-records-error"),
       ).not.toBeInTheDocument(),
     );
-    expect(listRecordTitles(panel, "all-records")).toEqual(["Eczema"]);
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+      "Eczema",
+    ]);
     expect(
-      within(panel).getByTestId("all-records-partly-unavailable"),
+      within(panel).getByTestId(
+        `${ALL_HEALTH_RECORDS_TAB.key}-partly-unavailable`,
+      ),
     ).toHaveTextContent("Could not load Allergies.");
-    expect(screen.getByTestId("all-records-status").textContent).toBe(
-      "1 record shown",
-    );
+    expect(
+      screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-status`).textContent,
+    ).toBe("1 record shown");
 
     allergiesArrive.resolve();
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual([
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
         "Eczema",
         "Penicillin",
       ]),
@@ -4638,8 +4670,179 @@ describe("Health records, all records", () => {
       screen.queryByTestId("health-records-error"),
     ).not.toBeInTheDocument();
     expect(
-      within(panel).queryByTestId("all-records-partly-unavailable"),
+      within(panel).queryByTestId(
+        `${ALL_HEALTH_RECORDS_TAB.key}-partly-unavailable`,
+      ),
     ).not.toBeInTheDocument();
+  });
+
+  const createNovemberReadings = async (
+    medplum: MockClient,
+    count: number,
+    overrides: Partial<Observation> = {},
+  ) => {
+    for (let index = 0; index < count; index += 1) {
+      await createObservation(
+        medplum,
+        OBSERVATION_CATEGORY.VITAL_SIGNS,
+        `Reading ${index + 1}`,
+        {
+          effectiveDateTime: new Date(
+            Date.UTC(2026, 10, 1, 12 + index),
+          ).toISOString(),
+          ...overrides,
+        },
+      );
+    }
+  };
+
+  const tryAgain = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(
+      within(screen.getByTestId("health-records-error-retry")).getByRole(
+        "button",
+      ),
+    );
+
+  it.each([
+    ["on All records", ALL_HEALTH_RECORDS_TAB.key],
+    ["on the kind's own tab", HEALTH_RECORDS_TAB.MEASUREMENTS.key],
+  ])(
+    "keeps every record already listed once a kind that could not be read answers with more than one page after the patient tries again %s",
+    async (_, tabKey) => {
+      showDatesInChicago();
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createCondition(medplum, "Eczema", "2026-10-20");
+      await createCondition(medplum, "Old fracture", "2020-01-01");
+      const readingCount = constant.SEARCH_PAGE_SIZE + 1;
+      await createNovemberReadings(medplum, readingCount);
+      let areMeasurementsReachable = false;
+      failSearches(
+        medplum,
+        (resourceType) =>
+          resourceType === RESOURCE_TYPE.OBSERVATION &&
+          !areMeasurementsReachable,
+      );
+      const { panel } = await renderAllRecords(medplum);
+      await screen.findByTestId("health-records-error");
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+        "Eczema",
+        "Old fracture",
+      ]);
+      areMeasurementsReachable = true;
+
+      await openTab(user, tabKey);
+      await tryAgain(user);
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId("health-records-error"),
+        ).not.toBeInTheDocument(),
+      );
+      await openTab(user, ALL_HEALTH_RECORDS_TAB.key);
+
+      await waitFor(() =>
+        expect(
+          within(panel).getAllByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-record`)
+            .length,
+        ).toBeGreaterThan(2),
+      );
+      const titles = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
+      expect(titles).toHaveLength(constant.SEARCH_PAGE_SIZE + 2);
+      expect(titles.slice(0, 2)).toEqual([
+        `Reading ${readingCount}`,
+        `Reading ${readingCount - 1}`,
+      ]);
+      expect(titles.slice(-3)).toEqual(["Reading 2", "Eczema", "Old fracture"]);
+      expect(
+        screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-status`).textContent,
+      ).toBe(`${constant.SEARCH_PAGE_SIZE + 2} records shown`);
+
+      await user.click(
+        within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-more`),
+      );
+
+      await waitFor(() =>
+        expect(
+          listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key).slice(-4),
+        ).toEqual(["Reading 2", "Reading 1", "Eczema", "Old fracture"]),
+      );
+    },
+  );
+
+  it("holds back older records again once the patient chooses another source", async () => {
+    showDatesInChicago();
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const oak = await createClinic(medplum, oakDermatology);
+    const pine = await createClinic(medplum, pineFamilyClinic);
+    await listClinics(medplum, [oak, pine]);
+    await createCondition(medplum, "Old fracture", "2020-01-01", fromOak);
+    await createNovemberReadings(
+      medplum,
+      constant.SEARCH_PAGE_SIZE + 1,
+      fromOak,
+    );
+    let areMeasurementsReachable = false;
+    answerAsServer(medplum, async (resourceType) => {
+      if (
+        resourceType === RESOURCE_TYPE.OBSERVATION &&
+        !areMeasurementsReachable
+      ) {
+        throw networkFailure();
+      }
+    });
+    const { panel } = await renderAllRecords(medplum);
+    await screen.findByTestId("health-records-error");
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+      "Old fracture",
+    ]);
+    areMeasurementsReachable = true;
+
+    await chooseRecordSource(user, oakDermatology.name);
+
+    await waitFor(() =>
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)[0]).toBe(
+        `Reading ${constant.SEARCH_PAGE_SIZE + 1}`,
+      ),
+    );
+    expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).not.toContain(
+      "Old fracture",
+    );
+  });
+
+  it("holds back older records when the patient has not seen them on All records yet", async () => {
+    showDatesInChicago();
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createCondition(medplum, "Old fracture", "2020-01-01");
+    await createNovemberReadings(medplum, constant.SEARCH_PAGE_SIZE + 1);
+    let areMeasurementsReachable = false;
+    failSearches(
+      medplum,
+      (resourceType) =>
+        resourceType === RESOURCE_TYPE.OBSERVATION && !areMeasurementsReachable,
+    );
+    renderHealthRecords(medplum);
+    await screen.findByTestId("conditions-list");
+    for (const { key } of [
+      HEALTH_RECORDS_TAB.ALLERGIES,
+      HEALTH_RECORDS_TAB.PROCEDURES,
+      HEALTH_RECORDS_TAB.IMMUNIZATIONS,
+    ]) {
+      await openTab(user, key);
+      await screen.findByTestId(`${key}-empty`);
+    }
+    await openTab(user, HEALTH_RECORDS_TAB.MEASUREMENTS.key);
+    await screen.findByTestId("health-records-error");
+    areMeasurementsReachable = true;
+    await tryAgain(user);
+    await screen.findByTestId(`${HEALTH_RECORDS_TAB.MEASUREMENTS.key}-list`);
+
+    const panel = await openTab(user, ALL_HEALTH_RECORDS_TAB.key);
+
+    const titles = listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key);
+    expect(titles[0]).toBe(`Reading ${constant.SEARCH_PAGE_SIZE + 1}`);
+    expect(titles).not.toContain("Old fracture");
   });
 
   it("announces the kind that cannot be read in a status that is on the page before it fails, and only on All records", async () => {
@@ -4655,7 +4858,9 @@ describe("Health records, all records", () => {
     });
     renderHealthRecords(medplum, routes.HEALTH_RECORDS);
     const panel = screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-panel`);
-    const status = within(panel).getByTestId("all-records-unread-status");
+    const status = within(panel).getByTestId(
+      `${ALL_HEALTH_RECORDS_TAB.key}-unread-status`,
+    );
     expect(status).toHaveAttribute("role", "status");
     expect(status).toBeEmptyDOMElement();
 
@@ -4665,7 +4870,9 @@ describe("Health records, all records", () => {
       expect(status).toHaveTextContent(/^Could not load Allergies\.$/),
     );
     expect(status).toBeInTheDocument();
-    expect(status.contains(screen.getByTestId("all-records-list"))).toBe(false);
+    expect(
+      status.contains(screen.getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-list`)),
+    ).toBe(false);
 
     await user.click(
       screen.getByTestId(`${HEALTH_RECORDS_TAB.ALLERGIES.key}-tab`),
@@ -4673,7 +4880,7 @@ describe("Health records, all records", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByTestId("all-records-unread-status"),
+        screen.queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-unread-status`),
       ).not.toBeInTheDocument(),
     );
   });
@@ -4712,7 +4919,9 @@ describe("Health records, all records", () => {
       return bundle;
     });
     const { panel } = await renderAllRecords(medplum);
-    await within(panel).findByTestId("all-records-partly-unavailable");
+    await within(panel).findByTestId(
+      `${ALL_HEALTH_RECORDS_TAB.key}-partly-unavailable`,
+    );
     isAllergyReachable = true;
     const conditionAnswerCountBefore = conditionAnswerCount;
 
@@ -4725,16 +4934,70 @@ describe("Health records, all records", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(
-      within(panel).getByTestId("all-records-loading"),
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-loading`),
     ).toBeInTheDocument();
     expect(
-      within(panel).queryByTestId("all-records-list"),
+      within(panel).queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-list`),
     ).not.toBeInTheDocument();
 
     allergiesArrive.resolve();
 
     await waitFor(() =>
-      expect(listRecordTitles(panel, "all-records")).toEqual([
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
+        "Eczema",
+        "Penicillin",
+      ]),
+    );
+  });
+
+  it("waits for a kind that could not be read once the patient clears a source that has no records", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const oak = await createClinic(medplum, oakDermatology);
+    const pine = await createClinic(medplum, pineFamilyClinic);
+    await listClinics(medplum, [oak, pine]);
+    await createCondition(medplum, "Eczema", "2026-10-20", fromOak);
+    await createAllergyIntolerance(
+      medplum,
+      { text: "Penicillin" },
+      "2024-03-12",
+      fromOak,
+    );
+    let isAllergyReachable = false;
+    let allergiesArrive = Promise.resolve();
+    answerAsServer(medplum, async (resourceType) => {
+      if (resourceType === RESOURCE_TYPE.ALLERGY_INTOLERANCE) {
+        if (!isAllergyReachable) {
+          throw networkFailure();
+        }
+        await allergiesArrive;
+      }
+    });
+    const { panel } = await renderAllRecords(medplum);
+    await within(panel).findByTestId(
+      `${ALL_HEALTH_RECORDS_TAB.key}-partly-unavailable`,
+    );
+    isAllergyReachable = true;
+    await chooseRecordSource(user, pineFamilyClinic.name);
+    await within(panel).findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-no-match`);
+    const heldAllergies = createDeferred();
+    allergiesArrive = heldAllergies.promise;
+
+    await user.click(
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-clear-filters`),
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+
+    expect(
+      within(panel).getByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-loading`),
+    ).toBeInTheDocument();
+
+    heldAllergies.resolve();
+
+    await waitFor(() =>
+      expect(listRecordTitles(panel, ALL_HEALTH_RECORDS_TAB.key)).toEqual([
         "Eczema",
         "Penicillin",
       ]),
@@ -4751,11 +5014,11 @@ describe("Health records, all records", () => {
     renderHealthRecords(medplum, routes.HEALTH_RECORDS);
 
     expect(
-      await screen.findByTestId("all-records-unavailable"),
+      await screen.findByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-unavailable`),
     ).toHaveTextContent("Could not load");
     expect(screen.getByTestId("health-records-error")).toBeInTheDocument();
     expect(
-      screen.queryByTestId("all-records-partly-unavailable"),
+      screen.queryByTestId(`${ALL_HEALTH_RECORDS_TAB.key}-partly-unavailable`),
     ).not.toBeInTheDocument();
   });
 });

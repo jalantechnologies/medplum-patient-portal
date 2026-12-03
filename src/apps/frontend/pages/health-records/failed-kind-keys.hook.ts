@@ -1,32 +1,23 @@
-import { useState } from "react";
-
 import type { Nullable, RecordFilter, RecordListTab } from "../../types";
-import { isSameRecordFilter } from "../../utilities";
 import type { HealthRecordSummary } from "./health-record-summary";
+import useSearchMemory from "./search-memory.hook";
 
-interface FailedKinds {
-  keys: string[];
-  recordFilter: Nullable<RecordFilter>;
-}
+const NO_KIND_KEYS: string[] = [];
 
 const useFailedKindKeys = (
   kindTabs: RecordListTab<HealthRecordSummary>[],
   recordFilter: Nullable<RecordFilter>,
 ): string[] => {
-  const [failedKinds, setFailedKinds] = useState<FailedKinds>({
-    keys: [],
+  const [rememberedKeys, rememberKeys] = useSearchMemory(
     recordFilter,
-  });
-  const isSameSearch =
-    failedKinds.recordFilter === recordFilter ||
-    isSameRecordFilter(failedKinds.recordFilter, recordFilter);
-  const rememberedKeys = isSameSearch ? failedKinds.keys : [];
+    NO_KIND_KEYS,
+  );
   const newlyFailedKeys = kindTabs
     .filter(({ hasFailed, key }) => hasFailed && !rememberedKeys.includes(key))
     .map(({ key }) => key);
   const failedKindKeys = [...rememberedKeys, ...newlyFailedKeys];
-  if (newlyFailedKeys.length > 0 || !isSameSearch) {
-    setFailedKinds({ keys: failedKindKeys, recordFilter });
+  if (newlyFailedKeys.length > 0) {
+    rememberKeys(failedKindKeys);
   }
   return failedKindKeys;
 };

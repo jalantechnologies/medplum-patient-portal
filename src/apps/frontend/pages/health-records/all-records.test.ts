@@ -1,23 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { RESOURCE_TYPE } from "../../constants/fhir";
+import { ALL_HEALTH_RECORDS_TAB } from "../../constants/routes";
 import { showDatesInChicago, showDatesInTimeZone } from "../../test-time-zone";
 import {
   AsynchronousOperationError,
+  type Nullable,
   type RecordListFilter,
   type RecordListTab,
 } from "../../types";
-import buildAllRecordsTab from "./all-records";
+import buildAllRecordsTab, { type RecordPlace } from "./all-records";
 import type { HealthRecordSummary } from "./health-record-summary";
 
 type HealthRecordTab = RecordListTab<HealthRecordSummary>;
 type DatedTitle = [title: string, dateTime: string | undefined];
 
 const allRecordsText = {
+  ...ALL_HEALTH_RECORDS_TAB,
   emptyDescription: "No health record information has been shared.",
   emptyTitle: "No records available",
-  key: "all-records",
-  title: "All records",
 };
 
 const recordListFilter: RecordListFilter = {
@@ -78,10 +79,12 @@ const failedTab = (resourceType: string): HealthRecordTab =>
 const buildAllRecords = (
   kindTabs: HealthRecordTab[],
   failedKindKeys: string[] = [],
+  oldestListedPlace: Nullable<RecordPlace> = null,
 ) =>
   buildAllRecordsTab({
     failedKindKeys,
     kindTabs,
+    oldestListedPlace,
     recordListFilter,
     text: allRecordsText,
   });
@@ -94,6 +97,8 @@ const listTitles = (kindTabs: HealthRecordTab[]) =>
 
 describe("listing every kind of health record together", () => {
   it("lists every kind's records newest first, comparing moments across time zones, with undated records last", () => {
+    showDatesInChicago();
+
     expect(
       listTitles([
         createKindTab(RESOURCE_TYPE.CONDITION, [
@@ -310,6 +315,109 @@ describe("listing every kind of health record together", () => {
         createKindTab(RESOURCE_TYPE.PROCEDURE, [["Mole removal", undefined]]),
       ]),
     ).toEqual(["Old injury"]);
+  });
+
+  describe("once a kind that could not be read answers with more pages", () => {
+    const conditions = createKindTab(RESOURCE_TYPE.CONDITION, [
+      ["Eczema", "2026-10-20"],
+      ["Old fracture", "2020-01-01"],
+    ]);
+    const allergies = createKindTab(
+      RESOURCE_TYPE.ALLERGY_INTOLERANCE,
+      [
+        ["Penicillin", "2024-03-12"],
+        ["Latex", "2019-06-01"],
+      ],
+      { hasMoreRecords: true },
+    );
+    const procedures = createKindTab(RESOURCE_TYPE.PROCEDURE, [
+      ["Skin biopsy", "2019-03-12"],
+      ["Mole removal", undefined],
+    ]);
+    const answeredVitalSigns = createKindTab(
+      RESOURCE_TYPE.OBSERVATION,
+      [
+        ["Pulse", "2026-11-03T15:00:00Z"],
+        ["Blood pressure", "2026-11-02T15:00:00Z"],
+      ],
+      { hasMoreRecords: true },
+    );
+
+    it("keeps every record already listed, with the kind's own newer ones, and holds back only older ones", () => {
+      showDatesInChicago();
+      const { oldestListedPlace, tab } = buildAllRecords([
+        conditions,
+        allergies,
+        procedures,
+        failedTab(RESOURCE_TYPE.OBSERVATION),
+      ]);
+      expect(tab.records.map(({ title }) => title)).toEqual([
+        "Eczema",
+        "Penicillin",
+        "Old fracture",
+        "Latex",
+      ]);
+
+      const answered = buildAllRecords(
+        [conditions, allergies, procedures, answeredVitalSigns],
+        [RESOURCE_TYPE.OBSERVATION],
+        oldestListedPlace,
+      );
+
+      expect(answered.tab.records.map(({ title }) => title)).toEqual([
+        "Pulse",
+        "Blood pressure",
+        "Eczema",
+        "Penicillin",
+        "Old fracture",
+        "Latex",
+      ]);
+      expect(answered.oldestListedPlace).toBe(oldestListedPlace);
+    });
+
+    it("keeps an undated record already listed", () => {
+      showDatesInChicago();
+      const { oldestListedPlace } = buildAllRecords([
+        procedures,
+        failedTab(RESOURCE_TYPE.OBSERVATION),
+      ]);
+
+      expect(
+        buildAllRecords(
+          [procedures, answeredVitalSigns],
+          [RESOURCE_TYPE.OBSERVATION],
+          oldestListedPlace,
+        ).tab.records.map(({ title }) => title),
+      ).toEqual(["Pulse", "Blood pressure", "Skin biopsy", "Mole removal"]);
+    });
+
+    it("holds back the older records when none was listed before", () => {
+      showDatesInChicago();
+
+      expect(
+        buildAllRecords(
+          [conditions, procedures, answeredVitalSigns],
+          [RESOURCE_TYPE.OBSERVATION],
+        ).tab.records.map(({ title }) => title),
+      ).toEqual(["Pulse", "Blood pressure"]);
+    });
+
+    it("remembers the oldest record listed as more are listed, and keeps it while nothing is listed", () => {
+      showDatesInChicago();
+      const { oldestListedPlace } = buildAllRecords([conditions]);
+      const waitingVitalSigns = createKindTab(RESOURCE_TYPE.OBSERVATION, [], {
+        isLoading: true,
+      });
+
+      expect(
+        buildAllRecords([conditions, waitingVitalSigns], [], oldestListedPlace)
+          .oldestListedPlace,
+      ).toBe(oldestListedPlace);
+      expect(
+        buildAllRecords([conditions, procedures], [], oldestListedPlace)
+          .oldestListedPlace,
+      ).toMatchObject({ kindIndex: 1, position: 1, time: undefined });
+    });
   });
 
   it("asks only the kinds with more pages for their next page when the patient asks for more", () => {

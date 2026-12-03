@@ -1,4 +1,5 @@
 import type {
+  Nullable,
   RecordListFilter,
   RecordListTab,
   RecordListTabText,
@@ -8,14 +9,18 @@ import { readLatestTimeListedAfter, readRecordTime } from "./record-time";
 
 type HealthRecordTab = RecordListTab<HealthRecordSummary>;
 
-interface ListedRecord {
+export interface RecordPlace {
   kindIndex: number;
   position: number;
-  record: HealthRecordSummary;
   time: number | undefined;
 }
 
+interface ListedRecord extends RecordPlace {
+  record: HealthRecordSummary;
+}
+
 interface AllRecords {
+  oldestListedPlace: Nullable<RecordPlace>;
   tab: HealthRecordTab;
   unreadKindTitles: string[];
 }
@@ -23,11 +28,12 @@ interface AllRecords {
 interface AllRecordsSource {
   failedKindKeys: string[];
   kindTabs: HealthRecordTab[];
+  oldestListedPlace: Nullable<RecordPlace>;
   recordListFilter: RecordListFilter;
   text: RecordListTabText;
 }
 
-const compareNewestFirst = (first: ListedRecord, second: ListedRecord) => {
+const compareNewestFirst = (first: RecordPlace, second: RecordPlace) => {
   if (first.time !== second.time) {
     if (first.time === undefined) {
       return 1;
@@ -56,7 +62,7 @@ const findNewestTime = (listedRecords: ListedRecord[]): number =>
 const placeNextUnreadRecord = (
   lastListed: ListedRecord,
   kindRecords: ListedRecord[],
-): ListedRecord => {
+): RecordPlace => {
   const { dateTime } = lastListed.record;
   return dateTime === undefined || lastListed.time === undefined
     ? lastListed
@@ -72,7 +78,7 @@ const placeNextUnreadRecord = (
 const findNextUnreadPlaces = (
   kindTabs: HealthRecordTab[],
   listedRecords: ListedRecord[],
-): ListedRecord[] =>
+): RecordPlace[] =>
   listedRecords
     .filter(
       ({ kindIndex, position }) =>
@@ -88,23 +94,39 @@ const findNextUnreadPlaces = (
       ),
     );
 
-const isNoOlderThanAny = (
-  listedRecord: ListedRecord,
-  nextUnreadPlaces: ListedRecord[],
-) =>
-  nextUnreadPlaces.every(
-    (nextUnread) => compareNewestFirst(listedRecord, nextUnread) <= 0,
-  );
+const isNoOlderThan = (place: RecordPlace, otherPlace: RecordPlace) =>
+  compareNewestFirst(place, otherPlace) <= 0;
 
-const mergeRecordsNoUnreadPageCanPrecede = (
+const mergeListableRecords = (
   kindTabs: HealthRecordTab[],
-): HealthRecordSummary[] => {
-  const listedRecords = collectKindRecords(kindTabs);
-  const nextUnreadPlaces = findNextUnreadPlaces(kindTabs, listedRecords);
-  return listedRecords
-    .filter((listedRecord) => isNoOlderThanAny(listedRecord, nextUnreadPlaces))
-    .sort(compareNewestFirst)
-    .map(({ record }) => record);
+  oldestListedPlace: Nullable<RecordPlace>,
+): ListedRecord[] => {
+  const readRecords = collectKindRecords(kindTabs);
+  const nextUnreadPlaces = findNextUnreadPlaces(kindTabs, readRecords);
+  const isAmongListedRecords = (readRecord: ListedRecord) =>
+    oldestListedPlace !== null && isNoOlderThan(readRecord, oldestListedPlace);
+  const canNoUnreadPagePrecede = (readRecord: ListedRecord) =>
+    nextUnreadPlaces.every((nextUnreadPlace) =>
+      isNoOlderThan(readRecord, nextUnreadPlace),
+    );
+  return readRecords
+    .filter(
+      (readRecord) =>
+        isAmongListedRecords(readRecord) || canNoUnreadPagePrecede(readRecord),
+    )
+    .sort(compareNewestFirst);
+};
+
+const findOldestListedPlace = (
+  listedRecords: ListedRecord[],
+  oldestListedPlace: Nullable<RecordPlace>,
+): Nullable<RecordPlace> => {
+  const lastListedPlace = listedRecords.at(-1) ?? null;
+  return oldestListedPlace === null ||
+    (lastListedPlace !== null &&
+      !isNoOlderThan(lastListedPlace, oldestListedPlace))
+    ? lastListedPlace
+    : oldestListedPlace;
 };
 
 const findUnreadKindTitles = (
@@ -124,15 +146,17 @@ const findUnreadKindTitles = (
 const buildAllRecordsTab = ({
   failedKindKeys,
   kindTabs,
+  oldestListedPlace,
   recordListFilter: { clearRecordFilter, isFiltered },
   text,
 }: AllRecordsSource): AllRecords => {
   const isAwaitingFirstAnswer = kindTabs.some(
     ({ isLoading, key }) => isLoading && !failedKindKeys.includes(key),
   );
-  const records = isAwaitingFirstAnswer
+  const listedRecords = isAwaitingFirstAnswer
     ? []
-    : mergeRecordsNoUnreadPageCanPrecede(kindTabs);
+    : mergeListableRecords(kindTabs, oldestListedPlace);
+  const records = listedRecords.map(({ record }) => record);
   const isLoading =
     isAwaitingFirstAnswer ||
     (records.length === 0 && kindTabs.some((kindTab) => kindTab.isLoading));
@@ -140,6 +164,7 @@ const buildAllRecordsTab = ({
     ({ hasMoreRecords }) => hasMoreRecords,
   );
   return {
+    oldestListedPlace: findOldestListedPlace(listedRecords, oldestListedPlace),
     tab: {
       ...text,
       clearRecordFilter,
