@@ -847,7 +847,7 @@ describe("ApplicationRoutes", () => {
     expect(await screen.findByTestId("home")).toBeInTheDocument();
   });
 
-  it("opens Conditions from the sidebar's Health records link, and Back returns to the tab the patient was on", async () => {
+  it("opens All records from the sidebar's Health records link, and Back returns to the tab the patient was on", async () => {
     const user = userEvent.setup();
     const router = renderRoutes(
       new MockClient({ profile: HomerSimpson }),
@@ -861,7 +861,7 @@ describe("ApplicationRoutes", () => {
 
     expect(router.state.historyAction).toBe("PUSH");
     expect(router.state.location.search).toBe("");
-    expect(screen.getByTestId("conditions-tab")).toHaveAttribute(
+    expect(screen.getByTestId("all-records-tab")).toHaveAttribute(
       "aria-selected",
       "true",
     );

@@ -3,12 +3,14 @@ import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import { useState, type FC } from "react";
 
 import { RecordFilterControls, RecordListTabs } from "../../components";
+import { ALL_HEALTH_RECORDS_TAB } from "../../constants/routes";
 import { usePatientName } from "../../hooks";
 import type { Nullable } from "../../types";
 import HealthRecordDialog from "./health-record-dialog";
 import HealthRecordList from "./health-record-list";
 import type { HealthRecordSummary } from "./health-record-summary";
 import useHealthRecords from "./health-records.hook";
+import UnreadKindsNotice from "./unread-kinds-notice";
 
 const HealthRecords: FC = () => {
   const { fullName, recordOwner } = usePatientName();
@@ -18,6 +20,7 @@ const HealthRecords: FC = () => {
     recordFilterChoices,
     recordSourceRequest,
     tabs,
+    unreadKindTitles,
   } = useHealthRecords();
   const [openedRecord, setOpenedRecord] =
     useState<Nullable<HealthRecordSummary>>(null);
@@ -61,7 +64,14 @@ const HealthRecords: FC = () => {
         otherRequests={[recordSourceRequest]}
         tabs={tabs}
       >
-        {(tab) => <HealthRecordList tab={tab} onViewRecord={viewRecord} />}
+        {(tab) => (
+          <>
+            {tab.key === ALL_HEALTH_RECORDS_TAB.key ? (
+              <UnreadKindsNotice titles={unreadKindTitles} />
+            ) : null}
+            <HealthRecordList tab={tab} onViewRecord={viewRecord} />
+          </>
+        )}
       </RecordListTabs>
       <HealthRecordDialog
         isOpen={isRecordOpen}

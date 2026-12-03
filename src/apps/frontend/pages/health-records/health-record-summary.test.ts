@@ -1412,3 +1412,93 @@ describe("where a health record came from", () => {
     },
   );
 });
+
+describe("a health record's identity and date", () => {
+  const sharedIdentifier = "shared";
+
+  it.each([
+    [
+      "a condition",
+      summarizeCondition(
+        {
+          resourceType: RESOURCE_TYPE.CONDITION,
+          id: sharedIdentifier,
+          subject: homer,
+          recordedDate: "2026-10-20",
+        },
+        noSourceNames,
+      ),
+      RESOURCE_TYPE.CONDITION,
+      "2026-10-20",
+    ],
+    [
+      "an allergy",
+      summarizeAllergyIntolerance(
+        {
+          resourceType: RESOURCE_TYPE.ALLERGY_INTOLERANCE,
+          id: sharedIdentifier,
+          patient: homer,
+          clinicalStatus: allergyClinical(
+            ALLERGY_INTOLERANCE_CLINICAL_STATUS.ACTIVE,
+          ),
+          recordedDate: "2024-03-12",
+        },
+        noSourceNames,
+      ),
+      RESOURCE_TYPE.ALLERGY_INTOLERANCE,
+      "2024-03-12",
+    ],
+    [
+      "a procedure performed over a period, by its start",
+      summarizeSkinBiopsy({
+        id: sharedIdentifier,
+        performedPeriod: {
+          start: "2024-03-12T10:00:00Z",
+          end: "2024-03-12T11:00:00Z",
+        },
+      }),
+      RESOURCE_TYPE.PROCEDURE,
+      "2024-03-12T10:00:00Z",
+    ],
+    [
+      "an immunization dated in text",
+      summarizeInfluenzaVaccine({
+        id: sharedIdentifier,
+        occurrenceDateTime: undefined,
+        occurrenceString: "2025-10-06",
+      }),
+      RESOURCE_TYPE.IMMUNIZATION,
+      "2025-10-06",
+    ],
+    [
+      "a measurement taken at an instant",
+      summarizeVitalSign(
+        {
+          resourceType: RESOURCE_TYPE.OBSERVATION,
+          id: sharedIdentifier,
+          status: OBSERVATION_STATUS.FINAL,
+          code: { text: "Blood pressure" },
+          effectiveInstant: "2026-10-20T15:00:00.000Z",
+        },
+        noSourceNames,
+      ),
+      RESOURCE_TYPE.OBSERVATION,
+      "2026-10-20T15:00:00.000Z",
+    ],
+  ])(
+    "identifies %s by its resource type with its id, so records of two kinds with the same id stay apart, and keeps the date it is listed by",
+    (_, { dateTime, identifier }, resourceType, expectedDateTime) => {
+      expect(identifier).toBe(`${resourceType}/${sharedIdentifier}`);
+      expect(dateTime).toBe(expectedDateTime);
+    },
+  );
+
+  it("keeps no date for a record dated only in text that is not a date", () => {
+    expect(
+      summarizeInfluenzaVaccine({
+        occurrenceDateTime: undefined,
+        occurrenceString: "Childhood",
+      }).dateTime,
+    ).toBeUndefined();
+  });
+});

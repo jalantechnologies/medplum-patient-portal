@@ -1,4 +1,9 @@
-import { getCodeBySystem, isDateTimeString, type WithId } from "@medplum/core";
+import {
+  getCodeBySystem,
+  getReferenceString,
+  isDateTimeString,
+  type WithId,
+} from "@medplum/core";
 import type {
   AllergyIntolerance,
   CodeableConcept,
@@ -33,6 +38,7 @@ import {
 export interface HealthRecordSummary {
   author: string;
   date: string;
+  dateTime: string | undefined;
   identifier: string;
   notes: HealthRecordNote[];
   received: string;
@@ -107,6 +113,13 @@ const findOccurrenceDate = ({
   occurrenceDateTime ??
   (isDateTimeString(occurrenceString) ? occurrenceString : undefined);
 
+const findEffectiveDate = ({
+  effectiveDateTime,
+  effectiveInstant,
+  effectivePeriod,
+}: Observation): string | undefined =>
+  effectiveDateTime ?? effectiveInstant ?? effectivePeriod?.start;
+
 const describeImmunizationStatus = ({
   isSubpotent,
   status,
@@ -171,7 +184,8 @@ export const summarizeCondition = (
 ): HealthRecordSummary => ({
   author: condition.recorder?.display ?? "",
   date: formatRecordDate(condition.recordedDate),
-  identifier: condition.id,
+  dateTime: condition.recordedDate,
+  identifier: getReferenceString(condition),
   notes: [],
   received: formatRecordDateTime(condition.meta?.lastUpdated),
   source: recordSourceNames.findName(condition.meta?.source),
@@ -198,7 +212,8 @@ export const summarizeAllergyIntolerance = (
 ): HealthRecordSummary => ({
   author: allergyIntolerance.recorder?.display ?? "",
   date: formatRecordDate(allergyIntolerance.recordedDate),
-  identifier: allergyIntolerance.id,
+  dateTime: allergyIntolerance.recordedDate,
+  identifier: getReferenceString(allergyIntolerance),
   notes: allergyIntolerance.note?.map(summarizeNote) ?? [],
   received: formatRecordDateTime(allergyIntolerance.meta?.lastUpdated),
   source: recordSourceNames.findName(allergyIntolerance.meta?.source),
@@ -222,51 +237,59 @@ export const summarizeAllergyIntolerance = (
 export const summarizeProcedure = (
   procedure: WithId<Procedure>,
   recordSourceNames: RecordSourceNames,
-): HealthRecordSummary => ({
-  author: namePerformers(procedure.performer),
-  date: formatRecordDate(findPerformedDate(procedure)),
-  identifier: procedure.id,
-  notes: [],
-  received: formatRecordDateTime(procedure.meta?.lastUpdated),
-  source: recordSourceNames.findName(procedure.meta?.source),
-  status: humanizeCode(procedure.status),
-  title: nameCodeableConcept(procedure.code) || "Procedure",
-  value: "",
-  verification: "",
-});
+): HealthRecordSummary => {
+  const dateTime = findPerformedDate(procedure);
+  return {
+    author: namePerformers(procedure.performer),
+    date: formatRecordDate(dateTime),
+    dateTime,
+    identifier: getReferenceString(procedure),
+    notes: [],
+    received: formatRecordDateTime(procedure.meta?.lastUpdated),
+    source: recordSourceNames.findName(procedure.meta?.source),
+    status: humanizeCode(procedure.status),
+    title: nameCodeableConcept(procedure.code) || "Procedure",
+    value: "",
+    verification: "",
+  };
+};
 
 export const summarizeImmunization = (
   immunization: WithId<Immunization>,
   recordSourceNames: RecordSourceNames,
-): HealthRecordSummary => ({
-  author: namePerformers(immunization.performer),
-  date: formatRecordDate(findOccurrenceDate(immunization)),
-  identifier: immunization.id,
-  notes: immunization.note?.map(summarizeNote) ?? [],
-  received: formatRecordDateTime(immunization.meta?.lastUpdated),
-  source: recordSourceNames.findName(immunization.meta?.source),
-  status: describeImmunizationStatus(immunization),
-  title: nameCodeableConcept(immunization.vaccineCode) || "Immunization",
-  value: "",
-  verification: "",
-});
+): HealthRecordSummary => {
+  const dateTime = findOccurrenceDate(immunization);
+  return {
+    author: namePerformers(immunization.performer),
+    date: formatRecordDate(dateTime),
+    dateTime,
+    identifier: getReferenceString(immunization),
+    notes: immunization.note?.map(summarizeNote) ?? [],
+    received: formatRecordDateTime(immunization.meta?.lastUpdated),
+    source: recordSourceNames.findName(immunization.meta?.source),
+    status: describeImmunizationStatus(immunization),
+    title: nameCodeableConcept(immunization.vaccineCode) || "Immunization",
+    value: "",
+    verification: "",
+  };
+};
 
 export const summarizeVitalSign = (
   vitalSign: WithId<Observation>,
   recordSourceNames: RecordSourceNames,
-): HealthRecordSummary => ({
-  author: vitalSign.performer?.[0]?.display ?? "",
-  date: formatRecordDate(
-    vitalSign.effectiveDateTime ??
-      vitalSign.effectiveInstant ??
-      vitalSign.effectivePeriod?.start,
-  ),
-  identifier: vitalSign.id,
-  notes: [],
-  received: formatRecordDateTime(vitalSign.meta?.lastUpdated),
-  source: recordSourceNames.findName(vitalSign.meta?.source),
-  status: humanizeCode(vitalSign.status),
-  title: nameCodeableConcept(vitalSign.code) || "Measurement",
-  value: formatVitalSignValue(vitalSign),
-  verification: "",
-});
+): HealthRecordSummary => {
+  const dateTime = findEffectiveDate(vitalSign);
+  return {
+    author: vitalSign.performer?.[0]?.display ?? "",
+    date: formatRecordDate(dateTime),
+    dateTime,
+    identifier: getReferenceString(vitalSign),
+    notes: [],
+    received: formatRecordDateTime(vitalSign.meta?.lastUpdated),
+    source: recordSourceNames.findName(vitalSign.meta?.source),
+    status: humanizeCode(vitalSign.status),
+    title: nameCodeableConcept(vitalSign.code) || "Measurement",
+    value: formatVitalSignValue(vitalSign),
+    verification: "",
+  };
+};

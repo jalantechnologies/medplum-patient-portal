@@ -1,8 +1,10 @@
 import { onTestFinished, vi } from "vitest";
 
-export const showDatesInChicago = () => {
-  vi.stubEnv("TZ", "America/Chicago");
+export const showDatesInTimeZone = (timeZone: string) => {
+  vi.stubEnv("TZ", timeZone);
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
 };
+
+export const showDatesInChicago = () => showDatesInTimeZone("America/Chicago");

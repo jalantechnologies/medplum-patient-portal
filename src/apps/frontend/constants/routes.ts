@@ -28,6 +28,11 @@ export const CARE_PLANS_TAB = {
   PAST: { key: "past-plans", title: "Past plans" },
 } as const;
 
+export const ALL_HEALTH_RECORDS_TAB = {
+  key: "all-records",
+  title: "All records",
+} as const;
+
 export const HEALTH_RECORDS_TAB = {
   CONDITIONS: { key: "conditions", title: "Conditions" },
   ALLERGIES: { key: "allergies", title: "Allergies" },

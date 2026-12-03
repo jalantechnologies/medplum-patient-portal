@@ -22,6 +22,7 @@ One file per consequential decision: what was decided, why, and what follows fro
 | [0017](0017-searching-medications-in-the-browser.md)    | Searching Medications in the browser                     | Accepted |
 | [0018](0018-appointments-page.md)                       | The Appointments page                                    | Accepted |
 | [0019](0019-care-plans-page.md)                         | The Care plans page                                      | Accepted |
+| [0020](0020-all-records-tab.md)                         | The All records tab                                      | Accepted |
 
 Number 0014 is held for where a patient's connection tokens are kept, which is decided before the first hospital connection is built.
 

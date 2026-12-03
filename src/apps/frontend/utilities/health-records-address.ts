@@ -1,16 +1,19 @@
 import type { Key } from "react";
 
 import routes, {
+  ALL_HEALTH_RECORDS_TAB,
   HEALTH_RECORDS_TAB,
   ROUTE_SEARCH_PARAMETER,
 } from "../constants/routes";
 
 type HealthRecordsTabKey =
-  (typeof HEALTH_RECORDS_TAB)[keyof typeof HEALTH_RECORDS_TAB]["key"];
+  | typeof ALL_HEALTH_RECORDS_TAB.key
+  | (typeof HEALTH_RECORDS_TAB)[keyof typeof HEALTH_RECORDS_TAB]["key"];
 
-const healthRecordsTabKeys: HealthRecordsTabKey[] = Object.values(
-  HEALTH_RECORDS_TAB,
-).map(({ key }) => key);
+const healthRecordsTabKeys: HealthRecordsTabKey[] = [
+  ALL_HEALTH_RECORDS_TAB,
+  ...Object.values(HEALTH_RECORDS_TAB),
+].map(({ key }) => key);
 
 export const buildHealthRecordsTabSearch = (
   tabKey: Key,
@@ -31,6 +34,6 @@ export const readHealthRecordsTabKey = (
   const requestedTabKey = search.get(ROUTE_SEARCH_PARAMETER.TAB);
   return (
     healthRecordsTabKeys.find((tabKey) => tabKey === requestedTabKey) ??
-    HEALTH_RECORDS_TAB.CONDITIONS.key
+    ALL_HEALTH_RECORDS_TAB.key
   );
 };
