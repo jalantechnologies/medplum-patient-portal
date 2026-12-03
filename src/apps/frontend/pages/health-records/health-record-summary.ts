@@ -38,6 +38,7 @@ export interface HealthRecordSummary {
   received: string;
   source: string;
   status: string;
+  statusReasons: string[];
   title: string;
   value: string;
   verification: string;
@@ -107,17 +108,34 @@ const findOccurrenceDate = ({
   occurrenceDateTime ??
   (isDateTimeString(occurrenceString) ? occurrenceString : undefined);
 
-const describeImmunizationStatus = ({
-  isSubpotent,
-  status,
-}: Immunization): string => {
-  if (status === IMMUNIZATION_STATUS.NOT_DONE) {
+const isNotGiven = ({ status }: Immunization): boolean =>
+  status === IMMUNIZATION_STATUS.NOT_DONE;
+
+const isSubpotentDose = ({ isSubpotent, status }: Immunization): boolean =>
+  status === IMMUNIZATION_STATUS.COMPLETED && isSubpotent === true;
+
+const describeImmunizationStatus = (immunization: Immunization): string => {
+  if (isNotGiven(immunization)) {
     return NOT_GIVEN_STATUS;
   }
-  return status === IMMUNIZATION_STATUS.COMPLETED && isSubpotent
+  return isSubpotentDose(immunization)
     ? SUBPOTENT_STATUS
-    : humanizeCode(status);
+    : humanizeCode(immunization.status);
 };
+
+const findStatusReasons = (immunization: Immunization): CodeableConcept[] => {
+  const { statusReason, subpotentReason = [] } = immunization;
+  if (isNotGiven(immunization)) {
+    return statusReason ? [statusReason] : [];
+  }
+  return isSubpotentDose(immunization) ? subpotentReason : [];
+};
+
+const nameStatusReasons = (immunization: Immunization): string[] => [
+  ...new Set(
+    findStatusReasons(immunization).map(nameCodeableConcept).filter(Boolean),
+  ),
+];
 
 const describePart = (part: ObservationComponent): string => {
   const value = formatMeasurementValue(part);
@@ -184,6 +202,7 @@ export const summarizeCondition = (
     verificationStatus: condition.verificationStatus,
     verificationSystem: CODE_SYSTEM.CONDITION_VERIFICATION,
   }),
+  statusReasons: [],
   title: nameCodeableConcept(condition.code) || "Condition",
   value: "",
   verification: humanizeStatus(
@@ -211,6 +230,7 @@ export const summarizeAllergyIntolerance = (
     verificationStatus: allergyIntolerance.verificationStatus,
     verificationSystem: CODE_SYSTEM.ALLERGY_INTOLERANCE_VERIFICATION,
   }),
+  statusReasons: [],
   title: nameAllergyIntolerance(allergyIntolerance),
   value: "",
   verification: humanizeStatus(
@@ -230,6 +250,7 @@ export const summarizeProcedure = (
   received: formatRecordDateTime(procedure.meta?.lastUpdated),
   source: recordSourceNames.findName(procedure.meta?.source),
   status: humanizeCode(procedure.status),
+  statusReasons: [],
   title: nameCodeableConcept(procedure.code) || "Procedure",
   value: "",
   verification: "",
@@ -246,6 +267,7 @@ export const summarizeImmunization = (
   received: formatRecordDateTime(immunization.meta?.lastUpdated),
   source: recordSourceNames.findName(immunization.meta?.source),
   status: describeImmunizationStatus(immunization),
+  statusReasons: nameStatusReasons(immunization),
   title: nameCodeableConcept(immunization.vaccineCode) || "Immunization",
   value: "",
   verification: "",
@@ -266,6 +288,7 @@ export const summarizeVitalSign = (
   received: formatRecordDateTime(vitalSign.meta?.lastUpdated),
   source: recordSourceNames.findName(vitalSign.meta?.source),
   status: humanizeCode(vitalSign.status),
+  statusReasons: [],
   title: nameCodeableConcept(vitalSign.code) || "Measurement",
   value: formatVitalSignValue(vitalSign),
   verification: "",

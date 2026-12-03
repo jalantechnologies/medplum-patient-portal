@@ -48,6 +48,8 @@ import {
   IMAGING_SERVICE_SECTION,
   IDENTIFIER_SYSTEM,
   IMMUNIZATION_STATUS,
+  IMMUNIZATION_STATUS_REASON,
+  IMMUNIZATION_SUBPOTENT_REASON,
   LABORATORY_SERVICE_SECTION,
   LIST_MODE,
   LIST_STATUS,
@@ -163,6 +165,33 @@ describe("CODE_SYSTEM", () => {
           .map(nameAsHl7Does),
       ),
     );
+  });
+
+  const listHl7CodesAndNames = (fileName: string, system: string) =>
+    listHl7Concepts(fileName, system).map(({ code, display }) => ({
+      code,
+      display,
+    }));
+
+  it("names reasons a vaccine was not given only as HL7 version 3 does", () => {
+    expect(
+      listHl7CodesAndNames(
+        "fhir/r4/v3-codesystems.json",
+        CODE_SYSTEM.ACT_REASON,
+      ),
+    ).toEqual(
+      expect.arrayContaining(Object.values(IMMUNIZATION_STATUS_REASON)),
+    );
+  });
+
+  it("names every reason FHIR defines for a subpotent dose, as FHIR names it, and only those", () => {
+    const definedReasons = listHl7CodesAndNames(
+      "fhir/r4/valuesets.json",
+      CODE_SYSTEM.IMMUNIZATION_SUBPOTENT_REASON,
+    );
+    const namedReasons = Object.values(IMMUNIZATION_SUBPOTENT_REASON);
+    expect(namedReasons).toHaveLength(definedReasons.length);
+    expect(namedReasons).toEqual(expect.arrayContaining(definedReasons));
   });
 
   it("names only diagnostic service sections that HL7 version 2 defines", () => {

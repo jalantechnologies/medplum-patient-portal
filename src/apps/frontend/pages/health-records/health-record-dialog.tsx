@@ -24,6 +24,39 @@ interface HealthRecordDialogProperties {
   record: Nullable<HealthRecordSummary>;
 }
 
+interface HealthRecordStatusProperties {
+  status: string;
+  statusReasons: string[];
+}
+
+const HealthRecordStatus: FC<HealthRecordStatusProperties> = ({
+  status,
+  statusReasons,
+}) => (
+  <>
+    {status ? (
+      <Tag
+        closeable={false}
+        kind={TAG_KIND.neutral}
+        size={TAG_SIZE.small}
+        overrides={{
+          Root: { props: { "data-testid": "health-record-status" } },
+        }}
+      >
+        {status}
+      </Tag>
+    ) : null}
+    {statusReasons.map((statusReason) => (
+      <ParagraphMedium
+        key={statusReason}
+        data-testid="health-record-status-reason"
+      >
+        Reason: {statusReason}
+      </ParagraphMedium>
+    ))}
+  </>
+);
+
 const HealthRecordDialog: FC<HealthRecordDialogProperties> = ({
   isOpen,
   onClose,
@@ -48,18 +81,10 @@ const HealthRecordDialog: FC<HealthRecordDialogProperties> = ({
       <>
         <ModalHeader>{record.title}</ModalHeader>
         <ModalBody>
-          {record.status ? (
-            <Tag
-              closeable={false}
-              kind={TAG_KIND.neutral}
-              size={TAG_SIZE.small}
-              overrides={{
-                Root: { props: { "data-testid": "health-record-status" } },
-              }}
-            >
-              {record.status}
-            </Tag>
-          ) : null}
+          <HealthRecordStatus
+            status={record.status}
+            statusReasons={record.statusReasons}
+          />
           {record.value ? (
             <ParagraphMedium data-testid="health-record-value">
               {record.value}
