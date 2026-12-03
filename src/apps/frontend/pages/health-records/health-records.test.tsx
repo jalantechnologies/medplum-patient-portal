@@ -47,6 +47,7 @@ import {
   CONDITION_VERIFICATION_STATUS,
   IDENTIFIER_SYSTEM,
   IMMUNIZATION_STATUS,
+  IMMUNIZATION_SUBPOTENT_REASON,
   LIST_MODE,
   LIST_STATUS,
   OBSERVATION_CATEGORY,
@@ -351,6 +352,11 @@ const listNoteTexts = (dialog: HTMLElement) =>
   within(dialog)
     .queryAllByTestId("health-record-note")
     .map((note) => note.textContent);
+
+const listStatusReasons = (dialog: HTMLElement) =>
+  within(dialog)
+    .queryAllByTestId("health-record-status-reason")
+    .map((statusReason) => statusReason.textContent);
 
 const listRecordTitles = (panel: HTMLElement, tabKey: string) =>
   within(panel)
@@ -3570,6 +3576,110 @@ describe("Health records, immunizations", () => {
       "Subpotent dose",
     );
     expect(dialog).not.toHaveTextContent("Completed");
+  });
+
+  it("says in a vaccine's record why it was not given, under its status, and not in the list", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createImmunization(medplum, "Influenza vaccine", "2025-10-06", {
+      status: IMMUNIZATION_STATUS.NOT_DONE,
+      statusReason: { text: "Patient objection" },
+      note: [{ text: "Offered at the clinic's flu day." }],
+    });
+
+    renderHealthRecords(medplum, "/health-records?tab=immunizations");
+    const panel = screen.getByTestId("immunizations-panel");
+    const row = await within(panel).findByTestId("immunizations-record");
+    expect(row).toHaveTextContent(
+      "Influenza vaccineOctober 6, 2025Dr. Mira SyntheticNot givenView record",
+    );
+    await user.click(within(row).getByTestId("immunizations-record-view"));
+
+    const dialog = await screen.findByTestId("health-record-dialog");
+    expect(within(dialog).getByTestId("health-record-status").textContent).toBe(
+      "Not given",
+    );
+    expect(listStatusReasons(dialog)).toEqual(["Reason: Patient objection"]);
+    expect(listNoteTexts(dialog)).toEqual(["Offered at the clinic's flu day."]);
+    expect(dialog).toHaveTextContent(
+      "Not givenReason: Patient objectionOffered at the clinic's flu day.Patient",
+    );
+  });
+
+  it("lists in a dose's record each reason it is subpotent, under its status, in the clinic's order, and not in the list", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createImmunization(medplum, "Influenza vaccine", "2025-10-06", {
+      isSubpotent: true,
+      subpotentReason: [
+        { text: "Partial dose" },
+        {
+          coding: [
+            {
+              system: CODE_SYSTEM.IMMUNIZATION_SUBPOTENT_REASON,
+              ...IMMUNIZATION_SUBPOTENT_REASON.MANUFACTURER_RECALL,
+            },
+          ],
+        },
+      ],
+      note: [{ text: "Offered at the clinic's flu day." }],
+    });
+
+    renderHealthRecords(medplum, "/health-records?tab=immunizations");
+    const panel = screen.getByTestId("immunizations-panel");
+    const row = await within(panel).findByTestId("immunizations-record");
+    expect(row).toHaveTextContent(
+      "Influenza vaccineOctober 6, 2025Dr. Mira SyntheticSubpotent doseView record",
+    );
+    await user.click(within(row).getByTestId("immunizations-record-view"));
+
+    const dialog = await screen.findByTestId("health-record-dialog");
+    expect(within(dialog).getByTestId("health-record-status").textContent).toBe(
+      "Subpotent dose",
+    );
+    expect(listStatusReasons(dialog)).toEqual([
+      "Reason: Partial dose",
+      "Reason: Manufacturer Recall",
+    ]);
+    expect(listNoteTexts(dialog)).toEqual(["Offered at the clinic's flu day."]);
+    expect(dialog).toHaveTextContent(
+      "Subpotent doseReason: Partial doseReason: Manufacturer RecallOffered at the clinic's flu day.Patient",
+    );
+  });
+
+  it.each<[string, Partial<Immunization>, string]>([
+    [
+      "a vaccine not given with no reason",
+      { status: IMMUNIZATION_STATUS.NOT_DONE },
+      "Not given",
+    ],
+    [
+      "a subpotent dose with no reason",
+      { isSubpotent: true },
+      "Subpotent dose",
+    ],
+    ["a vaccine given", {}, "Completed"],
+  ])("shows no reason in the record of %s", async (_, overrides, status) => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createImmunization(
+      medplum,
+      "Influenza vaccine",
+      "2025-10-06",
+      overrides,
+    );
+
+    renderHealthRecords(medplum, "/health-records?tab=immunizations");
+    const panel = screen.getByTestId("immunizations-panel");
+    const row = await within(panel).findByTestId("immunizations-record");
+    await user.click(within(row).getByTestId("immunizations-record-view"));
+
+    const dialog = await screen.findByTestId("health-record-dialog");
+    expect(within(dialog).getByTestId("health-record-status").textContent).toBe(
+      status,
+    );
+    expect(listStatusReasons(dialog)).toEqual([]);
+    expect(dialog).toHaveTextContent(`${status}Patient`);
   });
 
   it("dates an immunization whose date is written as text when the text is a date", async () => {

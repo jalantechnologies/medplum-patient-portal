@@ -123,6 +123,17 @@ export const IMMUNIZATION_STATUS = {
   NOT_DONE: "not-done",
 } as const satisfies Record<string, Immunization["status"]>;
 
+export const IMMUNIZATION_STATUS_REASON = {
+  IMMUNITY: { code: "IMMUNE", display: "immunity" },
+  PATIENT_OBJECTION: { code: "PATOBJ", display: "patient objection" },
+} as const satisfies Record<string, { code: string; display: string }>;
+
+export const IMMUNIZATION_SUBPOTENT_REASON = {
+  COLD_CHAIN_BREAK: { code: "coldchainbreak", display: "Cold Chain Break" },
+  MANUFACTURER_RECALL: { code: "recall", display: "Manufacturer Recall" },
+  PARTIAL_DOSE: { code: "partial", display: "Partial Dose" },
+} as const satisfies Record<string, { code: string; display: string }>;
+
 export const MEDICATION_STATUS = {
   ENTERED_IN_ERROR: "entered-in-error",
 } as const satisfies Record<string, Medication["status"]>;
@@ -176,6 +187,7 @@ export const PROCEDURE_STATUS = {
 } as const satisfies Record<string, Procedure["status"]>;
 
 export const CODE_SYSTEM = {
+  ACT_REASON: "http://terminology.hl7.org/CodeSystem/v3-ActReason",
   ALLERGY_INTOLERANCE_CLINICAL:
     "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
   ALLERGY_INTOLERANCE_VERIFICATION:
@@ -185,6 +197,8 @@ export const CODE_SYSTEM = {
   CONDITION_VERIFICATION:
     "http://terminology.hl7.org/CodeSystem/condition-ver-status",
   DIAGNOSTIC_SERVICE_SECTION: "http://terminology.hl7.org/CodeSystem/v2-0074",
+  IMMUNIZATION_SUBPOTENT_REASON:
+    "http://terminology.hl7.org/CodeSystem/immunization-subpotent-reason",
   LOINC: "http://loinc.org",
   OBSERVATION_CATEGORY:
     "http://terminology.hl7.org/CodeSystem/observation-category",

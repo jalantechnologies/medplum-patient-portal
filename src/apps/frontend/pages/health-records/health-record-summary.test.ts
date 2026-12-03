@@ -16,6 +16,8 @@ import {
   CONDITION_CLINICAL_STATUS,
   CONDITION_VERIFICATION_STATUS,
   IMMUNIZATION_STATUS,
+  IMMUNIZATION_STATUS_REASON,
+  IMMUNIZATION_SUBPOTENT_REASON,
   OBSERVATION_STATUS,
   PROCEDURE_STATUS,
   QUANTITY_COMPARATOR,
@@ -35,6 +37,19 @@ import {
 const homer = createReference(HomerSimpson);
 
 const noSourceNames = new RecordSourceNames();
+
+const patientObjection: CodeableConcept = { text: "Patient objection" };
+
+const partialDose: CodeableConcept = { text: "Partial dose" };
+
+const manufacturerRecall: CodeableConcept = { text: "Manufacturer recall" };
+
+const CLINIC_REASON_SYSTEM = "http://example.org/clinic-reasons";
+
+const clinicReasonWithoutName = codeFrom(
+  CLINIC_REASON_SYSTEM,
+  "patient-choice",
+);
 
 const clinicVerification = {
   system: "http://example.org/clinic-verification",
@@ -739,6 +754,132 @@ describe("summarizeImmunization", () => {
     },
   );
 
+  it.each<[string, CodeableConcept | undefined, string[]]>([
+    ["in the clinic's own words", patientObjection, ["Patient objection"]],
+    [
+      "in the clinic's own words and as a code",
+      {
+        text: "Declined by the patient",
+        coding: [
+          {
+            system: CODE_SYSTEM.ACT_REASON,
+            ...IMMUNIZATION_STATUS_REASON.PATIENT_OBJECTION,
+          },
+        ],
+      },
+      ["Declined by the patient"],
+    ],
+    [
+      "as codes, the first of them with no name",
+      {
+        coding: [
+          ...(clinicReasonWithoutName.coding ?? []),
+          {
+            system: CODE_SYSTEM.ACT_REASON,
+            ...IMMUNIZATION_STATUS_REASON.IMMUNITY,
+          },
+          {
+            system: CLINIC_REASON_SYSTEM,
+            code: "immune-to-influenza",
+            display: "Immune to influenza",
+          },
+        ],
+      },
+      [IMMUNIZATION_STATUS_REASON.IMMUNITY.display],
+    ],
+    ["as a code with no name", clinicReasonWithoutName, []],
+    ["nowhere", undefined, []],
+  ])(
+    "names the reason a vaccine was not given, recorded %s",
+    (_, statusReason, statusReasons) => {
+      expect(
+        summarizeInfluenzaVaccine({
+          status: IMMUNIZATION_STATUS.NOT_DONE,
+          statusReason,
+        }).statusReasons,
+      ).toEqual(statusReasons);
+    },
+  );
+
+  it.each<[string, CodeableConcept[] | undefined, string[]]>([
+    ["one reason", [partialDose], ["Partial dose"]],
+    [
+      "several reasons, in the clinic's order",
+      [partialDose, manufacturerRecall],
+      ["Partial dose", "Manufacturer recall"],
+    ],
+    [
+      "several reasons in the opposite order",
+      [manufacturerRecall, partialDose],
+      ["Manufacturer recall", "Partial dose"],
+    ],
+    [
+      "the same reason twice, once",
+      [partialDose, manufacturerRecall, partialDose],
+      ["Partial dose", "Manufacturer recall"],
+    ],
+    [
+      "a reason in the clinic's own words and one as a code",
+      [
+        {
+          text: "Half the dose was given",
+          coding: [
+            {
+              system: CODE_SYSTEM.IMMUNIZATION_SUBPOTENT_REASON,
+              ...IMMUNIZATION_SUBPOTENT_REASON.PARTIAL_DOSE,
+            },
+          ],
+        },
+        {
+          coding: [
+            {
+              system: CODE_SYSTEM.IMMUNIZATION_SUBPOTENT_REASON,
+              ...IMMUNIZATION_SUBPOTENT_REASON.COLD_CHAIN_BREAK,
+            },
+          ],
+        },
+      ],
+      [
+        "Half the dose was given",
+        IMMUNIZATION_SUBPOTENT_REASON.COLD_CHAIN_BREAK.display,
+      ],
+    ],
+    [
+      "a reason with no name, left out",
+      [clinicReasonWithoutName, manufacturerRecall],
+      ["Manufacturer recall"],
+    ],
+    ["no reason", undefined, []],
+  ])(
+    "names why a dose is subpotent, given %s",
+    (_, subpotentReason, statusReasons) => {
+      expect(
+        summarizeInfluenzaVaccine({ isSubpotent: true, subpotentReason })
+          .statusReasons,
+      ).toEqual(statusReasons);
+    },
+  );
+
+  it.each([
+    [IMMUNIZATION_STATUS.NOT_DONE, true, ["Patient objection"]],
+    [IMMUNIZATION_STATUS.COMPLETED, true, ["Partial dose"]],
+    [IMMUNIZATION_STATUS.COMPLETED, false, []],
+    [IMMUNIZATION_STATUS.COMPLETED, undefined, []],
+    [IMMUNIZATION_STATUS.ENTERED_IN_ERROR, true, []],
+  ])(
+    "gives only the reason for the status shown, when both reasons are recorded on a dose with the status %s that is subpotent %s",
+    (status, isSubpotent, statusReasons) => {
+      expect(
+        summarizeInfluenzaVaccine({
+          status,
+          isSubpotent,
+          statusReason: patientObjection,
+          subpotentReason: [partialDose],
+        }).statusReasons,
+      ).toEqual(statusReasons);
+    },
+  );
+
   it("names everyone who gave or ordered a vaccine, in the clinic's order, leaving out one recorded with no name", () => {
     expect(
       summarizeInfluenzaVaccine({
@@ -1276,6 +1417,35 @@ describe("summarizeCondition", () => {
       ).toBe("Active");
     },
   );
+});
+
+describe("the reason for a health record's status", () => {
+  it.each([
+    [
+      "a condition",
+      () => summarizeConditionStatus(undefined, undefined).statusReasons,
+    ],
+    [
+      "an allergy",
+      () => summarizeAllergyStatus(undefined, undefined).statusReasons,
+    ],
+    ["a procedure", () => summarizeSkinBiopsy({}).statusReasons],
+    [
+      "a measurement",
+      () =>
+        summarizeVitalSign(
+          {
+            resourceType: RESOURCE_TYPE.OBSERVATION,
+            id: "vital-sign",
+            status: OBSERVATION_STATUS.FINAL,
+            code: { text: "Vital sign" },
+          },
+          noSourceNames,
+        ).statusReasons,
+    ],
+  ])("is not given for %s", (_, readStatusReasons) => {
+    expect(readStatusReasons()).toEqual([]);
+  });
 });
 
 describe("where a health record came from", () => {

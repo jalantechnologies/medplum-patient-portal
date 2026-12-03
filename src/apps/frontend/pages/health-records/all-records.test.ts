@@ -39,6 +39,7 @@ const summarizeTitle = (
   received: "",
   source: "",
   status: "",
+  statusReasons: [],
   title,
   value: "",
   verification: "",
