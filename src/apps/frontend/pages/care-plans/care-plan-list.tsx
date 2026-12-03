@@ -39,7 +39,7 @@ interface CarePlanPartProperties {
 }
 
 const PlanAndNextSteps: FC<CarePlanPartProperties> = ({
-  carePlan: { description, nextSteps, notes },
+  carePlan: { description, hasLinkedSteps, nextSteps, notes },
   testIdentifier,
 }) => (
   <Block data-testid={`${testIdentifier}-plan`}>
@@ -66,7 +66,9 @@ const PlanAndNextSteps: FC<CarePlanPartProperties> = ({
     ) : null}
     {description || notes.length > 0 || nextSteps.length > 0 ? null : (
       <ParagraphMedium margin="0" color="contentSecondary">
-        The clinic recorded no plan or open next steps.
+        {hasLinkedSteps
+          ? "This plan has steps linked to other records, such as an appointment."
+          : "The clinic recorded no plan or open next steps."}
       </ParagraphMedium>
     )}
   </Block>

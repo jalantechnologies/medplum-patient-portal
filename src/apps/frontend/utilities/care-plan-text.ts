@@ -81,6 +81,9 @@ const listNextSteps = ({ activity = [] }: CarePlan): string[] =>
       : [],
   );
 
+const linksSteps = ({ activity = [] }: CarePlan): boolean =>
+  activity.some(({ reference }) => reference !== undefined);
+
 const nameContainedAuthor = (carePlan: CarePlan): string => {
   const containedAuthor = findContainedResource(carePlan, carePlan.author);
   if (!containedAuthor || !("name" in containedAuthor)) {
@@ -106,6 +109,7 @@ export const summarizeCarePlan = (
     author: nameAuthor(carePlan),
     date: formatRecordDate(carePlan.period?.start ?? carePlan.period?.end),
     description: carePlan.description ?? "",
+    hasLinkedSteps: linksSteps(carePlan),
     identifier: carePlan.id,
     isCurrent,
     nextSteps: isCurrent ? listNextSteps(carePlan) : [],

@@ -56,6 +56,7 @@ describe("summarizeCarePlan", () => {
       author: "Dr. Mira Synthetic",
       date: "October 20, 2026",
       description: "Moisturize twice a day.",
+      hasLinkedSteps: false,
       identifier: "eczema-care",
       isCurrent: true,
       nextSteps: [],
@@ -254,7 +255,7 @@ describe("summarizeCarePlan", () => {
     ]);
   });
 
-  it("lists no next step for an activity described only by a reference to another record, which keeps that step's progress", () => {
+  it("lists no next step for an activity described only by a reference to another record, which keeps that step's progress, and says the plan links steps", () => {
     expect(
       summarize({
         activity: [
@@ -271,8 +272,28 @@ describe("summarizeCarePlan", () => {
             },
           },
         ],
-      }).nextSteps,
-    ).toEqual(["Follow-up review"]);
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        hasLinkedSteps: true,
+        nextSteps: ["Follow-up review"],
+      }),
+    );
+  });
+
+  it("links no steps for a plan whose activities are all described in the plan", () => {
+    expect(
+      summarize({
+        activity: [
+          {
+            detail: {
+              status: CARE_PLAN_ACTIVITY_STATUS.SCHEDULED,
+              description: "Follow-up review",
+            },
+          },
+        ],
+      }).hasLinkedSteps,
+    ).toBe(false);
   });
 
   it("dates a planned activity scheduled at moments on the patient's own calendar, each day once, after how often it repeats", () => {

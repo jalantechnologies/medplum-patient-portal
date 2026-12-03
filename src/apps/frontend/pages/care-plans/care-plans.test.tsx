@@ -361,19 +361,6 @@ describe("Care plans", () => {
         ],
       },
     ],
-    [
-      "only a step described by a reference to another record",
-      {
-        activity: [
-          {
-            reference: {
-              reference: `${RESOURCE_TYPE.APPOINTMENT}/synthetic`,
-              display: "Patch test appointment",
-            },
-          },
-        ],
-      },
-    ],
   ])(
     "says the clinic recorded no plan or open next steps for a plan that records %s",
     async (_, recorded) => {
@@ -394,6 +381,52 @@ describe("Care plans", () => {
       expect(
         within(card).getByTestId(`${CURRENT_PLANS}-record-plan`).textContent,
       ).toBe("The clinic recorded no plan or open next steps.");
+    },
+  );
+
+  it.each([
+    ["only that step", []],
+    [
+      "that step and one already finished",
+      [
+        {
+          detail: {
+            status: CARE_PLAN_ACTIVITY_STATUS.COMPLETED,
+            description: "Patch test",
+          },
+        },
+      ],
+    ],
+  ])(
+    "says a plan has steps linked to other records, and never that it has no open next steps, for a plan that records %s",
+    async (_, otherActivity) => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createCarePlan(medplum, CARE_PLAN_STATUS.ACTIVE, {
+        title: "Weight management",
+        activity: [
+          {
+            reference: {
+              reference: `${RESOURCE_TYPE.APPOINTMENT}/synthetic`,
+              display: "Patch test appointment",
+            },
+          },
+          ...otherActivity,
+        ],
+      });
+      renderCarePlans(medplum);
+      const [card] = await listPlanCards(
+        screen.getByTestId(`${CURRENT_PLANS}-panel`),
+        CURRENT_PLANS,
+      );
+
+      await user.click(getPlanToggle(card, CURRENT_PLANS));
+
+      expect(
+        within(card).getByTestId(`${CURRENT_PLANS}-record-plan`).textContent,
+      ).toBe(
+        "This plan has steps linked to other records, such as an appointment.",
+      );
     },
   );
 
@@ -440,6 +473,7 @@ describe("Care plans", () => {
 
   it("names the clinic once when the plan's author is the clinic itself, in its card and in its record", async () => {
     receiveRecordsAt(RECEIVED_AT);
+    showDatesInChicago();
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
     await createRecordSources(medplum, [oakDermatology]);

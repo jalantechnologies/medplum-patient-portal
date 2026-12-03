@@ -20,6 +20,7 @@ export interface CarePlanSummary {
   author: string;
   date: string;
   description: string;
+  hasLinkedSteps: boolean;
   identifier: string;
   isCurrent: boolean;
   nextSteps: string[];
