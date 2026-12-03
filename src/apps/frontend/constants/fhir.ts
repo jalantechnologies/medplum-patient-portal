@@ -192,6 +192,9 @@ export const CODE_SYSTEM = {
     "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
   OBSERVATION_INTERPRETATION_VERSION_TWO:
     "http://terminology.hl7.org/CodeSystem/v2-0078",
+  TIMING_ABBREVIATION:
+    "http://terminology.hl7.org/CodeSystem/v3-GTSAbbreviation",
+  UNIFIED_CODE_FOR_UNITS_OF_MEASURE: "http://unitsofmeasure.org",
 } as const;
 
 export const CODE_SYSTEM_CONCEPT_PROPERTY = {
@@ -422,7 +425,56 @@ export const SEARCH_PARAMETER_TYPE = {
 
 export const TIMING_PERIOD_UNIT = {
   DAY: "d",
+  HOUR: "h",
+  MINUTE: "min",
+  MONTH: "mo",
+  SECOND: "s",
+  WEEK: "wk",
+  YEAR: "a",
 } as const satisfies Record<string, TimingRepeat["periodUnit"]>;
+
+export const TIMING_ABBREVIATION = {
+  AT_BEDTIME: "BED",
+  EVERY_AFTERNOON: "PM",
+  EVERY_MORNING: "AM",
+} as const;
+
+export const TIMING_DAY_OF_WEEK = {
+  MONDAY: "mon",
+  WEDNESDAY: "wed",
+} as const satisfies Record<
+  string,
+  NonNullable<TimingRepeat["dayOfWeek"]>[number]
+>;
+
+export const TIMING_EVENT = {
+  AFTER_BREAKFAST: "PCM",
+  AFTER_DINNER: "PCV",
+  AFTER_LUNCH: "PCD",
+  AFTER_MEAL: "PC",
+  AFTER_SLEEP: "PHS",
+  AFTERNOON: "AFT",
+  AFTERNOON_EARLY: "AFT.early",
+  AFTERNOON_LATE: "AFT.late",
+  BEFORE_BREAKFAST: "ACM",
+  BEFORE_DINNER: "ACV",
+  BEFORE_LUNCH: "ACD",
+  BEFORE_MEAL: "AC",
+  BEFORE_SLEEP: "HS",
+  EVENING: "EVE",
+  EVENING_EARLY: "EVE.early",
+  EVENING_LATE: "EVE.late",
+  MEAL: "C",
+  MEAL_BREAKFAST: "CM",
+  MEAL_DINNER: "CV",
+  MEAL_LUNCH: "CD",
+  MORNING: "MORN",
+  MORNING_EARLY: "MORN.early",
+  MORNING_LATE: "MORN.late",
+  NIGHT: "NIGHT",
+  NOON: "NOON",
+  WAKE: "WAKE",
+} as const satisfies Record<string, NonNullable<TimingRepeat["when"]>[number]>;
 
 export const SEARCH_VALUE_SEPARATOR = ",";
 

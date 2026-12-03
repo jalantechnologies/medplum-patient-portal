@@ -75,7 +75,12 @@ const MedicationCard: FC<MedicationCardProperties> = ({
           </Block>
         </Block>
         {medication.instructions.map((instruction, index) => (
-          <ParagraphMedium key={index} marginTop="scale800" marginBottom="0">
+          <ParagraphMedium
+            key={index}
+            marginTop="scale800"
+            marginBottom="0"
+            data-testid={`${testIdentifier}-instruction`}
+          >
             {instruction}
           </ParagraphMedium>
         ))}

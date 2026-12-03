@@ -3,6 +3,7 @@ import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
 import {
+  formatPeriodOnPatientCalendar,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
@@ -25,8 +26,9 @@ export {
   chooseNameInUse,
   describeActiveCarePlans,
   describeCount,
-  formatMeasurementValue,
   findContainedResource,
+  formatMeasurementValue,
+  formatPeriodOnPatientCalendar,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,

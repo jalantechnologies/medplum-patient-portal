@@ -278,6 +278,42 @@ describe("Medications", () => {
     ).toBe("LI");
   });
 
+  it("says how to take a medicine prescribed only in codes, as needed and never as a schedule", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createMedicationRequest(medplum, "Albuterol inhaler", "2026-10-20", {
+      dosageInstruction: [
+        {
+          asNeededCodeableConcept: { text: "wheezing" },
+          method: { coding: [{ display: "Inhale" }] },
+          doseAndRate: [{ doseQuantity: { value: 2, unit: "puffs" } }],
+          timing: {
+            repeat: {
+              frequency: 1,
+              period: 4,
+              periodUnit: TIMING_PERIOD_UNIT.HOUR,
+            },
+          },
+          maxDosePerPeriod: {
+            numerator: { value: 8, unit: "puffs" },
+            denominator: { value: 1, unit: "day" },
+          },
+          additionalInstruction: [{ text: "Rinse your mouth afterwards" }],
+        },
+      ],
+    });
+
+    renderMedications(medplum);
+
+    const list = await screen.findByTestId(`${ALL_MEDICATIONS}-list`);
+    expect(
+      within(list)
+        .getAllByTestId(`${ALL_MEDICATIONS}-record-instruction`)
+        .map(({ textContent }) => textContent),
+    ).toEqual([
+      "As needed for wheezing · Inhale · Dose: 2 puffs · At most once per 4 hours · Up to 8 puffs per day · Rinse your mouth afterwards",
+    ]);
+  });
+
   it("lists how to take each medicine, in order, on a browser without the array methods Firefox 114 lacks", async () => {
     const medplum = new MockClient({ profile: HomerSimpson });
     await createMedicationRequest(
