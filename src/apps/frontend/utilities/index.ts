@@ -18,13 +18,13 @@ import {
 } from "./health-records-address";
 import { chooseNameInUse } from "./human-name";
 import { formatMeasurementValue } from "./measurement-text";
+import { summarizeNote } from "./note-text";
 import {
   fillUnitFromCode,
   formatQuantityWithUnit,
   isTimeUnit,
   nameTimeUnit,
 } from "./quantity-text";
-import { summarizeNote } from "./note-text";
 import { isSameRecordFilter } from "./record-filter";
 import { nameReference } from "./reference-name";
 

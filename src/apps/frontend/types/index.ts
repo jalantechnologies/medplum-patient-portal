@@ -96,6 +96,7 @@ import type {
 } from "./service-request";
 import { ServiceResponse } from "./service-response";
 import { IncompleteSignUpError, type SignUpParameters } from "./sign-up";
+import type { TimeUnit } from "./time-unit";
 
 export {
   AsynchronousOperationError,
@@ -168,6 +169,7 @@ export {
   type ServiceRequestPage,
   type ServiceRequestSearch,
   type SignUpParameters,
+  type TimeUnit,
   type VitalSignPage,
   type VitalSignSearch,
 };

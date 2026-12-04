@@ -1,9 +1,9 @@
 import { Block } from "baseui/block";
-import { Tag, KIND as TAG_KIND, SIZE as TAG_SIZE } from "baseui/tag";
+import { Tag, KIND as TAG_KIND } from "baseui/tag";
 import { HeadingSmall, LabelMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
-export interface RecordCardTag {
+interface RecordCardTag {
   label: string;
   testIdentifier: string;
 }
@@ -62,7 +62,6 @@ const RecordCardHeader: FC<RecordCardHeaderProperties> = ({
               key={tagTestIdentifier}
               closeable={false}
               kind={TAG_KIND.neutral}
-              size={TAG_SIZE.small}
               overrides={{
                 Root: { props: { "data-testid": tagTestIdentifier } },
               }}

@@ -29,6 +29,7 @@ import {
   PrescribedMedicine,
   type MedicationRequestPage,
   type RecordSourceNames,
+  type TimeUnit,
 } from "../../types";
 import {
   fillUnitFromCode,
@@ -55,7 +56,6 @@ export interface MedicationSummary {
 }
 
 type TimingEvent = NonNullable<TimingRepeat["when"]>[number];
-type TimeUnit = NonNullable<TimingRepeat["periodUnit"]>;
 
 const SEQUENCE_WHEN_MISSING = Number.MAX_SAFE_INTEGER;
 const TIME_OF_DAY_SEPARATOR = ", ";

@@ -4,7 +4,6 @@ import {
   CARE_TEAM_STATUS,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
-  SEARCH_VALUE_SEPARATOR,
 } from "../../constants/fhir";
 import type {
   CareTeamPage,
@@ -13,7 +12,11 @@ import type {
 } from "../../types";
 import MedplumService from "../medplum/medplum.service";
 
-const CURRENT_STATUSES = [CARE_TEAM_STATUS.ACTIVE, CARE_TEAM_STATUS.SUSPENDED];
+const ENDED_OR_UNSTARTED_STATUSES = [
+  CARE_TEAM_STATUS.PROPOSED,
+  CARE_TEAM_STATUS.INACTIVE,
+  CARE_TEAM_STATUS.ENTERED_IN_ERROR,
+];
 
 export default class CareTeamService extends MedplumService {
   listCareTeams = (
@@ -38,12 +41,12 @@ export default class CareTeamService extends MedplumService {
         operator: Operator.EQUALS,
         value: patientReference,
       },
-      {
+      ...ENDED_OR_UNSTARTED_STATUSES.map((status) => ({
         code: SEARCH_PARAMETER.STATUS,
-        operator: Operator.EQUALS,
-        value: CURRENT_STATUSES.join(SEARCH_VALUE_SEPARATOR),
-      },
-      ...MedplumService.toRecordFilters(recordFilter),
+        operator: Operator.NOT,
+        value: status,
+      })),
+      ...MedplumService.toSourceFilters(recordFilter),
     ];
   }
 }

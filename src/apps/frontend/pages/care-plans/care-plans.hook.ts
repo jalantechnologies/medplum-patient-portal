@@ -6,7 +6,7 @@ import type {
   ServiceRequest,
 } from "@medplum/fhirtypes";
 import { useMedplumProfile } from "@medplum/react-hooks";
-import { useEffect, useState, type Key } from "react";
+import type { Key } from "react";
 
 import { CARE_PLANS_TAB, ROUTE_SEARCH_PARAMETER } from "../../constants/routes";
 import {
@@ -30,11 +30,10 @@ import type {
 } from "../../types";
 import { summarizeCarePlan } from "../../utilities";
 import {
-  listCareTeamMembers,
   summarizeCareTeam,
   type CareTeamMemberSummary,
-  type CareTeamSummary,
 } from "./care-team-member";
+import useCareTeamMemberTab from "./care-team-member-tab.hook";
 import { summarizeGoal, type GoalSummary } from "./goal-summary";
 import {
   summarizeServiceRequest,
@@ -143,54 +142,24 @@ const useServiceRequestTab = ({
     text: CARE_PLAN_TAB_TEXT.REFERRALS_AND_ORDERS,
   });
 
-const useCareTeamMemberTab = (
-  careTeamTab: RecordListTab<CareTeamSummary>,
-): RecordListTab<CareTeamMemberSummary> => {
-  const members = listCareTeamMembers(careTeamTab.records);
-  const isReadingNextPage = members.length === 0 && careTeamTab.hasMoreRecords;
-  const canReadNextPage =
-    isReadingNextPage &&
-    !careTeamTab.isRequesting &&
-    careTeamTab.error === null;
-  const { listMoreRecords } = careTeamTab;
-
-  useEffect(() => {
-    if (canReadNextPage) {
-      listMoreRecords();
-    }
-  }, [canReadNextPage, listMoreRecords]);
-
-  return {
-    ...careTeamTab,
-    hasFailed:
-      careTeamTab.hasFailed ||
-      (isReadingNextPage && careTeamTab.error !== null),
-    isLoading:
-      careTeamTab.isLoading ||
-      (isReadingNextPage && careTeamTab.error === null),
-    records: members,
-  };
-};
-
 const useCareTeamTab = ({
   activeTabKey,
   patientReference,
   recordListFilter,
   recordSourceNames,
-}: CarePlanTabsSource): RecordListTab<CareTeamMemberSummary> => {
-  const [now] = useState(() => new Date());
-  return useCareTeamMemberTab(
+}: CarePlanTabsSource): RecordListTab<CareTeamMemberSummary> =>
+  useCareTeamMemberTab(
     useRecordListTab({
       ...useCareTeamContext().careTeams,
       ...recordListFilter,
       activeTabKey,
       patientReference,
       summarize: (careTeam: WithId<CareTeam>) =>
-        summarizeCareTeam(careTeam, { now, recordSourceNames }),
+        summarizeCareTeam(careTeam, { now: new Date(), recordSourceNames }),
       text: CARE_PLAN_TAB_TEXT.CARE_TEAM,
     }),
+    recordListFilter.recordFilter,
   );
-};
 
 const useCarePlansPageTabs = (tabsSource: CarePlanTabsSource) => {
   const carePlanTabs = useCarePlanTabs(tabsSource);

@@ -25,7 +25,7 @@ import {
   type ComponentType,
   type PropsWithChildren,
 } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import constant from "../../constants";
 import {
@@ -1251,7 +1251,7 @@ describe("Care plans: goals, referrals and orders, and care team", () => {
     expect(
       within(cards[0]).getByTestId(`${REFERRALS_AND_ORDERS}-record-dates`),
     ).toHaveTextContent(
-      `RequestedOctober 20, 2026Referred toAllergy clinicSource${oakDermatology.name}ReceivedOctober 28, 2026`,
+      `RequestedOctober 20, 2026Performed byAllergy clinicSource${oakDermatology.name}ReceivedOctober 28, 2026`,
     );
   });
 
@@ -1419,7 +1419,7 @@ describe("Care plans: goals, referrals and orders, and care team", () => {
     );
   });
 
-  it("lists the clinicians of active and suspended care teams only, and each clinician once per clinic", async () => {
+  it("lists the clinicians of active and suspended care teams and of teams with no status, and each clinician once per clinic", async () => {
     const user = userEvent.setup();
     const medplum = await createPatientClient();
     for (const status of [...Object.values(CARE_TEAM_STATUS), undefined]) {
@@ -1432,6 +1432,7 @@ describe("Care plans: goals, referrals and orders, and care team", () => {
         ],
       });
     }
+    answerAsServer(medplum);
     renderCarePlans(medplum);
 
     const panel = await openTab(user, CARE_TEAM);
@@ -1444,6 +1445,7 @@ describe("Care plans: goals, referrals and orders, and care team", () => {
       ).toEqual([
         "Dr. Mira Synthetic",
         `Dr. ${CARE_TEAM_STATUS.ACTIVE}`,
+        "Dr. no-status",
         `Dr. ${CARE_TEAM_STATUS.SUSPENDED}`,
       ]),
     );
@@ -1833,6 +1835,43 @@ describe("Care plans: goals, referrals and orders, and care team", () => {
       ).toEqual(["Dr. Mira Synthetic"]),
     );
     expect(screen.queryByTestId("care-plans-error")).not.toBeInTheDocument();
+  });
+
+  it("leaves out a clinician whose part on the team ended the day before once the page draws the care team again after midnight, without a reload", async () => {
+    showDatesInChicago();
+    receiveRecordsAt("2026-11-30T18:00:00.000Z");
+    const user = userEvent.setup();
+    const medplum = await createPatientClient();
+    await createCareTeam(medplum, {
+      participant: [
+        {
+          ...takePartAsClinician("mira", doctor.display, "Dermatologist"),
+          period: { end: "2026-11-30" },
+        },
+        takePartAsClinician("lena", dentist.display, "Dentist"),
+      ],
+    });
+    renderCarePlans(medplum, openTabAddress(CARE_TEAM));
+    const panel = screen.getByTestId(`${CARE_TEAM}-panel`);
+    await waitFor(async () =>
+      expect(
+        (await listPlanCards(panel, CARE_TEAM)).map(
+          (card) => readMemberCard(card).name,
+        ),
+      ).toEqual(["Dr. Mira Synthetic", "Dr. Lena Synthetic"]),
+    );
+
+    vi.setSystemTime("2026-12-01T18:00:00.000Z");
+    await openTab(user, GOALS);
+    await openTab(user, CARE_TEAM);
+
+    await waitFor(async () =>
+      expect(
+        (await listPlanCards(panel, CARE_TEAM)).map(
+          (card) => readMemberCard(card).name,
+        ),
+      ).toEqual(["Dr. Lena Synthetic"]),
+    );
   });
 
   it("reaches goals, referrals and orders, and the care team with the keyboard, and keeps the open tab in the address", async () => {

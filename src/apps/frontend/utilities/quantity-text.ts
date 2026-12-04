@@ -1,9 +1,8 @@
 import { formatQuantity } from "@medplum/core";
-import type { Quantity, TimingRepeat } from "@medplum/fhirtypes";
+import type { Quantity } from "@medplum/fhirtypes";
 
 import { TIMING_PERIOD_UNIT } from "../constants/fhir";
-
-type TimeUnit = NonNullable<TimingRepeat["periodUnit"]>;
+import type { TimeUnit } from "../types";
 
 const UNIT_ANNOTATION = /^\{(.+)\}$/;
 

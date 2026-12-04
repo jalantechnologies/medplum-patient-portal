@@ -9,6 +9,7 @@ import type {
   CarePlanActivityDetail,
   CareTeam,
   DiagnosticReport,
+  ElementDefinitionType,
   Goal,
   HumanName,
   Immunization,
@@ -501,6 +502,10 @@ export const SEARCH_PARAMETER = {
 export const SEARCH_PARAMETER_TYPE = {
   DATE: "date",
 } as const satisfies Record<string, SearchParameter["type"]>;
+
+export const ELEMENT_TYPE = {
+  CODE: "code",
+} as const satisfies Record<string, ElementDefinitionType["code"]>;
 
 export const TIMING_PERIOD_UNIT = {
   DAY: "d",

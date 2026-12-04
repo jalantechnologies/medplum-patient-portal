@@ -36,7 +36,7 @@ const ServiceRequestDetails: FC<ServiceRequestCardProperties> = ({
   >
     <RecordDetail label="Requested" value={serviceRequest.requested} />
     <RecordDetail label="When" value={serviceRequest.occurrence} />
-    <RecordDetail label="Referred to" value={serviceRequest.performers} />
+    <RecordDetail label="Performed by" value={serviceRequest.performers} />
     <RecordDetail label="Reason" value={serviceRequest.reasons} />
     <RecordDetail label="Source" value={serviceRequest.source} />
     <RecordDetail label="Received" value={serviceRequest.received} />

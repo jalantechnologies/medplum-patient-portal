@@ -40,7 +40,7 @@ export default class GoalService extends MedplumService {
         operator: Operator.NOT,
         value: GOAL_LIFECYCLE_STATUS.ENTERED_IN_ERROR,
       },
-      ...MedplumService.toRecordFilters(recordFilter),
+      ...MedplumService.toSourceFilters(recordFilter),
     ];
   }
 }

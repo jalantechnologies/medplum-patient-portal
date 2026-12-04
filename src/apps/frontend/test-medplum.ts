@@ -4,6 +4,7 @@ import {
   formatSearchQuery,
   getExpressionForResourceType,
   getSearchParameter,
+  getSearchParameterDetails,
   indexStructureDefinitionBundle,
   isResource,
   Operator,
@@ -45,6 +46,7 @@ import {
   CARE_PLAN_INTENT,
   CODE_SYSTEM,
   DIAGNOSTIC_REPORT_STATUS,
+  ELEMENT_TYPE,
   IDENTIFIER_SYSTEM,
   LABORATORY_SERVICE_SECTION,
   LIST_MODE,
@@ -60,15 +62,19 @@ import {
 
 let areStructureDefinitionsIndexed = false;
 
-export const assertValidResource = <Type extends Resource>(
-  resource: Type,
-): Type => {
+const indexStructureDefinitions = () => {
   if (!areStructureDefinitionsIndexed) {
     for (const fileName of STRUCTURE_DEFINITION_FILES) {
       indexStructureDefinitionBundle(readJson(fileName) as Bundle);
     }
     areStructureDefinitionsIndexed = true;
   }
+};
+
+export const assertValidResource = <Type extends Resource>(
+  resource: Type,
+): Type => {
+  indexStructureDefinitions();
   validateResource(resource);
   return resource;
 };
@@ -302,19 +308,61 @@ const matchesMissingDateAsServer = (
   { code, value }: Filter,
 ) => hasDateAsServer(resource, code) !== (value === String(true));
 
+const isNotOneOfSeveral = ({ operator, value }: Filter) =>
+  operator === Operator.NOT && splitSearchOnComma(value).length > 1;
+
+const isCodeElement = (resourceType: ResourceType, code: string) => {
+  indexStructureDefinitions();
+  const searchParameter = getSearchParameter(resourceType, code);
+  const elementDefinitions = searchParameter
+    ? (getSearchParameterDetails(resourceType, searchParameter)
+        .elementDefinitions ?? [])
+    : [];
+  return elementDefinitions.some(({ type }) =>
+    type.some(({ code: typeCode }) => typeCode === ELEMENT_TYPE.CODE),
+  );
+};
+
+const listSearchedCodes = (resource: Resource, code: string): string[] =>
+  listSearchedValues(resource, code).flatMap((searchedValue) =>
+    typeof searchedValue === "string"
+      ? [searchedValue]
+      : ((searchedValue as CodeableConcept).coding ?? []).flatMap(
+          ({ code: codingCode }) => (codingCode ? [codingCode] : []),
+        ),
+  );
+
+const matchesNotOneOfSeveralAsServer = (
+  resource: Resource,
+  { code, value }: Filter,
+) => {
+  const codes = listSearchedCodes(resource, code);
+  const leftOutCodes = splitSearchOnComma(value);
+  const isMissingKept = !isCodeElement(resource.resourceType, code);
+  return (
+    (codes.length > 0 || isMissingKept) &&
+    codes.every((searchedCode) => !leftOutCodes.includes(searchedCode))
+  );
+};
+
 const isDateParameter = (resourceType: ResourceType, code: string) =>
   getSearchParameter(resourceType, code)?.type === SEARCH_PARAMETER_TYPE.DATE;
 
 const isAnsweredByServerOnly =
-  (resourceType: ResourceType) =>
-  ({ code, operator }: Filter) =>
-    operator === Operator.TEXT ||
-    (operator === Operator.MISSING && isDateParameter(resourceType, code));
+  (resourceType: ResourceType) => (filter: Filter) =>
+    filter.operator === Operator.TEXT ||
+    isNotOneOfSeveral(filter) ||
+    (filter.operator === Operator.MISSING &&
+      isDateParameter(resourceType, filter.code));
 
-const matchesAsServer = (resource: Resource, filter: Filter) =>
-  filter.operator === Operator.TEXT
-    ? matchesCodeTextAsServer(resource, filter)
+const matchesAsServer = (resource: Resource, filter: Filter) => {
+  if (filter.operator === Operator.TEXT) {
+    return matchesCodeTextAsServer(resource, filter);
+  }
+  return isNotOneOfSeveral(filter)
+    ? matchesNotOneOfSeveralAsServer(resource, filter)
     : matchesMissingDateAsServer(resource, filter);
+};
 
 const matchesEveryFilterAsServer = (
   resource: Resource | undefined,
