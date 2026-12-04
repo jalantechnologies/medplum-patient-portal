@@ -1,25 +1,52 @@
 import { Block } from "baseui/block";
 import { HeadingMedium, ParagraphSmall } from "baseui/typography";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 
 import { RecordFilterControls, RecordListTabs } from "../../components";
 import { usePatientName } from "../../hooks";
 import CarePlanDialog from "./care-plan-dialog";
 import CarePlanList from "./care-plan-list";
 import useCarePlans from "./care-plans.hook";
+import CareTeamList from "./care-team-list";
+import GoalList from "./goal-list";
+import ServiceRequestList from "./service-request-list";
+
+type CarePlanTabContentsSource = Pick<
+  ReturnType<typeof useCarePlans>,
+  "carePlanTabs" | "careTeamTab" | "goalTab" | "openPlan" | "serviceRequestTab"
+>;
+
+const listTabContents = ({
+  carePlanTabs,
+  careTeamTab,
+  goalTab,
+  openPlan,
+  serviceRequestTab,
+}: CarePlanTabContentsSource): Record<string, ReactNode> => ({
+  ...Object.fromEntries(
+    carePlanTabs.map((tab) => [
+      tab.key,
+      <CarePlanList key={tab.key} tab={tab} onViewPlan={openPlan} />,
+    ]),
+  ),
+  [goalTab.key]: <GoalList tab={goalTab} />,
+  [serviceRequestTab.key]: <ServiceRequestList tab={serviceRequestTab} />,
+  [careTeamTab.key]: <CareTeamList tab={careTeamTab} />,
+});
 
 const CarePlans: FC = () => {
   const { fullName, recordOwner } = usePatientName();
+  const carePlans = useCarePlans();
   const {
     activeTabKey,
     closePlan,
-    openPlan,
     openTab,
     openedPlan,
     recordFilterChoices,
     recordSourceRequest,
     tabs,
-  } = useCarePlans();
+  } = carePlans;
+  const tabContents = listTabContents(carePlans);
 
   return (
     <Block data-testid="care-plans">
@@ -56,7 +83,7 @@ const CarePlans: FC = () => {
         otherRequests={[recordSourceRequest]}
         tabs={tabs}
       >
-        {(tab) => <CarePlanList tab={tab} onViewPlan={openPlan} />}
+        {(tab) => tabContents[tab.key]}
       </RecordListTabs>
       <CarePlanDialog
         carePlan={openedPlan}

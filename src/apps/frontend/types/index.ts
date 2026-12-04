@@ -22,6 +22,11 @@ import type {
   ListCarePlanPreviewParameters,
   ListCarePlansParameters,
 } from "./care-plan";
+import type {
+  CareTeamPage,
+  CareTeamSearch,
+  ListCareTeamsParameters,
+} from "./care-team";
 import type { Nullable } from "./common";
 import type {
   ConditionPage,
@@ -37,6 +42,7 @@ import type {
   ResultsByIdentifier,
 } from "./diagnostic-report";
 import type { Fact } from "./fact";
+import type { GoalPage, GoalSearch, ListGoalsParameters } from "./goal";
 import type { HealthRecordNote } from "./health-record-note";
 import type {
   ImmunizationPage,
@@ -83,8 +89,14 @@ import {
 } from "./record-source";
 import type { SearchPage, SearchPosition } from "./search-page";
 import type { SearchPreview } from "./search-preview";
+import type {
+  ListServiceRequestsParameters,
+  ServiceRequestPage,
+  ServiceRequestSearch,
+} from "./service-request";
 import { ServiceResponse } from "./service-response";
 import { IncompleteSignUpError, type SignUpParameters } from "./sign-up";
+import type { TimeUnit } from "./time-unit";
 
 export {
   AsynchronousOperationError,
@@ -103,12 +115,16 @@ export {
   type CarePlanPage,
   type CarePlanSearch,
   type CarePlanSummary,
+  type CareTeamPage,
+  type CareTeamSearch,
   type ConditionPage,
   type ConditionSearch,
   type DiagnosticReportKind,
   type DiagnosticReportPage,
   type DiagnosticReportSearch,
   type Fact,
+  type GoalPage,
+  type GoalSearch,
   type HealthRecordNote,
   type FindLastReceivedParameters,
   type ImmunizationPage,
@@ -117,13 +133,16 @@ export {
   type ListAppointmentsParameters,
   type ListCarePlanPreviewParameters,
   type ListCarePlansParameters,
+  type ListCareTeamsParameters,
   type ListConditionsParameters,
   type ListDiagnosticReportsParameters,
+  type ListGoalsParameters,
   type ListImmunizationsParameters,
   type ListMedicationRequestsParameters,
   type ListProceduresParameters,
   type ListRecordsParameters,
   type ListRecordSourcesParameters,
+  type ListServiceRequestsParameters,
   type ListVitalSignsParameters,
   type LocationsByIdentifier,
   type Measurement,
@@ -147,7 +166,10 @@ export {
   type SearchPage,
   type SearchPosition,
   type SearchPreview,
+  type ServiceRequestPage,
+  type ServiceRequestSearch,
   type SignUpParameters,
+  type TimeUnit,
   type VitalSignPage,
   type VitalSignSearch,
 };

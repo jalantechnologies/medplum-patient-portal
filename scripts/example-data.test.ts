@@ -17,6 +17,7 @@ import type {
   Appointment,
   Bundle,
   BundleEntry,
+  CareTeam,
   Immunization,
   List,
   Location,
@@ -33,6 +34,7 @@ import {
   APPOINTMENT_STATUS,
   BUNDLE_REQUEST_METHOD,
   BUNDLE_TYPE,
+  CARE_TEAM_STATUS,
   IDENTIFIER_SYSTEM,
   IMMUNIZATION_STATUS,
   MEDICATION_REQUEST_INTENT,
@@ -55,7 +57,7 @@ import {
 const LOAD_DAY = Temporal.PlainDate.from("2026-11-17");
 const SUMMER_LOAD_DAY = Temporal.PlainDate.from("2027-07-01");
 const DAYS_TO_LOAD_DAY = 19;
-const DATES_IN_EXAMPLE = 29;
+const DATES_IN_EXAMPLE = 37;
 const DAY_LENGTH = "YYYY-MM-DD".length;
 const CLOCK_TIME_LENGTH = "YYYY-MM-DDThh:mm:ss".length;
 const NOT_RECORDED_EXTENSION = {
@@ -293,6 +295,37 @@ describe("example data", () => {
       "Eleanor Walsh",
       "Dr. Lena Park",
       "Maple Dental",
+    ]);
+  });
+
+  it("records the prototype's care team, each on an active team of their clinic: Dr. Mira Chen at Oak Dermatology as Dermatologist and Dr. Lena Park at Maple Dental as Dentist", () => {
+    const careTeams = resources.filter((resource) =>
+      isResource<CareTeam>(resource, RESOURCE_TYPE.CARE_TEAM),
+    );
+    const clinicians = careTeams.flatMap(({ meta, participant = [], status }) =>
+      participant
+        .filter(({ member }) => member?.display?.startsWith("Dr."))
+        .map(({ member, role = [] }) => ({
+          name: member?.display,
+          role: role.map(({ text }) => text),
+          source: meta?.source,
+          status,
+        })),
+    );
+
+    expect(clinicians).toEqual([
+      {
+        name: "Dr. Mira Chen",
+        role: ["Dermatologist"],
+        source: "https://fhir.oak-dermatology.example",
+        status: CARE_TEAM_STATUS.ACTIVE,
+      },
+      {
+        name: "Dr. Lena Park",
+        role: ["Dentist"],
+        source: "https://fhir.maple-dental.example",
+        status: CARE_TEAM_STATUS.ACTIVE,
+      },
     ]);
   });
 

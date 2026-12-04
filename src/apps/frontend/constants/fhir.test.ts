@@ -14,10 +14,12 @@ import type {
   Appointment,
   Bundle,
   CarePlan,
+  CareTeam,
   CodeSystem,
   CodeSystemConcept,
   Condition,
   DiagnosticReport,
+  Goal,
   Immunization,
   List,
   Location,
@@ -29,6 +31,7 @@ import type {
   Procedure,
   Reference,
   Resource,
+  ServiceRequest,
 } from "@medplum/fhirtypes";
 import { describe, expect, it } from "vitest";
 
@@ -40,11 +43,14 @@ import {
   APPOINTMENT_STATUS,
   CARE_PLAN_INTENT,
   CARE_PLAN_STATUS,
+  CARE_TEAM_STATUS,
   CODE_SYSTEM,
   CODE_SYSTEM_CONCEPT_PROPERTY,
   CONDITION_CLINICAL_STATUS,
   CONDITION_VERIFICATION_STATUS,
   DIAGNOSTIC_REPORT_STATUS,
+  GOAL_ACHIEVEMENT_STATUS,
+  GOAL_LIFECYCLE_STATUS,
   IMAGING_SERVICE_SECTION,
   IDENTIFIER_SYSTEM,
   IMMUNIZATION_STATUS,
@@ -63,6 +69,8 @@ import {
   PROCEDURE_STATUS,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
+  SERVICE_REQUEST_INTENT,
+  SERVICE_REQUEST_STATUS,
 } from "./fhir";
 
 describe("CODE_SYSTEM", () => {
@@ -93,6 +101,7 @@ describe("CODE_SYSTEM", () => {
     ],
     [CODE_SYSTEM.CONDITION_CLINICAL, CONDITION_CLINICAL_STATUS],
     [CODE_SYSTEM.CONDITION_VERIFICATION, CONDITION_VERIFICATION_STATUS],
+    [CODE_SYSTEM.GOAL_ACHIEVEMENT, GOAL_ACHIEVEMENT_STATUS],
   ])("names every code of %s, and only those", (system, codes) => {
     expect(Object.values(codes).toSorted()).toEqual(
       listCodeSystemCodes(system).toSorted(),
@@ -248,6 +257,25 @@ describe("patient access policy", () => {
       resourceType: RESOURCE_TYPE.CARE_PLAN,
       status: CARE_PLAN_STATUS.ACTIVE,
       intent: CARE_PLAN_INTENT.PLAN,
+      subject: patient,
+    }),
+    [RESOURCE_TYPE.CARE_TEAM]: (patient): CareTeam => ({
+      resourceType: RESOURCE_TYPE.CARE_TEAM,
+      status: CARE_TEAM_STATUS.ACTIVE,
+      subject: patient,
+      participant: [{ member: { display: "Dr. Mira Synthetic" } }],
+    }),
+    [RESOURCE_TYPE.GOAL]: (patient): Goal => ({
+      resourceType: RESOURCE_TYPE.GOAL,
+      lifecycleStatus: GOAL_LIFECYCLE_STATUS.ACTIVE,
+      description: { text: "Fewer eczema flare-ups" },
+      subject: patient,
+    }),
+    [RESOURCE_TYPE.SERVICE_REQUEST]: (patient): ServiceRequest => ({
+      resourceType: RESOURCE_TYPE.SERVICE_REQUEST,
+      status: SERVICE_REQUEST_STATUS.ACTIVE,
+      intent: SERVICE_REQUEST_INTENT.ORDER,
+      code: { text: "Patch testing" },
       subject: patient,
     }),
     [RESOURCE_TYPE.ALLERGY_INTOLERANCE]: (patient): AllergyIntolerance => ({

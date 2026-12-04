@@ -26,6 +26,12 @@ export const APPOINTMENTS_TAB = {
 export const CARE_PLANS_TAB = {
   CURRENT: { key: "current-plans", title: "Current plans" },
   PAST: { key: "past-plans", title: "Past plans" },
+  GOALS: { key: "goals", title: "Goals" },
+  REFERRALS_AND_ORDERS: {
+    key: "referrals-and-orders",
+    title: "Referrals & orders",
+  },
+  CARE_TEAM: { key: "care-team", title: "Care team" },
 } as const;
 
 export const ALL_HEALTH_RECORDS_TAB = {

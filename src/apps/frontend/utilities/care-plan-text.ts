@@ -1,9 +1,5 @@
-import { formatHumanName, formatTiming, type WithId } from "@medplum/core";
-import type {
-  CarePlan,
-  CarePlanActivityDetail,
-  Timing,
-} from "@medplum/fhirtypes";
+import type { WithId } from "@medplum/core";
+import type { CarePlan, CarePlanActivityDetail } from "@medplum/fhirtypes";
 
 import {
   CARE_PLAN_ACTIVITY_STATUS,
@@ -11,16 +7,16 @@ import {
   CARE_PLAN_STATUS_GROUP,
 } from "../constants/fhir";
 import type { CarePlanSummary, Nullable, RecordSourceNames } from "../types";
-import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
 import { joinDetails } from "./detail-line";
 import {
+  describeTiming,
   formatPeriodOnPatientCalendar,
   formatRecordDate,
   nameCodeableConcept,
 } from "./fhir-text";
-import { chooseNameInUse } from "./human-name";
 import { summarizeNote } from "./note-text";
+import { nameReference } from "./reference-name";
 
 const CARE_PLAN_STATUS_WORDS = {
   [CARE_PLAN_STATUS.ACTIVE]: "Ongoing in source",
@@ -52,12 +48,6 @@ export const describeActiveCarePlans = (
     singular: "ongoing plan",
   });
 
-const describeScheduledTiming = ({ event = [], repeat }: Timing): string =>
-  joinDetails(
-    formatTiming({ repeat }),
-    ...new Set(event.map(formatRecordDate)),
-  );
-
 const describeNextStep = ({
   code,
   description,
@@ -70,7 +60,7 @@ const describeNextStep = ({
   const scheduled =
     formatRecordDate(scheduledPeriod?.start) ||
     scheduledString ||
-    (scheduledTiming ? describeScheduledTiming(scheduledTiming) : "");
+    (scheduledTiming ? describeTiming(scheduledTiming) : "");
   return joinDetails(doNotPerform ? `Do not: ${name}` : name, scheduled);
 };
 
@@ -84,29 +74,13 @@ const listNextSteps = ({ activity = [] }: CarePlan): string[] =>
 const linksSteps = ({ activity = [] }: CarePlan): boolean =>
   activity.some(({ reference }) => reference !== undefined);
 
-const nameContainedAuthor = (carePlan: CarePlan): string => {
-  const containedAuthor = findContainedResource(carePlan, carePlan.author);
-  if (!containedAuthor || !("name" in containedAuthor)) {
-    return "";
-  }
-  const { name } = containedAuthor;
-  if (typeof name === "string") {
-    return name;
-  }
-  const nameInUse = chooseNameInUse(name ?? []);
-  return nameInUse ? formatHumanName(nameInUse) : "";
-};
-
-const nameAuthor = (carePlan: CarePlan): string =>
-  carePlan.author?.display || nameContainedAuthor(carePlan);
-
 export const summarizeCarePlan = (
   carePlan: WithId<CarePlan>,
   recordSourceNames: Nullable<RecordSourceNames>,
 ): CarePlanSummary => {
   const isCurrent = CURRENT_STATUSES.includes(carePlan.status);
   return {
-    author: nameAuthor(carePlan),
+    author: nameReference(carePlan, carePlan.author),
     date: formatRecordDate(carePlan.period?.start ?? carePlan.period?.end),
     description: carePlan.description ?? "",
     hasLinkedSteps: linksSteps(carePlan),
