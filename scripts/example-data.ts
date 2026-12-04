@@ -19,7 +19,10 @@ import type { Bundle, Patient } from "@medplum/fhirtypes";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { RESOURCE_TYPE } from "../src/apps/frontend/constants/fhir.ts";
+import {
+  RESOURCE_TYPE,
+  STRUCTURE_DEFINITION_FILES,
+} from "../src/apps/frontend/constants/fhir.ts";
 
 export type PatientName = Pick<InviteRequest, "firstName" | "lastName">;
 
@@ -27,10 +30,6 @@ const EXAMPLE_BUNDLE_PATH = join(
   import.meta.dirname,
   "../data/example/eleanor-walsh.json",
 );
-const STRUCTURE_DEFINITION_FILES = [
-  "fhir/r4/profiles-types.json",
-  "fhir/r4/profiles-resources.json",
-];
 const DATE_TYPES = new Set<string>([
   PropertyType.date,
   PropertyType.dateTime,

@@ -3,6 +3,7 @@ import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
 import {
+  describeTiming,
   formatPeriodOnPatientCalendar,
   formatRecordDate,
   formatRecordDateTime,
@@ -17,8 +18,15 @@ import {
 } from "./health-records-address";
 import { chooseNameInUse } from "./human-name";
 import { formatMeasurementValue } from "./measurement-text";
+import {
+  fillUnitFromCode,
+  formatQuantityWithUnit,
+  isTimeUnit,
+  nameTimeUnit,
+} from "./quantity-text";
 import { summarizeNote } from "./note-text";
 import { isSameRecordFilter } from "./record-filter";
+import { nameReference } from "./reference-name";
 
 export {
   buildHealthRecordsTabPath,
@@ -26,16 +34,22 @@ export {
   chooseNameInUse,
   describeActiveCarePlans,
   describeCount,
+  describeTiming,
+  fillUnitFromCode,
   findContainedResource,
   formatMeasurementValue,
   formatPeriodOnPatientCalendar,
+  formatQuantityWithUnit,
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
   isSameRecordFilter,
+  isTimeUnit,
   joinDetails,
   nameAllergyIntolerance,
   nameCodeableConcept,
+  nameReference,
+  nameTimeUnit,
   omitRepeatedDetail,
   readHealthRecordsTabKey,
   summarizeCarePlan,

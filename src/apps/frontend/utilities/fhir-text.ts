@@ -1,8 +1,14 @@
-import { capitalize, formatDate, formatDateTime } from "@medplum/core";
+import {
+  capitalize,
+  formatDate,
+  formatDateTime,
+  formatTiming,
+} from "@medplum/core";
 import type {
   AllergyIntolerance,
   CodeableConcept,
   Period,
+  Timing,
 } from "@medplum/fhirtypes";
 
 import constant from "../constants";
@@ -72,3 +78,9 @@ export const formatRecordDateTime = (date: string | undefined): string =>
         formatDateTime(date, constant.LOCALE, DATE_FORMAT.TIME),
       )
     : formatRecordDate(date);
+
+export const describeTiming = ({ event = [], repeat }: Timing): string =>
+  joinDetails(
+    formatTiming({ repeat }),
+    ...new Set(event.map(formatRecordDate)),
+  );

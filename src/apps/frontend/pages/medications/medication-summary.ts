@@ -24,7 +24,6 @@ import {
   CODE_SYSTEM,
   TIMING_ABBREVIATION,
   TIMING_EVENT,
-  TIMING_PERIOD_UNIT,
 } from "../../constants/fhir";
 import {
   PrescribedMedicine,
@@ -32,11 +31,15 @@ import {
   type RecordSourceNames,
 } from "../../types";
 import {
+  fillUnitFromCode,
   formatPeriodOnPatientCalendar,
+  formatQuantityWithUnit,
   formatRecordDate,
   humanizeCode,
+  isTimeUnit,
   joinDetails,
   nameCodeableConcept,
+  nameTimeUnit,
 } from "../../utilities";
 
 export interface MedicationSummary {
@@ -58,7 +61,6 @@ const SEQUENCE_WHEN_MISSING = Number.MAX_SAFE_INTEGER;
 const TIME_OF_DAY_SEPARATOR = ", ";
 const DAY_OF_WEEK_SEPARATOR = ", ";
 const RANGE_WORD = " to ";
-const UNIT_ANNOTATION = /^\{(.+)\}$/;
 const STARTS_WITH_CAPITALIZED_WORD = /^[A-Z][a-z]/;
 
 const TIME_OF_DAY_WORDS = {
@@ -90,16 +92,6 @@ const TIME_OF_DAY_WORDS = {
   [TIMING_EVENT.WAKE]: "on waking",
 } satisfies Record<TimingEvent, string>;
 
-const TIME_UNIT_WORDS = {
-  [TIMING_PERIOD_UNIT.DAY]: { one: "day", many: "days" },
-  [TIMING_PERIOD_UNIT.HOUR]: { one: "hour", many: "hours" },
-  [TIMING_PERIOD_UNIT.MINUTE]: { one: "minute", many: "minutes" },
-  [TIMING_PERIOD_UNIT.MONTH]: { one: "month", many: "months" },
-  [TIMING_PERIOD_UNIT.SECOND]: { one: "second", many: "seconds" },
-  [TIMING_PERIOD_UNIT.WEEK]: { one: "week", many: "weeks" },
-  [TIMING_PERIOD_UNIT.YEAR]: { one: "year", many: "years" },
-} satisfies Record<TimeUnit, { one: string; many: string }>;
-
 const TIME_OF_DAY_ABBREVIATIONS: string[] = [
   TIMING_ABBREVIATION.AT_BEDTIME,
   TIMING_ABBREVIATION.EVERY_AFTERNOON,
@@ -115,9 +107,6 @@ const lowercaseFirst = (text: string): string =>
     ? text.charAt(0).toLowerCase() + text.slice(1)
     : text;
 
-const isTimeUnit = (code: string): code is TimeUnit =>
-  Object.hasOwn(TIME_UNIT_WORDS, code);
-
 const isTimingEvent = (code: string): code is TimingEvent =>
   Object.hasOwn(TIME_OF_DAY_WORDS, code);
 
@@ -131,33 +120,6 @@ const isTimeOfDayAbbreviation = (
     TIME_OF_DAY_ABBREVIATIONS.includes(abbreviation)
   );
 };
-
-const nameUnitCode = (
-  value: number | undefined,
-  code: string | undefined,
-): string | undefined => {
-  if (code === undefined) {
-    return undefined;
-  }
-  if (isTimeUnit(code)) {
-    const { many, one } = TIME_UNIT_WORDS[code];
-    return value === 1 ? one : many;
-  }
-  return UNIT_ANNOTATION.exec(code)?.[1] ?? code;
-};
-
-const fillUnitFromCode = (
-  quantity: Quantity | undefined,
-): Quantity | undefined =>
-  quantity && {
-    ...quantity,
-    unit: quantity.unit ?? nameUnitCode(quantity.value, quantity.code),
-  };
-
-const formatQuantityWithUnit = (quantity: Quantity | undefined): string =>
-  quantity?.value === undefined
-    ? ""
-    : formatQuantity(fillUnitFromCode(quantity));
 
 const describeNumberRange = (low: number, high: number | undefined): string =>
   high === undefined || high === low
@@ -191,8 +153,9 @@ const describeLengthOfTime = (
   unit: TimeUnit,
 ): string => {
   const length = describeNumberRange(period, periodMax);
-  const { many, one } = TIME_UNIT_WORDS[unit];
-  return length === "1" ? one : `${length} ${many}`;
+  return length === "1"
+    ? nameTimeUnit(unit, true)
+    : `${length} ${nameTimeUnit(unit, false)}`;
 };
 
 const describeDaysOfWeek = (

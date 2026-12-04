@@ -23,13 +23,16 @@ import {
   AppointmentProvider,
   CarePlanListProvider,
   CarePlanProvider,
+  CareTeamProvider,
   ConditionProvider,
   DiagnosticReportProvider,
+  GoalProvider,
   ImmunizationProvider,
   MedicationRequestProvider,
   ObservationProvider,
   ProcedureProvider,
   RecordSourceProvider,
+  ServiceRequestProvider,
 } from "../providers";
 import { ProtectedRoute } from "./guards/protected-route";
 import { PublicRoute } from "./guards/public-route";
@@ -121,7 +124,13 @@ export const routeObjects = [
                     path: routes.CARE_PLANS,
                     element: (
                       <CarePlanListProvider>
-                        <CarePlans />
+                        <GoalProvider>
+                          <ServiceRequestProvider>
+                            <CareTeamProvider>
+                              <CarePlans />
+                            </CareTeamProvider>
+                          </ServiceRequestProvider>
+                        </GoalProvider>
                       </CarePlanListProvider>
                     ),
                   },

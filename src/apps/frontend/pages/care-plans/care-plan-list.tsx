@@ -6,12 +6,7 @@ import {
   SIZE as BUTTON_SIZE,
 } from "baseui/button";
 import { Card } from "baseui/card";
-import { Tag, KIND as TAG_KIND, SIZE as TAG_SIZE } from "baseui/tag";
-import {
-  HeadingSmall,
-  ParagraphMedium,
-  ParagraphSmall,
-} from "baseui/typography";
+import { ParagraphMedium } from "baseui/typography";
 import type { FC } from "react";
 
 import {
@@ -21,6 +16,7 @@ import {
 } from "../../components";
 import type { CarePlanSummary, RecordListTab } from "../../types";
 import { joinDetails, omitRepeatedDetail } from "../../utilities";
+import RecordCardHeader from "./record-card-header";
 
 interface CarePlanListProperties {
   onViewPlan: (identifier: string) => void;
@@ -93,55 +89,6 @@ const DatesAndSource: FC<CarePlanPartProperties> = ({
   </Block>
 );
 
-const CarePlanCardHeader: FC<CarePlanPartProperties> = ({
-  carePlan,
-  testIdentifier,
-}) => {
-  const byline = joinDetails(
-    carePlan.source,
-    omitRepeatedDetail(carePlan.author, carePlan.source),
-  );
-
-  return (
-    <Block
-      display="flex"
-      flexWrap
-      alignItems="flex-start"
-      justifyContent="space-between"
-      gridGap="scale300"
-    >
-      <Block display="grid" gridGap="scale300">
-        <HeadingSmall
-          as="h2"
-          margin="0"
-          data-testid={`${testIdentifier}-title`}
-        >
-          {carePlan.title}
-        </HeadingSmall>
-        {byline ? (
-          <ParagraphSmall
-            margin="0"
-            color="contentSecondary"
-            data-testid={`${testIdentifier}-byline`}
-          >
-            {byline}
-          </ParagraphSmall>
-        ) : null}
-      </Block>
-      <Tag
-        closeable={false}
-        kind={TAG_KIND.neutral}
-        size={TAG_SIZE.small}
-        overrides={{
-          Root: { props: { "data-testid": `${testIdentifier}-status` } },
-        }}
-      >
-        {carePlan.status}
-      </Tag>
-    </Block>
-  );
-};
-
 const CarePlanParts: FC<CarePlanPartProperties> = ({
   carePlan,
   testIdentifier,
@@ -177,7 +124,20 @@ const CarePlanCard: FC<CarePlanCardProperties> = ({
 }) => (
   <Block as="li" display="block" data-testid={testIdentifier}>
     <Card>
-      <CarePlanCardHeader carePlan={carePlan} testIdentifier={testIdentifier} />
+      <RecordCardHeader
+        byline={joinDetails(
+          carePlan.source,
+          omitRepeatedDetail(carePlan.author, carePlan.source),
+        )}
+        tags={[
+          {
+            label: carePlan.status,
+            testIdentifier: `${testIdentifier}-status`,
+          },
+        ]}
+        testIdentifier={testIdentifier}
+        title={carePlan.title}
+      />
       <Block marginTop="scale600">
         <CarePlanParts carePlan={carePlan} testIdentifier={testIdentifier} />
       </Block>

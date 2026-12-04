@@ -4,6 +4,7 @@ import {
   formatSearchQuery,
   getExpressionForResourceType,
   getSearchParameter,
+  indexStructureDefinitionBundle,
   isResource,
   Operator,
   parseSearchRequest,
@@ -13,8 +14,10 @@ import {
   type Filter,
   type QueryTypes,
   type SearchRequest,
+  validateResource,
   type WithId,
 } from "@medplum/core";
+import { readJson } from "@medplum/definitions";
 import type {
   AllergyIntolerance,
   Appointment,
@@ -52,7 +55,23 @@ import {
   RESOURCE_TYPE,
   SEARCH_ENTRY_MODE,
   SEARCH_PARAMETER_TYPE,
+  STRUCTURE_DEFINITION_FILES,
 } from "./constants/fhir";
+
+let areStructureDefinitionsIndexed = false;
+
+export const assertValidResource = <Type extends Resource>(
+  resource: Type,
+): Type => {
+  if (!areStructureDefinitionsIndexed) {
+    for (const fileName of STRUCTURE_DEFINITION_FILES) {
+      indexStructureDefinitionBundle(readJson(fileName) as Bundle);
+    }
+    areStructureDefinitionsIndexed = true;
+  }
+  validateResource(resource);
+  return resource;
+};
 
 export const doctor = { display: "Dr. Mira Synthetic" };
 

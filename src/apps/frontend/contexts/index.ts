@@ -18,11 +18,13 @@ import {
   useCarePlanContext,
   useCarePlanListContext,
 } from "./care-plan.context";
+import { CareTeamContext, useCareTeamContext } from "./care-team.context";
 import { ConditionContext, useConditionContext } from "./condition.context";
 import {
   DiagnosticReportContext,
   useDiagnosticReportContext,
 } from "./diagnostic-report.context";
+import { GoalContext, useGoalContext } from "./goal.context";
 import {
   ImmunizationContext,
   useImmunizationContext,
@@ -40,6 +42,10 @@ import {
   RecordSourceContext,
   useRecordSourceContext,
 } from "./record-source.context";
+import {
+  ServiceRequestContext,
+  useServiceRequestContext,
+} from "./service-request.context";
 
 export {
   AllergyIntoleranceContext,
@@ -48,24 +54,30 @@ export {
   AuthenticationContext,
   CarePlanContext,
   CarePlanListContext,
+  CareTeamContext,
   ConditionContext,
   DiagnosticReportContext,
+  GoalContext,
   ImmunizationContext,
   MedicationRequestContext,
   ObservationContext,
   ProcedureContext,
   RecordSourceContext,
+  ServiceRequestContext,
   useAllergyIntoleranceContext,
   useAppointmentContext,
   useAppointmentListContext,
   useAuthenticationContext,
   useCarePlanContext,
   useCarePlanListContext,
+  useCareTeamContext,
   useConditionContext,
   useDiagnosticReportContext,
+  useGoalContext,
   useImmunizationContext,
   useMedicationRequestContext,
   useObservationContext,
   useProcedureContext,
   useRecordSourceContext,
+  useServiceRequestContext,
 };

@@ -18,6 +18,11 @@
       "interaction": ["search"]
     },
     {
+      "resourceType": "CareTeam",
+      "criteria": "CareTeam?patient=%patient",
+      "interaction": ["search"]
+    },
+    {
       "resourceType": "Condition",
       "criteria": "Condition?patient=%patient",
       "interaction": ["search"]
@@ -25,6 +30,11 @@
     {
       "resourceType": "DiagnosticReport",
       "criteria": "DiagnosticReport?patient=%patient",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Goal",
+      "criteria": "Goal?patient=%patient",
       "interaction": ["search"]
     },
     {
@@ -57,6 +67,11 @@
     {
       "resourceType": "Procedure",
       "criteria": "Procedure?patient=%patient",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "criteria": "ServiceRequest?patient=%patient",
       "interaction": ["search"]
     },
     {

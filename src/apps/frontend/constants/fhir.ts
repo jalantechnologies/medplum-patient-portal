@@ -7,7 +7,9 @@ import type {
   BundleEntrySearch,
   CarePlan,
   CarePlanActivityDetail,
+  CareTeam,
   DiagnosticReport,
+  Goal,
   HumanName,
   Immunization,
   List,
@@ -18,6 +20,7 @@ import type {
   Quantity,
   ResourceType,
   SearchParameter,
+  ServiceRequest,
   TimingRepeat,
   User,
 } from "@medplum/fhirtypes";
@@ -27,8 +30,10 @@ export const RESOURCE_TYPE = {
   APPOINTMENT: "Appointment",
   BUNDLE: "Bundle",
   CARE_PLAN: "CarePlan",
+  CARE_TEAM: "CareTeam",
   CONDITION: "Condition",
   DIAGNOSTIC_REPORT: "DiagnosticReport",
+  GOAL: "Goal",
   IMMUNIZATION: "Immunization",
   LIST: "List",
   LOCATION: "Location",
@@ -43,6 +48,8 @@ export const RESOURCE_TYPE = {
   PROJECT: "Project",
   PROJECT_MEMBERSHIP: "ProjectMembership",
   QUESTIONNAIRE_RESPONSE: "QuestionnaireResponse",
+  RELATED_PERSON: "RelatedPerson",
+  SERVICE_REQUEST: "ServiceRequest",
   USER: "User",
 } as const satisfies Record<string, ResourceType>;
 
@@ -104,6 +111,14 @@ export const CARE_PLAN_STATUS_GROUP = {
   ],
 } as const satisfies Record<string, readonly CarePlan["status"][]>;
 
+export const CARE_TEAM_STATUS = {
+  ACTIVE: "active",
+  ENTERED_IN_ERROR: "entered-in-error",
+  INACTIVE: "inactive",
+  PROPOSED: "proposed",
+  SUSPENDED: "suspended",
+} as const satisfies Record<string, CareTeam["status"]>;
+
 export const DIAGNOSTIC_REPORT_STATUS = {
   AMENDED: "amended",
   APPENDED: "appended",
@@ -116,6 +131,30 @@ export const DIAGNOSTIC_REPORT_STATUS = {
   REGISTERED: "registered",
   UNKNOWN: "unknown",
 } as const satisfies Record<string, DiagnosticReport["status"]>;
+
+export const GOAL_LIFECYCLE_STATUS = {
+  ACCEPTED: "accepted",
+  ACTIVE: "active",
+  CANCELLED: "cancelled",
+  COMPLETED: "completed",
+  ENTERED_IN_ERROR: "entered-in-error",
+  ON_HOLD: "on-hold",
+  PLANNED: "planned",
+  PROPOSED: "proposed",
+  REJECTED: "rejected",
+} as const satisfies Record<string, Goal["lifecycleStatus"]>;
+
+export const GOAL_ACHIEVEMENT_STATUS = {
+  ACHIEVED: "achieved",
+  IMPROVING: "improving",
+  IN_PROGRESS: "in-progress",
+  NO_CHANGE: "no-change",
+  NO_PROGRESS: "no-progress",
+  NOT_ACHIEVED: "not-achieved",
+  NOT_ATTAINABLE: "not-attainable",
+  SUSTAINING: "sustaining",
+  WORSENING: "worsening",
+} as const;
 
 export const IMMUNIZATION_STATUS = {
   COMPLETED: "completed",
@@ -186,6 +225,28 @@ export const PROCEDURE_STATUS = {
   UNKNOWN: "unknown",
 } as const satisfies Record<string, Procedure["status"]>;
 
+export const SERVICE_REQUEST_INTENT = {
+  DIRECTIVE: "directive",
+  FILLER_ORDER: "filler-order",
+  INSTANCE_ORDER: "instance-order",
+  OPTION: "option",
+  ORDER: "order",
+  ORIGINAL_ORDER: "original-order",
+  PLAN: "plan",
+  PROPOSAL: "proposal",
+  REFLEX_ORDER: "reflex-order",
+} as const satisfies Record<string, ServiceRequest["intent"]>;
+
+export const SERVICE_REQUEST_STATUS = {
+  ACTIVE: "active",
+  COMPLETED: "completed",
+  DRAFT: "draft",
+  ENTERED_IN_ERROR: "entered-in-error",
+  ON_HOLD: "on-hold",
+  REVOKED: "revoked",
+  UNKNOWN: "unknown",
+} as const satisfies Record<string, ServiceRequest["status"]>;
+
 export const CODE_SYSTEM = {
   ACT_REASON: "http://terminology.hl7.org/CodeSystem/v3-ActReason",
   ALLERGY_INTOLERANCE_CLINICAL:
@@ -197,6 +258,7 @@ export const CODE_SYSTEM = {
   CONDITION_VERIFICATION:
     "http://terminology.hl7.org/CodeSystem/condition-ver-status",
   DIAGNOSTIC_SERVICE_SECTION: "http://terminology.hl7.org/CodeSystem/v2-0074",
+  GOAL_ACHIEVEMENT: "http://terminology.hl7.org/CodeSystem/goal-achievement",
   IMMUNIZATION_SUBPOTENT_REASON:
     "http://terminology.hl7.org/CodeSystem/immunization-subpotent-reason",
   LOINC: "http://loinc.org",
@@ -409,6 +471,7 @@ export const HUMAN_NAME_USE = {
 } as const satisfies Record<string, HumanName["use"]>;
 
 export const SEARCH_PARAMETER = {
+  AUTHORED: "authored",
   AUTHORED_ON: "authoredon",
   CATEGORY: "category",
   CLINICAL_STATUS: "clinical-status",
@@ -420,6 +483,7 @@ export const SEARCH_PARAMETER = {
   INTENT: "intent",
   ITEM: "item",
   LAST_UPDATED: "_lastUpdated",
+  LIFECYCLE_STATUS: "lifecycle-status",
   LOCATION: "location",
   MEDICATION: "medication",
   PATIENT: "patient",
@@ -427,6 +491,7 @@ export const SEARCH_PARAMETER = {
   PROJECT: "project",
   RECORDED_DATE: "recorded-date",
   SOURCE: "_source",
+  START_DATE: "start-date",
   STATUS: "status",
   SUBJECT: "subject",
   VACCINE_CODE: "vaccine-code",
@@ -558,11 +623,19 @@ export const PATIENT_RECORD_SEARCHES = [
     patientParameter: SEARCH_PARAMETER.SUBJECT,
   },
   {
+    resourceType: RESOURCE_TYPE.CARE_TEAM,
+    patientParameter: SEARCH_PARAMETER.PATIENT,
+  },
+  {
     resourceType: RESOURCE_TYPE.CONDITION,
     patientParameter: SEARCH_PARAMETER.PATIENT,
   },
   {
     resourceType: RESOURCE_TYPE.DIAGNOSTIC_REPORT,
+    patientParameter: SEARCH_PARAMETER.PATIENT,
+  },
+  {
+    resourceType: RESOURCE_TYPE.GOAL,
     patientParameter: SEARCH_PARAMETER.PATIENT,
   },
   {
@@ -581,10 +654,19 @@ export const PATIENT_RECORD_SEARCHES = [
     resourceType: RESOURCE_TYPE.PROCEDURE,
     patientParameter: SEARCH_PARAMETER.PATIENT,
   },
+  {
+    resourceType: RESOURCE_TYPE.SERVICE_REQUEST,
+    patientParameter: SEARCH_PARAMETER.PATIENT,
+  },
 ] as const satisfies readonly {
   patientParameter: string;
   resourceType: ResourceType;
 }[];
+
+export const STRUCTURE_DEFINITION_FILES = [
+  "fhir/r4/profiles-types.json",
+  "fhir/r4/profiles-resources.json",
+] as const;
 
 export const SEARCH_TOTAL = {
   ACCURATE: "accurate",
