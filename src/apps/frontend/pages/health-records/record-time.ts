@@ -22,8 +22,11 @@ export const readLatestTimeListedAfter = (
   dateTime: string,
 ): number | undefined => {
   const rowTime = readRecordTime(dateTime);
+  if (rowTime === undefined) {
+    return undefined;
+  }
   const serverStart = toPeriod({ start: dateTime })?.start;
-  if (rowTime === undefined || serverStart === undefined) {
+  if (serverStart === undefined) {
     return rowTime;
   }
   const serverDate = serverStart.slice(0, DATE_LENGTH);

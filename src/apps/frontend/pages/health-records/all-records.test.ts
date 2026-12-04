@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { RESOURCE_TYPE } from "../../constants/fhir";
 import { ALL_HEALTH_RECORDS_TAB } from "../../constants/routes";
@@ -94,6 +94,43 @@ const buildTab = (kindTabs: HealthRecordTab[], failedKindKeys: string[] = []) =>
 
 const listTitles = (kindTabs: HealthRecordTab[]) =>
   buildTab(kindTabs).records.map(({ title }) => title);
+
+const NativeDate = Date;
+const CALENDAR_DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
+
+const isImpossibleDay = (text: string) => {
+  const match = CALENDAR_DAY_PATTERN.exec(text);
+  if (match === null) {
+    return false;
+  }
+  const [year, month, day] = match.slice(1).map(Number);
+  return day > new NativeDate(NativeDate.UTC(year, month, 0)).getUTCDate();
+};
+
+class SafariDate extends NativeDate {
+  constructor(...values: [] | [string | number | Date] | number[]) {
+    if (
+      values.length === 1 &&
+      typeof values[0] === "string" &&
+      isImpossibleDay(values[0])
+    ) {
+      super(Number.NaN);
+    } else {
+      super(...(values as [number, number]));
+    }
+  }
+
+  static parse(text: string) {
+    return isImpossibleDay(text) ? Number.NaN : NativeDate.parse(text);
+  }
+}
+
+const readDatesAsSafari = () => {
+  vi.stubGlobal("Date", SafariDate);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+};
 
 describe("listing every kind of health record together", () => {
   it("lists every kind's records newest first, comparing moments across time zones, with undated records last", () => {
@@ -392,6 +429,30 @@ describe("listing every kind of health record together", () => {
       ]),
     ).toEqual(["Eczema", "Latex", "Rosacea"]);
   });
+
+  it.each(["2025-02-29", "2026-04-31"])(
+    "lists the records in Safari when a kind with more pages ends on %s, a day that does not exist, which Medplum stores as written",
+    (impossibleDay) => {
+      showDatesInChicago();
+      readDatesAsSafari();
+
+      expect(
+        listTitles([
+          createKindTab(
+            RESOURCE_TYPE.PROCEDURE,
+            [
+              ["Skin biopsy", "2026-10-20"],
+              ["Patch test", impossibleDay],
+            ],
+            { hasMoreRecords: true },
+          ),
+          createKindTab(RESOURCE_TYPE.ALLERGY_INTOLERANCE, [
+            ["Latex", "2026-09-01"],
+          ]),
+        ]),
+      ).toEqual(["Skin biopsy", "Latex", "Patch test"]);
+    },
+  );
 
   it("holds back a record until no kind with more pages can still list a record before it", () => {
     showDatesInChicago();
