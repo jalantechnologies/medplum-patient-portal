@@ -64,14 +64,13 @@ const placeNextUnreadRecord = (
   kindRecords: ListedRecord[],
 ): RecordPlace => {
   const { dateTime } = lastListed.record;
-  return dateTime === undefined || lastListed.time === undefined
+  const latestTimeListedAfter =
+    dateTime === undefined ? undefined : readLatestTimeListedAfter(dateTime);
+  return latestTimeListedAfter === undefined
     ? lastListed
     : {
         ...lastListed,
-        time: Math.min(
-          readLatestTimeListedAfter(dateTime),
-          findNewestTime(kindRecords),
-        ),
+        time: Math.min(latestTimeListedAfter, findNewestTime(kindRecords)),
       };
 };
 

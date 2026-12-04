@@ -269,6 +269,130 @@ describe("listing every kind of health record together", () => {
     },
   );
 
+  it.each([
+    ["a year", "2025", "2025-01-01T01:00:00Z", "2024-12-31T23:00:00Z", false],
+    [
+      "a month shorter than 31 days",
+      "2026-02",
+      "2026-02-01T01:00:00Z",
+      "2026-01-31T23:00:00Z",
+      false,
+    ],
+    [
+      "a date",
+      "2026-02-10",
+      "2026-02-10T01:00:00Z",
+      "2026-02-09T23:00:00Z",
+      false,
+    ],
+    [
+      "a date-time in UTC",
+      "2026-02-10T12:00:00Z",
+      "2026-02-10T13:00:00Z",
+      "2026-02-10T11:00:00Z",
+      true,
+    ],
+    [
+      "a date-time with an offset",
+      "2026-02-10T12:00:00+05:30",
+      "2026-02-10T07:30:00Z",
+      "2026-02-10T05:30:00Z",
+      true,
+    ],
+  ])(
+    "holds back records older than the time Medplum's server sorts by, when a kind with more pages ends on %s",
+    (_, lastDateTime, laterDateTime, earlierDateTime, isLastListed) => {
+      showDatesInTimeZone("Pacific/Kiritimati");
+
+      expect(
+        listTitles([
+          createKindTab(
+            RESOURCE_TYPE.CONDITION,
+            [
+              ["Eczema", "2026-12-01T00:00:00Z"],
+              ["Rosacea", lastDateTime],
+            ],
+            { hasMoreRecords: true },
+          ),
+          createKindTab(RESOURCE_TYPE.ALLERGY_INTOLERANCE, [
+            ["Latex", laterDateTime],
+            ["Penicillin", earlierDateTime],
+          ]),
+        ]),
+      ).toEqual(
+        isLastListed ? ["Eczema", "Latex", "Rosacea"] : ["Eczema", "Latex"],
+      );
+    },
+  );
+
+  it.each([
+    [
+      "America/Chicago",
+      "2026-02-10T15:00:00Z",
+      "2026-02-10T11:00:00",
+      ["Eczema", "Rosacea"],
+      ["Eczema", "Rosacea", "Cold", "Latex"],
+    ],
+    [
+      "Pacific/Kiritimati",
+      "2026-02-10T05:00:00Z",
+      "2026-02-10T11:00:00Z",
+      ["Eczema"],
+      ["Eczema", "Cold", "Latex", "Rosacea"],
+    ],
+  ])(
+    "keeps the records listed in place when a kind ends its page on a date-time with no time zone and Show more adds an older one, in %s",
+    (timeZone, latexDateTime, coldDateTime, firstTitles, allTitles) => {
+      showDatesInTimeZone(timeZone);
+      const firstConditions: DatedTitle[] = [
+        ["Eczema", "2026-12-01T00:00:00Z"],
+        ["Rosacea", "2026-02-10T12:00:00"],
+      ];
+      const allergies = createKindTab(RESOURCE_TYPE.ALLERGY_INTOLERANCE, [
+        ["Latex", latexDateTime],
+      ]);
+
+      expect(
+        listTitles([
+          createKindTab(RESOURCE_TYPE.CONDITION, firstConditions, {
+            hasMoreRecords: true,
+          }),
+          allergies,
+        ]),
+      ).toEqual(firstTitles);
+      expect(
+        listTitles([
+          createKindTab(RESOURCE_TYPE.CONDITION, [
+            ...firstConditions,
+            ["Cold", coldDateTime],
+          ]),
+          allergies,
+        ]),
+      ).toEqual(allTitles);
+    },
+  );
+
+  it("holds back records older than the row of the last record of a kind with more pages, even for a date-time Medplum's server refuses, such as one with no seconds", () => {
+    showDatesInTimeZone("Pacific/Kiritimati");
+
+    expect(
+      listTitles([
+        createKindTab(
+          RESOURCE_TYPE.CONDITION,
+          [
+            ["Eczema", "2026-12-01T00:00:00Z"],
+            ["Rosacea", "2026-02-10T12:00Z"],
+          ],
+          { hasMoreRecords: true },
+        ),
+        createKindTab(RESOURCE_TYPE.ALLERGY_INTOLERANCE, [
+          ["Latex", "2026-02-10T13:00:00Z"],
+          ["Penicillin", "2026-02-10T11:00:00Z"],
+        ]),
+      ]),
+    ).toEqual(["Eczema", "Latex", "Rosacea"]);
+  });
+
   it("holds back a record until no kind with more pages can still list a record before it", () => {
     showDatesInChicago();
 
