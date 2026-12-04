@@ -61,6 +61,7 @@ import {
 import routes, {
   ALL_HEALTH_RECORDS_TAB,
   HEALTH_RECORDS_TAB,
+  ROUTE_SEARCH_PARAMETER,
 } from "../../constants/routes";
 import {
   AllergyIntoleranceProvider,
@@ -105,7 +106,8 @@ import {
 import HealthRecords from "./health-records.page";
 
 const homer = createReference(HomerSimpson);
-const conditionsPath = `${routes.HEALTH_RECORDS}?tab=${HEALTH_RECORDS_TAB.CONDITIONS.key}`;
+const conditionsSearch = `?${ROUTE_SEARCH_PARAMETER.TAB}=${HEALTH_RECORDS_TAB.CONDITIONS.key}`;
+const conditionsPath = `${routes.HEALTH_RECORDS}${conditionsSearch}`;
 const renderHealthRecords = (
   medplum: MockClient,
   path: InitialEntry = conditionsPath,
@@ -1827,10 +1829,7 @@ describe("Health records", () => {
     const medplum = new MockClient({ profile: HomerSimpson });
     const search = vi.spyOn(medplum, "search");
 
-    renderHealthRecords(
-      medplum,
-      "/health-records?tab=conditions&search=influenza",
-    );
+    renderHealthRecords(medplum, `${conditionsPath}&search=influenza`);
     await screen.findByTestId("conditions-no-match");
     for (const tabKey of [
       "allergies",
@@ -2207,7 +2206,7 @@ describe("Health records, narrowed to a source or a search", () => {
       ]),
     );
     expect(router.state.location.search).toBe(
-      `?tab=conditions&source=${oak.id}`,
+      `${conditionsSearch}&source=${oak.id}`,
     );
     expect(router.state.historyAction).toBe("REPLACE");
     expect(
@@ -2226,7 +2225,7 @@ describe("Health records, narrowed to a source or a search", () => {
       expect(listRecordTitles(allergies, "allergies")).toEqual(["Penicillin"]),
     );
     expect(router.state.location.search).toBe(
-      `?tab=allergies&source=${oak.id}`,
+      `?${ROUTE_SEARCH_PARAMETER.TAB}=${HEALTH_RECORDS_TAB.ALLERGIES.key}&source=${oak.id}`,
     );
 
     await chooseRecordSource(user, ALL_SOURCES);
@@ -2266,7 +2265,7 @@ describe("Health records, narrowed to a source or a search", () => {
 
     await waitFor(() =>
       expect(router.state.location.search).toBe(
-        `?tab=conditions&source=${oak.id}`,
+        `${conditionsSearch}&source=${oak.id}`,
       ),
     );
     await waitFor(() =>
@@ -2369,10 +2368,7 @@ describe("Health records, narrowed to a source or a search", () => {
     });
     const search = answerAsServer(medplum);
 
-    renderHealthRecords(
-      medplum,
-      "/health-records?tab=conditions&source=unknown-clinic",
-    );
+    renderHealthRecords(medplum, `${conditionsPath}&source=unknown-clinic`);
 
     const conditions = screen.getByTestId("conditions-panel");
     await within(conditions).findByTestId("conditions-list");
@@ -2410,10 +2406,7 @@ describe("Health records, narrowed to a source or a search", () => {
       }
     });
 
-    renderHealthRecords(
-      medplum,
-      `/health-records?tab=conditions&source=${oak.id}`,
-    );
+    renderHealthRecords(medplum, `${conditionsPath}&source=${oak.id}`);
 
     const panel = screen.getByTestId("conditions-panel");
     expect(
@@ -2465,7 +2458,7 @@ describe("Health records, narrowed to a source or a search", () => {
     });
     const { router } = renderHealthRecords(
       medplum,
-      `/health-records?tab=conditions&source=${oak.id}`,
+      `${conditionsPath}&source=${oak.id}`,
     );
     const panel = screen.getByTestId("conditions-panel");
     await within(panel).findByTestId("conditions-unavailable");
@@ -2478,7 +2471,7 @@ describe("Health records, narrowed to a source or a search", () => {
         "Tooth decay",
       ]),
     );
-    expect(router.state.location.search).toBe("?tab=conditions");
+    expect(router.state.location.search).toBe(conditionsSearch);
     expect(getSourceMenu()).toHaveAccessibleName(
       `Selected ${ALL_SOURCES}. Source`,
     );
@@ -2569,7 +2562,7 @@ describe("Health records, narrowed to a source or a search", () => {
     answerAsServer(medplum);
     const { router } = renderHealthRecords(
       medplum,
-      `/health-records?tab=conditions&source=${oak.id}&search=decay`,
+      `${conditionsPath}&source=${oak.id}&search=decay`,
     );
     const panel = screen.getByTestId("conditions-panel");
 
@@ -2590,7 +2583,7 @@ describe("Health records, narrowed to a source or a search", () => {
         "Tooth decay",
       ]),
     );
-    expect(router.state.location.search).toBe("?tab=conditions");
+    expect(router.state.location.search).toBe(conditionsSearch);
     expect(getSearchBox()).toHaveValue("");
     expect(getSearchBox()).toHaveFocus();
     expect(getSourceMenu()).toHaveAccessibleName(
@@ -2626,7 +2619,7 @@ describe("Health records, narrowed to a source or a search", () => {
     const search = answerAsServer(medplum);
     renderHealthRecords(
       medplum,
-      `/health-records?tab=conditions&source=${oak.id}&search=ecz`,
+      `${conditionsPath}&source=${oak.id}&search=ecz`,
     );
     const panel = screen.getByTestId("conditions-panel");
     await waitFor(() =>
@@ -2687,10 +2680,7 @@ describe("Health records, narrowed to a source or a search", () => {
         }
       },
     );
-    renderHealthRecords(
-      medplum,
-      `/health-records?tab=conditions&source=${oak.id}`,
-    );
+    renderHealthRecords(medplum, `${conditionsPath}&source=${oak.id}`);
     const panel = screen.getByTestId("conditions-panel");
     await showEveryOakCondition(user, panel, conditionCount);
     isMapleHeld = true;
@@ -2735,10 +2725,7 @@ describe("Health records, narrowed to a source or a search", () => {
         }
       },
     );
-    renderHealthRecords(
-      medplum,
-      `/health-records?tab=conditions&source=${oak.id}`,
-    );
+    renderHealthRecords(medplum, `${conditionsPath}&source=${oak.id}`);
     const panel = screen.getByTestId("conditions-panel");
     await showEveryOakCondition(user, panel, conditionCount);
     const oakRequestCount = countConditionRequests(
@@ -2832,10 +2819,7 @@ describe("Health records, narrowed to a source or a search", () => {
         throw networkFailure();
       }
     });
-    renderHealthRecords(
-      medplum,
-      `/health-records?tab=conditions&source=${oak.id}`,
-    );
+    renderHealthRecords(medplum, `${conditionsPath}&source=${oak.id}`);
     const conditions = screen.getByTestId("conditions-panel");
     await within(conditions).findByTestId("conditions-unavailable");
     const allergies = await openTab(user, "allergies");
@@ -2926,7 +2910,9 @@ describe("Health records, narrowed to a source or a search", () => {
     await user.click(within(toothDecay).getByTestId("conditions-record-view"));
 
     await waitFor(() =>
-      expect(router.state.location.search).toBe("?tab=conditions&search=ecz"),
+      expect(router.state.location.search).toBe(
+        `${conditionsSearch}&search=ecz`,
+      ),
     );
     await waitFor(() =>
       expect(listRecordTitles(conditions, "conditions")).toEqual(["Eczema"]),
@@ -2949,7 +2935,9 @@ describe("Health records, narrowed to a source or a search", () => {
     await within(conditions).findByTestId("conditions-list");
     await searchRecords(user, "ecz");
     await waitFor(() =>
-      expect(router.state.location.search).toBe("?tab=conditions&search=ecz"),
+      expect(router.state.location.search).toBe(
+        `${conditionsSearch}&search=ecz`,
+      ),
     );
     const waitLongerThanTyping = () =>
       act(
@@ -2969,7 +2957,7 @@ describe("Health records, narrowed to a source or a search", () => {
 
     expect(getSearchBox()).toHaveValue("ecz");
     await waitLongerThanTyping();
-    expect(router.state.location.search).toBe("?tab=conditions&search=ecz");
+    expect(router.state.location.search).toBe(`${conditionsSearch}&search=ecz`);
     await waitFor(() =>
       expect(listRecordTitles(conditions, "conditions")).toEqual(["Eczema"]),
     );
@@ -4078,13 +4066,7 @@ describe("Health records, immunizations", () => {
 describe("Health records, all records", () => {
   const fromOak = { meta: { source: oakDermatology.address } };
   const fromPine = { meta: { source: pineFamilyClinic.address } };
-  const kindTabKeys = [
-    "conditions",
-    "allergies",
-    "procedures",
-    "immunizations",
-    "measurements",
-  ];
+  const kindTabKeys = Object.values(HEALTH_RECORDS_TAB).map(({ key }) => key);
 
   const createRecordOfEveryKind = async (medplum: MockClient) => {
     const oak = await createClinic(medplum, oakDermatology);
@@ -4350,11 +4332,11 @@ describe("Health records, all records", () => {
   });
 
   it.each([
-    ["conditions", "Eczema", 1],
-    ["allergies", "Penicillin", 3],
-    ["procedures", "Skin biopsy", 4],
-    ["immunizations", "Influenza vaccine", 2],
-    ["measurements", "Blood pressure", 0],
+    [HEALTH_RECORDS_TAB.CONDITIONS.key, "Eczema", 1],
+    [HEALTH_RECORDS_TAB.ALLERGIES.key, "Penicillin", 3],
+    [HEALTH_RECORDS_TAB.PROCEDURES.key, "Skin biopsy", 4],
+    [HEALTH_RECORDS_TAB.IMMUNIZATIONS.key, "Influenza vaccine", 2],
+    [HEALTH_RECORDS_TAB.MEASUREMENTS.key, "Blood pressure", 0],
   ])(
     "opens a record from %s with the same details as on its own tab",
     async (tabKey, title, positionInAllRecords) => {
@@ -4823,7 +4805,7 @@ describe("Health records, all records", () => {
         resourceType === RESOURCE_TYPE.OBSERVATION && !areMeasurementsReachable,
     );
     renderHealthRecords(medplum);
-    await screen.findByTestId("conditions-list");
+    await screen.findByTestId(`${HEALTH_RECORDS_TAB.CONDITIONS.key}-list`);
     for (const { key } of [
       HEALTH_RECORDS_TAB.ALLERGIES,
       HEALTH_RECORDS_TAB.PROCEDURES,
