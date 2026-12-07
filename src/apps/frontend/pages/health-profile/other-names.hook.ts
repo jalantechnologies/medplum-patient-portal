@@ -10,18 +10,21 @@ import { useMedplumProfile } from "@medplum/react-hooks";
 import constant from "../../constants";
 import { DATE_FORMAT } from "../../constants/date-format";
 import { HUMAN_NAME_USE } from "../../constants/fhir";
+import type { FormerName } from "../../types";
 import { isFormerName, joinDetails } from "../../utilities";
 
 const OTHER_NAME_KIND = {
   [HUMAN_NAME_USE.MAIDEN]: "Maiden name",
   [HUMAN_NAME_USE.OLD]: "Former name",
-} as const;
+} satisfies Record<FormerName["use"], string>;
 
-type OtherName = HumanName & { use: keyof typeof OTHER_NAME_KIND };
+interface OtherNameDescription {
+  kind: string;
+  name: string;
+  years: string;
+}
 
 const YEAR_RANGE_SEPARATOR = " - ";
-
-const isOtherName = (name: HumanName): name is OtherName => isFormerName(name);
 
 const formatRecordYear = (date: string | undefined): string => {
   if (!date) {
@@ -46,24 +49,35 @@ const describeYearsUsed = (period: Period | undefined): string => {
   return endYear && `until ${endYear}`;
 };
 
-const describeOtherName = (name: OtherName): string => {
-  const formattedName = formatHumanName(name);
-  return (
-    formattedName &&
-    joinDetails(
-      formattedName,
-      OTHER_NAME_KIND[name.use],
-      describeYearsUsed(name.period),
-    )
+const describeOtherName = (name: FormerName): OtherNameDescription => ({
+  kind: OTHER_NAME_KIND[name.use],
+  name: formatHumanName(name),
+  years: describeYearsUsed(name.period),
+});
+
+const isUndatedCopyOfDatedName = (
+  description: OtherNameDescription,
+  descriptions: OtherNameDescription[],
+): boolean =>
+  !description.years &&
+  descriptions.some(
+    (other) =>
+      Boolean(other.years) &&
+      other.name === description.name &&
+      other.kind === description.kind,
   );
-};
 
 const listOtherNames = (names: HumanName[]): string[] => {
   const descriptions = names
-    .filter(isOtherName)
+    .filter(isFormerName)
     .map(describeOtherName)
-    .filter(Boolean);
-  return [...new Set(descriptions)];
+    .filter(({ name }) => Boolean(name));
+  const lines = descriptions
+    .filter(
+      (description) => !isUndatedCopyOfDatedName(description, descriptions),
+    )
+    .map(({ kind, name, years }) => joinDetails(name, kind, years));
+  return [...new Set(lines)];
 };
 
 const useOtherNames = (): string[] =>

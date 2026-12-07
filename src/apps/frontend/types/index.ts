@@ -44,6 +44,7 @@ import type {
 import type { Fact } from "./fact";
 import type { GoalPage, GoalSearch, ListGoalsParameters } from "./goal";
 import type { HealthRecordNote } from "./health-record-note";
+import type { FormerName } from "./human-name";
 import type {
   ImmunizationPage,
   ImmunizationSearch,
@@ -123,6 +124,7 @@ export {
   type DiagnosticReportPage,
   type DiagnosticReportSearch,
   type Fact,
+  type FormerName,
   type GoalPage,
   type GoalSearch,
   type HealthRecordNote,

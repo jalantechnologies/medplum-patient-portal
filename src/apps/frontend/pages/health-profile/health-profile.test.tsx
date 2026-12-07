@@ -1230,6 +1230,35 @@ describe("Health profile, other names on the record", () => {
     ]);
   });
 
+  it("leaves out a copy of a name with no years when another copy of the same name and kind has them, and lists copies with different years each", async () => {
+    const user = userEvent.setup();
+    renderWithNames([
+      eleanorWalsh,
+      { use: HUMAN_NAME_USE.MAIDEN, given: ["Eleanor"], family: "Hart" },
+      {
+        use: HUMAN_NAME_USE.MAIDEN,
+        given: ["Eleanor"],
+        family: "Hart",
+        period: { end: "2019-06-15" },
+      },
+      {
+        use: HUMAN_NAME_USE.MAIDEN,
+        given: ["Eleanor"],
+        family: "Hart",
+        period: { end: "2018-03-01" },
+      },
+      { use: HUMAN_NAME_USE.OLD, given: ["Eleanor"], family: "Hart" },
+      { use: HUMAN_NAME_USE.OLD, given: ["Ellie"], family: "Hart" },
+    ]);
+
+    expect(listOtherNames(await openOtherNames(user))).toEqual([
+      "Eleanor Hart · Maiden name · until 2019",
+      "Eleanor Hart · Maiden name · until 2018",
+      "Eleanor Hart · Former name",
+      "Ellie Hart · Former name",
+    ]);
+  });
+
   it("opens with Enter and closes with Space, from the keyboard", async () => {
     renderWithNames([
       eleanorWalsh,
