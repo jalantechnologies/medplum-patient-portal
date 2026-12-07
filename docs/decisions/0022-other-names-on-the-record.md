@@ -20,7 +20,7 @@ Date: 2026-12-07
 ## Consequences
 
 - A name's `use` alone decides whether it is listed; its `period` only adds the years. A name whose period has ended but is not marked `maiden` or `old` is not listed here.
-- The choice of the current name in decision 3 does not read a name's `period` either, so an `official` name whose period has ended is still chosen. That is already the case on `main`, and is left to its own change; whether such a name then also belongs under "Other names on your record" is decided there.
+- The choice of the current name in decision 3 does not read a name's `period` either, so an `official` name whose period has ended is still chosen. That is already the case on `main`, and this decision does not change it.
 - Which clinic recorded each name, correcting or removing a name, and finding records by a former name are left out, as the issue sets out.
 
 ## Alternatives considered
