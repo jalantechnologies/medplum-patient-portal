@@ -111,6 +111,20 @@ describe("useCareTeamMemberTab", () => {
     expect(result.current.isRequesting).toBe(false);
   });
 
+  it('does not read on when the source "Show more" was pressed under is chosen again and read from its first page', () => {
+    const { answer, listMoreRecords, result } = renderMemberTab({
+      records: MIRA_TEAMS.slice(0, 1),
+    });
+    act(() => result.current.listMoreRecords());
+
+    answer({ recordFilter: OAK_DERMATOLOGY, records: MIRA_TEAMS.slice(0, 1) });
+    answer({ recordFilter: ALL_SOURCES, records: MIRA_TEAMS.slice(0, 1) });
+
+    expect(listMoreRecords).toHaveBeenCalledTimes(1);
+    expect(listNames(result.current)).toEqual(["Dr. Mira Synthetic"]);
+    expect(result.current.isRequesting).toBe(false);
+  });
+
   it('keeps the clinicians listed and offers "Show more" again when a page it reads on its own fails', () => {
     const { answer, listMoreRecords, result } = renderMemberTab({
       records: MIRA_TEAMS.slice(0, 1),

@@ -11,11 +11,13 @@ import {
 interface MoreMembersRequest {
   memberCount: number;
   recordFilter: Nullable<RecordFilter>;
+  teamCount: number;
 }
 
 const NO_MORE_MEMBERS_REQUEST: MoreMembersRequest = {
   memberCount: 0,
   recordFilter: null,
+  teamCount: 0,
 };
 
 const useCareTeamMemberTab = (
@@ -26,10 +28,10 @@ const useCareTeamMemberTab = (
   const [moreMembersRequest, setMoreMembersRequest] = useState(
     NO_MORE_MEMBERS_REQUEST,
   );
-  const memberCountToPass = isSameRecordFilter(
-    moreMembersRequest.recordFilter,
-    recordFilter,
-  )
+  const isMoreMembersRequestPending =
+    isSameRecordFilter(moreMembersRequest.recordFilter, recordFilter) &&
+    careTeamTab.records.length > moreMembersRequest.teamCount;
+  const memberCountToPass = isMoreMembersRequestPending
     ? moreMembersRequest.memberCount
     : 0;
   const isReadingNextPage =
@@ -59,7 +61,11 @@ const useCareTeamMemberTab = (
       careTeamTab.isRequesting ||
       (isReadingNextPage && careTeamTab.error === null),
     listMoreRecords: () => {
-      setMoreMembersRequest({ memberCount: members.length, recordFilter });
+      setMoreMembersRequest({
+        memberCount: members.length,
+        recordFilter,
+        teamCount: careTeamTab.records.length,
+      });
       listMoreRecords();
     },
     records: members,
