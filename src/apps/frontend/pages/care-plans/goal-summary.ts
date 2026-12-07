@@ -13,6 +13,7 @@ import {
   formatRecordDate,
   joinDetails,
   nameCodeableConcept,
+  nameRecordReference,
   nameReference,
   summarizeNote,
 } from "../../utilities";
@@ -121,7 +122,7 @@ export const summarizeGoal = (
 ): GoalSummary => ({
   achievementStatus: nameAchievementStatus(goal),
   addresses: (goal.addresses ?? [])
-    .map((reference) => nameReference(goal, reference))
+    .map((reference) => nameRecordReference(goal, reference))
     .filter(Boolean)
     .join(LIST_SEPARATOR),
   expressedBy: nameReference(goal, goal.expressedBy),

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CONTAINED_REFERENCE_PREFIX,
+  OBSERVATION_STATUS,
   REFERENCE_SEGMENT_SEPARATOR,
   RESOURCE_TYPE,
   SERVICE_REQUEST_INTENT,
@@ -149,6 +150,42 @@ describe("summarizeServiceRequest", () => {
       },
       "Weekly · November 10, 2026",
     ],
+    [
+      "a schedule given only as a code, by the code's words",
+      { occurrenceTiming: { code: { text: "Every three months" } } },
+      "Every three months",
+    ],
+    [
+      "a schedule given only as a coding, by its display",
+      {
+        occurrenceTiming: {
+          code: {
+            coding: [
+              {
+                system: "https://fhir.oak-dermatology.example/schedule",
+                code: "every-three-months",
+                display: "Every three months",
+              },
+            ],
+          },
+        },
+      },
+      "Every three months",
+    ],
+    [
+      "a schedule with both a repeat and a code, by the repeat",
+      {
+        occurrenceTiming: {
+          repeat: {
+            frequency: 1,
+            period: 1,
+            periodUnit: TIMING_PERIOD_UNIT.WEEK,
+          },
+          code: { text: "Every three months" },
+        },
+      },
+      "Weekly",
+    ],
     ["nothing", {}, ""],
   ])("says when the request should happen given %s", (_, overrides, when) => {
     showDatesInTimeZone("America/Chicago");
@@ -172,6 +209,49 @@ describe("summarizeServiceRequest", () => {
         ],
       }).reasons,
     ).toBe("Eczema flare-ups, Eczema");
+  });
+
+  it("names a reason the request keeps inside itself by its code, as a condition or a measurement", () => {
+    expect(
+      summarize({
+        contained: [
+          {
+            resourceType: RESOURCE_TYPE.CONDITION,
+            id: "eczema",
+            code: { text: "Eczema" },
+            subject: {
+              reference: referenceTo(RESOURCE_TYPE.PATIENT, "eleanor"),
+            },
+          },
+          {
+            resourceType: RESOURCE_TYPE.OBSERVATION,
+            id: "itch",
+            status: OBSERVATION_STATUS.FINAL,
+            code: {
+              coding: [
+                {
+                  system: "https://fhir.oak-dermatology.example/observation",
+                  code: "itch",
+                  display: "Itch score",
+                },
+              ],
+            },
+          },
+          {
+            resourceType: RESOURCE_TYPE.CONDITION,
+            id: "uncoded",
+            subject: {
+              reference: referenceTo(RESOURCE_TYPE.PATIENT, "eleanor"),
+            },
+          },
+        ],
+        reasonReference: [
+          { reference: `${CONTAINED_REFERENCE_PREFIX}eczema` },
+          { reference: `${CONTAINED_REFERENCE_PREFIX}itch` },
+          { reference: `${CONTAINED_REFERENCE_PREFIX}uncoded` },
+        ],
+      }).reasons,
+    ).toBe("Eczema, Itch score");
   });
 
   it("lists every named performer, one the request keeps inside itself included, and skips one with no name", () => {

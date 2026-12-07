@@ -8,6 +8,7 @@ import {
   GOAL_ACHIEVEMENT_STATUS,
   GOAL_LIFECYCLE_STATUS,
   HUMAN_NAME_USE,
+  OBSERVATION_STATUS,
   REFERENCE_SEGMENT_SEPARATOR,
   RESOURCE_TYPE,
   TIMING_PERIOD_UNIT,
@@ -354,6 +355,41 @@ describe("summarizeGoal", () => {
             reference: referenceTo(RESOURCE_TYPE.OBSERVATION, "itch"),
             display: "Itch score",
           },
+        ],
+      }).addresses,
+    ).toBe("Eczema, Itch score");
+  });
+
+  it("names a record the goal is for that it keeps inside itself by its code, as a condition or a measurement", () => {
+    expect(
+      summarize({
+        contained: [
+          {
+            resourceType: RESOURCE_TYPE.CONDITION,
+            id: "eczema",
+            code: { text: "Eczema" },
+            subject: {
+              reference: referenceTo(RESOURCE_TYPE.PATIENT, "eleanor"),
+            },
+          },
+          {
+            resourceType: RESOURCE_TYPE.OBSERVATION,
+            id: "itch",
+            status: OBSERVATION_STATUS.FINAL,
+            code: {
+              coding: [
+                {
+                  system: "https://fhir.oak-dermatology.example/observation",
+                  code: "itch",
+                  display: "Itch score",
+                },
+              ],
+            },
+          },
+        ],
+        addresses: [
+          { reference: `${CONTAINED_REFERENCE_PREFIX}eczema` },
+          { reference: `${CONTAINED_REFERENCE_PREFIX}itch` },
         ],
       }).addresses,
     ).toBe("Eczema, Itch score");

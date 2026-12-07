@@ -9,6 +9,7 @@ import {
   formatRecordDate,
   formatRecordDateTime,
   nameCodeableConcept,
+  nameRecordReference,
   nameReference,
   summarizeNote,
 } from "../../utilities";
@@ -61,7 +62,10 @@ const describeOccurrence = ({
     return formatPeriodOnPatientCalendar(occurrencePeriod);
   }
   if (occurrenceTiming) {
-    return describeTiming(occurrenceTiming);
+    return (
+      describeTiming(occurrenceTiming) ||
+      nameCodeableConcept(occurrenceTiming.code)
+    );
   }
   return formatRecordDateTime(occurrenceDateTime);
 };
@@ -70,7 +74,7 @@ const listReasons = (serviceRequest: ServiceRequest): string =>
   [
     ...(serviceRequest.reasonCode ?? []).map(nameCodeableConcept),
     ...(serviceRequest.reasonReference ?? []).map((reference) =>
-      nameReference(serviceRequest, reference),
+      nameRecordReference(serviceRequest, reference),
     ),
   ]
     .filter(Boolean)

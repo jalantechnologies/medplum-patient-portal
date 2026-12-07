@@ -12,7 +12,7 @@ import type {
 } from "../../types";
 import MedplumService from "../medplum/medplum.service";
 
-const ENDED_OR_UNSTARTED_STATUSES = [
+const UNLISTED_STATUSES = [
   CARE_TEAM_STATUS.PROPOSED,
   CARE_TEAM_STATUS.INACTIVE,
   CARE_TEAM_STATUS.ENTERED_IN_ERROR,
@@ -41,7 +41,7 @@ export default class CareTeamService extends MedplumService {
         operator: Operator.EQUALS,
         value: patientReference,
       },
-      ...ENDED_OR_UNSTARTED_STATUSES.map((status) => ({
+      ...UNLISTED_STATUSES.map((status) => ({
         code: SEARCH_PARAMETER.STATUS,
         operator: Operator.NOT,
         value: status,

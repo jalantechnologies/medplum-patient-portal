@@ -26,7 +26,7 @@ import {
   nameTimeUnit,
 } from "./quantity-text";
 import { isSameRecordFilter } from "./record-filter";
-import { nameReference } from "./reference-name";
+import { nameRecordReference, nameReference } from "./reference-name";
 
 export {
   buildHealthRecordsTabPath,
@@ -48,6 +48,7 @@ export {
   joinDetails,
   nameAllergyIntolerance,
   nameCodeableConcept,
+  nameRecordReference,
   nameReference,
   nameTimeUnit,
   omitRepeatedDetail,
