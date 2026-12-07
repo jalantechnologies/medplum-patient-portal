@@ -1196,9 +1196,12 @@ describe("Health records", () => {
     expect(
       within(reactions).getByRole("heading", { level: 2 }).textContent,
     ).toBe("Reactions");
-    const [rash, swelling] = within(
-      within(reactions).getByRole("list"),
-    ).getAllByRole("listitem");
+    const [rash, swelling] = within(reactions).getAllByTestId(
+      "health-record-reaction",
+    );
+    expect(
+      within(within(reactions).getByRole("list")).getAllByRole("listitem"),
+    ).toEqual([rash, swelling]);
     expect(
       within(rash).getByTestId("health-record-reaction-manifestation")
         .textContent,

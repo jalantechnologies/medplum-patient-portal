@@ -1,9 +1,5 @@
 import { Block } from "baseui/block";
-import {
-  HeadingXSmall,
-  ParagraphMedium,
-  ParagraphSmall,
-} from "baseui/typography";
+import { LabelLarge, ParagraphMedium, ParagraphSmall } from "baseui/typography";
 import { useId, type FC } from "react";
 
 import { HealthRecordNoteParagraph } from "../../components";
@@ -37,14 +33,14 @@ const HealthRecordReactionItem: FC<HealthRecordReactionItemProperties> = ({
       </ParagraphSmall>
     ) : null}
     {description ? (
-      <ParagraphSmall
+      <ParagraphMedium
         marginTop="scale100"
         marginBottom="0"
         whiteSpace="pre-line"
         data-testid="health-record-reaction-description"
       >
         {description}
-      </ParagraphSmall>
+      </ParagraphMedium>
     ) : null}
     {notes.map((note, index) => (
       <HealthRecordNoteParagraph key={index} note={note} />
@@ -64,9 +60,9 @@ const HealthRecordReactions: FC<HealthRecordReactionsProperties> = ({
       aria-labelledby={headingIdentifier}
       data-testid="health-record-reactions"
     >
-      <HeadingXSmall as="h2" margin="0" id={headingIdentifier}>
+      <LabelLarge as="h2" margin="0" id={headingIdentifier}>
         Reactions
-      </HeadingXSmall>
+      </LabelLarge>
       <Block as="ul" marginTop="0" marginBottom="0">
         {reactions.map((reaction, index) => (
           <HealthRecordReactionItem key={index} reaction={reaction} />
