@@ -43,6 +43,7 @@ import {
   CarePlanProvider,
   MedicationRequestProvider,
 } from "../../providers";
+import { KEY_CODE } from "../../test-key-code";
 import {
   codeFrom,
   createAllergyIntolerance,
@@ -1089,8 +1090,6 @@ describe("Health profile", () => {
     ).toBeInTheDocument();
   });
 });
-
-const KEY_CODE = { ENTER: 13, SPACE: 32 };
 
 describe("Health profile, other names on the record", () => {
   const eleanorWalsh: HumanName = {

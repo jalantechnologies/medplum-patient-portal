@@ -5,3 +5,5 @@ export const DATE_FORMAT = {
   YEAR: { year: "numeric" },
   TIME: { hour: "numeric", minute: "2-digit", timeZoneName: "longGeneric" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+export const PERIOD_SEPARATOR = " - ";

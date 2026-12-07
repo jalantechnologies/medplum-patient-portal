@@ -11,6 +11,7 @@ import type userEvent from "@testing-library/user-event";
 import type { MockInstance } from "vitest";
 
 import { SEARCH_PARAMETER } from "./constants/fhir";
+import { KEY_CODE } from "./test-key-code";
 import {
   addListedOrganizations,
   interceptSearches,
@@ -23,8 +24,6 @@ type User = ReturnType<typeof userEvent.setup>;
 type SearchSpy = MockInstance<MockClient["search"]>;
 
 const SOURCE_OPTION_TEST_IDENTIFIER = /^record-source-option-/;
-
-const KEY_CODE = { ARROW_DOWN: 40, ENTER: 13 };
 
 export const ALL_SOURCES = "All sources";
 

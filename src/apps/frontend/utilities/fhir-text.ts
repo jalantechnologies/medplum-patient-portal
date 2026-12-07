@@ -12,13 +12,12 @@ import type {
 } from "@medplum/fhirtypes";
 
 import constant from "../constants";
-import { DATE_FORMAT } from "../constants/date-format";
+import { DATE_FORMAT, PERIOD_SEPARATOR } from "../constants/date-format";
 import { joinDetails } from "./detail-line";
 
 const CODE_WORD_SEPARATOR = "-";
 const DATE_PART_SEPARATOR = "-";
 const TIME_SEPARATOR = "T";
-const PERIOD_SEPARATOR = " - ";
 
 export const humanizeCode = (code: string | undefined): string =>
   code ? capitalize(code.replaceAll(CODE_WORD_SEPARATOR, " ")) : "";

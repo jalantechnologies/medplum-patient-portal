@@ -8,7 +8,7 @@ import type { HumanName, Period } from "@medplum/fhirtypes";
 import { useMedplumProfile } from "@medplum/react-hooks";
 
 import constant from "../../constants";
-import { DATE_FORMAT } from "../../constants/date-format";
+import { DATE_FORMAT, PERIOD_SEPARATOR } from "../../constants/date-format";
 import { HUMAN_NAME_USE } from "../../constants/fhir";
 import type { FormerName } from "../../types";
 import { isFormerName, joinDetails } from "../../utilities";
@@ -23,8 +23,6 @@ interface OtherNameDescription {
   name: string;
   years: string;
 }
-
-const YEAR_RANGE_SEPARATOR = " - ";
 
 const formatRecordYear = (date: string | undefined): string => {
   if (!date) {
@@ -41,7 +39,7 @@ const describeYearsUsed = (period: Period | undefined): string => {
   if (startYear && endYear) {
     return startYear === endYear
       ? startYear
-      : [startYear, endYear].join(YEAR_RANGE_SEPARATOR);
+      : [startYear, endYear].join(PERIOD_SEPARATOR);
   }
   if (startYear) {
     return `from ${startYear}`;
