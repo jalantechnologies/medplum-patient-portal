@@ -1,5 +1,6 @@
 import type { SearchRequest } from "@medplum/core";
 import type {
+  AllergyIntoleranceReaction,
   Appointment,
   AppointmentParticipant,
   Bundle,
@@ -269,6 +270,7 @@ export const CODE_SYSTEM = {
     "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
   OBSERVATION_INTERPRETATION_VERSION_TWO:
     "http://terminology.hl7.org/CodeSystem/v2-0078",
+  SNOMED_CLINICAL_TERMS: "http://snomed.info/sct",
   TIMING_ABBREVIATION:
     "http://terminology.hl7.org/CodeSystem/v3-GTSAbbreviation",
   UNIFIED_CODE_FOR_UNITS_OF_MEASURE: "http://unitsofmeasure.org",
@@ -463,6 +465,12 @@ export const ALLERGY_INTOLERANCE_VERIFICATION_STATUS = {
   REFUTED: "refuted",
   UNCONFIRMED: "unconfirmed",
 } as const;
+
+export const ALLERGY_INTOLERANCE_REACTION_SEVERITY = {
+  MILD: "mild",
+  MODERATE: "moderate",
+  SEVERE: "severe",
+} as const satisfies Record<string, AllergyIntoleranceReaction["severity"]>;
 
 export const HUMAN_NAME_USE = {
   MAIDEN: "maiden",

@@ -37,6 +37,7 @@ const summarizeTitle = (
   dateTime,
   identifier: `${resourceType}/${title}`,
   notes: [],
+  reactions: [],
   received: "",
   source: "",
   status: "",

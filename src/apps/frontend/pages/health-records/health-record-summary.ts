@@ -6,6 +6,7 @@ import {
 } from "@medplum/core";
 import type {
   AllergyIntolerance,
+  AllergyIntoleranceReaction,
   CodeableConcept,
   Condition,
   Immunization,
@@ -18,6 +19,7 @@ import type {
 
 import {
   ALLERGY_INTOLERANCE_CLINICAL_STATUS,
+  ALLERGY_INTOLERANCE_REACTION_SEVERITY,
   ALLERGY_INTOLERANCE_VERIFICATION_STATUS,
   CODE_SYSTEM,
   CONDITION_CLINICAL_STATUS,
@@ -30,10 +32,18 @@ import {
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
+  joinDetails,
   nameAllergyIntolerance,
   nameCodeableConcept,
   summarizeNote,
 } from "../../utilities";
+
+export interface HealthRecordReaction {
+  description: string;
+  details: string;
+  manifestation: string;
+  notes: HealthRecordNote[];
+}
 
 export interface HealthRecordSummary {
   author: string;
@@ -41,6 +51,7 @@ export interface HealthRecordSummary {
   dateTime: string | undefined;
   identifier: string;
   notes: HealthRecordNote[];
+  reactions: HealthRecordReaction[];
   received: string;
   source: string;
   status: string;
@@ -62,8 +73,8 @@ interface ClinicalRecordStatus {
 
 const MEASUREMENT_NAME_SEPARATOR = ": ";
 const MEASUREMENT_PART_SEPARATOR = " / ";
+const NAME_SEPARATOR = ", ";
 const NOT_GIVEN_STATUS = "Not given";
-const PERFORMER_SEPARATOR = ", ";
 const RULED_OUT_STATUS = "Ruled out";
 const SUBPOTENT_STATUS = "Subpotent dose";
 const UNCONFIRMED_STATUS = "Unconfirmed";
@@ -89,6 +100,33 @@ const UNCONFIRMED_ALLERGY_INTOLERANCE_CODES: string[] = [
   ALLERGY_INTOLERANCE_VERIFICATION_STATUS.UNCONFIRMED,
 ];
 
+const REACTION_SEVERITY_WORDS = {
+  [ALLERGY_INTOLERANCE_REACTION_SEVERITY.MILD]: "Mild",
+  [ALLERGY_INTOLERANCE_REACTION_SEVERITY.MODERATE]: "Moderate",
+  [ALLERGY_INTOLERANCE_REACTION_SEVERITY.SEVERE]: "Severe",
+} satisfies Record<NonNullable<AllergyIntoleranceReaction["severity"]>, string>;
+
+const nameManifestations = (manifestations: CodeableConcept[]): string =>
+  [...new Set(manifestations.map(nameCodeableConcept).filter(Boolean))].join(
+    NAME_SEPARATOR,
+  ) || "Reaction";
+
+const summarizeReaction = ({
+  description,
+  manifestation,
+  note,
+  onset,
+  severity,
+}: AllergyIntoleranceReaction): HealthRecordReaction => ({
+  description: description ?? "",
+  details: joinDetails(
+    onset ? `Started ${formatRecordDate(onset)}` : "",
+    severity ? REACTION_SEVERITY_WORDS[severity] : "",
+  ),
+  manifestation: nameManifestations(manifestation),
+  notes: note?.map(summarizeNote) ?? [],
+});
+
 const namePerformers = (
   performers: (ImmunizationPerformer | ProcedurePerformer)[] = [],
 ): string =>
@@ -96,7 +134,7 @@ const namePerformers = (
     ...new Set(
       performers.flatMap(({ actor }) => (actor.display ? [actor.display] : [])),
     ),
-  ].join(PERFORMER_SEPARATOR);
+  ].join(NAME_SEPARATOR);
 
 const findPerformedDate = ({
   performedDateTime,
@@ -205,6 +243,7 @@ export const summarizeCondition = (
   dateTime: condition.recordedDate,
   identifier: getReferenceString(condition),
   notes: [],
+  reactions: [],
   received: formatRecordDateTime(condition.meta?.lastUpdated),
   source: recordSourceNames.findName(condition.meta?.source),
   status: describeClinicalRecordStatus({
@@ -234,6 +273,7 @@ export const summarizeAllergyIntolerance = (
   dateTime: allergyIntolerance.recordedDate,
   identifier: getReferenceString(allergyIntolerance),
   notes: allergyIntolerance.note?.map(summarizeNote) ?? [],
+  reactions: allergyIntolerance.reaction?.map(summarizeReaction) ?? [],
   received: formatRecordDateTime(allergyIntolerance.meta?.lastUpdated),
   source: recordSourceNames.findName(allergyIntolerance.meta?.source),
   status: describeClinicalRecordStatus({
@@ -265,6 +305,7 @@ export const summarizeProcedure = (
     dateTime,
     identifier: getReferenceString(procedure),
     notes: [],
+    reactions: [],
     received: formatRecordDateTime(procedure.meta?.lastUpdated),
     source: recordSourceNames.findName(procedure.meta?.source),
     status: humanizeCode(procedure.status),
@@ -286,6 +327,7 @@ export const summarizeImmunization = (
     dateTime,
     identifier: getReferenceString(immunization),
     notes: immunization.note?.map(summarizeNote) ?? [],
+    reactions: [],
     received: formatRecordDateTime(immunization.meta?.lastUpdated),
     source: recordSourceNames.findName(immunization.meta?.source),
     status: describeImmunizationStatus(immunization),
@@ -307,6 +349,7 @@ export const summarizeVitalSign = (
     dateTime,
     identifier: getReferenceString(vitalSign),
     notes: [],
+    reactions: [],
     received: formatRecordDateTime(vitalSign.meta?.lastUpdated),
     source: recordSourceNames.findName(vitalSign.meta?.source),
     status: humanizeCode(vitalSign.status),

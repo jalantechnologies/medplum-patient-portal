@@ -15,6 +15,7 @@ import type { FC } from "react";
 
 import { HealthRecordNoteParagraph, RecordDetail } from "../../components";
 import type { Nullable } from "../../types";
+import HealthRecordReactions from "./health-record-reactions";
 import type { HealthRecordSummary } from "./health-record-summary";
 
 interface HealthRecordDialogProperties {
@@ -93,6 +94,7 @@ const HealthRecordDialog: FC<HealthRecordDialogProperties> = ({
           {record.notes.map((note, index) => (
             <HealthRecordNoteParagraph key={index} note={note} />
           ))}
+          <HealthRecordReactions reactions={record.reactions} />
           <Block
             as="dl"
             display="grid"

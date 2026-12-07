@@ -9,6 +9,7 @@ import {
   type SearchRequest,
 } from "@medplum/core";
 import type {
+  AllergyIntoleranceReaction,
   Annotation,
   Bundle,
   Condition,
@@ -39,6 +40,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import constant from "../../constants";
 import {
   ALLERGY_INTOLERANCE_CLINICAL_STATUS,
+  ALLERGY_INTOLERANCE_REACTION_SEVERITY,
   ALLERGY_INTOLERANCE_VERIFICATION_STATUS,
   BUNDLE_LINK_RELATION,
   BUNDLE_TYPE,
@@ -324,7 +326,10 @@ const openTab = async (
   return screen.getByTestId(`${tabKey}-panel`);
 };
 
-const openConfirmedAllergyRecord = async (note: Annotation[] | undefined) => {
+const openConfirmedAllergyRecord = async (
+  note: Annotation[] | undefined,
+  reaction?: AllergyIntoleranceReaction[],
+) => {
   const user = userEvent.setup();
   const medplum = new MockClient({ profile: HomerSimpson });
   await createAllergyIntolerance(
@@ -337,6 +342,7 @@ const openConfirmedAllergyRecord = async (note: Annotation[] | undefined) => {
         ALLERGY_INTOLERANCE_VERIFICATION_STATUS.CONFIRMED,
       ),
       note,
+      reaction,
     },
   );
   renderHealthRecords(medplum);
@@ -1159,6 +1165,87 @@ describe("Health records", () => {
     expect(
       within(dialog).queryByTestId("health-record-note-writer"),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows each reaction the clinic recorded on an allergy under Reactions, after the allergy's own notes, with when it started, how severe it was, its description and its notes", async () => {
+    showDatesInChicago();
+
+    const dialog = await openConfirmedAllergyRecord(
+      [{ text: "Rash recorded after penicillin." }],
+      [
+        {
+          manifestation: [{ text: "Rash" }, { text: "Hives" }],
+          onset: "2024-03-12",
+          severity: ALLERGY_INTOLERANCE_REACTION_SEVERITY.SEVERE,
+          description: "Hives on both arms after the second dose.",
+          note: [
+            {
+              authorString: "Nurse Ana Synthetic",
+              time: "2025-03-12T15:00:00Z",
+              text: "Seen again a year later.",
+            },
+          ],
+        },
+        { manifestation: [{ text: "Swelling of the lips" }] },
+      ],
+    );
+
+    const reactions = within(dialog).getByTestId("health-record-reactions");
+    expect(reactions).toHaveRole("region");
+    expect(reactions).toHaveAccessibleName("Reactions");
+    expect(
+      within(reactions).getByRole("heading", { level: 2 }).textContent,
+    ).toBe("Reactions");
+    const [rash, swelling] = within(
+      within(reactions).getByRole("list"),
+    ).getAllByRole("listitem");
+    expect(
+      within(rash).getByTestId("health-record-reaction-manifestation")
+        .textContent,
+    ).toBe("Rash, Hives");
+    expect(
+      within(rash).getByTestId("health-record-reaction-details").textContent,
+    ).toBe("Started March 12, 2024 · Severe");
+    expect(
+      within(rash).getByTestId("health-record-reaction-description")
+        .textContent,
+    ).toBe("Hives on both arms after the second dose.");
+    expect(listNoteTexts(rash)).toEqual(["Seen again a year later."]);
+    expect(
+      within(rash).getByTestId("health-record-note-writer").textContent,
+    ).toBe("By Nurse Ana Synthetic, March 12, 2025");
+    expect(swelling.textContent).toBe("Swelling of the lips");
+    expect(listNoteTexts(dialog)).toEqual([
+      "Rash recorded after penicillin.",
+      "Seen again a year later.",
+    ]);
+    expect(dialog).toHaveTextContent(
+      "Rash recorded after penicillin.ReactionsRash, Hives",
+    );
+    expect(dialog).toHaveTextContent("Swelling of the lipsPatient");
+  });
+
+  it("keeps the line breaks in a reaction's description written over several lines", async () => {
+    const description = "Hives on both arms.\nSpread to the chest.";
+
+    const dialog = await openConfirmedAllergyRecord(undefined, [
+      { manifestation: [{ text: "Rash" }], description },
+    ]);
+
+    const paragraph = within(dialog).getByTestId(
+      "health-record-reaction-description",
+    );
+    expect(paragraph.textContent).toBe(description);
+    expect(paragraph).toHaveStyle({ whiteSpace: "pre-line" });
+  });
+
+  it("shows no Reactions section for an allergy with no recorded reaction", async () => {
+    const dialog = await openConfirmedAllergyRecord(undefined);
+
+    expect(
+      within(dialog).queryByTestId("health-record-reactions"),
+    ).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent("ActivePatient");
   });
 
   it("marks a condition the clinician ruled out as ruled out, in the list and in its record, though it is still coded active", async () => {

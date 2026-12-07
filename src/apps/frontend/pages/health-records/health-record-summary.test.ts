@@ -1,5 +1,6 @@
 import { createReference } from "@medplum/core";
 import type {
+  AllergyIntoleranceReaction,
   Annotation,
   CodeableConcept,
   Immunization,
@@ -11,6 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALLERGY_INTOLERANCE_CLINICAL_STATUS,
+  ALLERGY_INTOLERANCE_REACTION_SEVERITY,
   ALLERGY_INTOLERANCE_VERIFICATION_STATUS,
   CODE_SYSTEM,
   CONDITION_CLINICAL_STATUS,
@@ -23,7 +25,12 @@ import {
   QUANTITY_COMPARATOR,
   RESOURCE_TYPE,
 } from "../../constants/fhir";
-import { codeFrom, oakDermatology, RECEIVED_AT } from "../../test-medplum";
+import {
+  assertValidResource,
+  codeFrom,
+  oakDermatology,
+  RECEIVED_AT,
+} from "../../test-medplum";
 import { showDatesInChicago } from "../../test-time-zone";
 import { RecordSourceNames } from "../../types";
 import {
@@ -87,6 +94,26 @@ const summarizeAllergyNotes = (note: Annotation[] | undefined) =>
     },
     noSourceNames,
   ).notes;
+
+const summarizeAllergyReactions = (
+  reaction: AllergyIntoleranceReaction[] | undefined,
+) =>
+  summarizeAllergyIntolerance(
+    assertValidResource({
+      resourceType: RESOURCE_TYPE.ALLERGY_INTOLERANCE,
+      id: "penicillin",
+      patient: homer,
+      clinicalStatus: codeFrom(
+        CODE_SYSTEM.ALLERGY_INTOLERANCE_CLINICAL,
+        ALLERGY_INTOLERANCE_CLINICAL_STATUS.ACTIVE,
+      ),
+      code: { text: "Penicillin" },
+      reaction,
+    }),
+    noSourceNames,
+  ).reactions;
+
+const rash: CodeableConcept = { text: "Rash" };
 
 const summarizeConditionStatus = (
   clinicalStatus: CodeableConcept | undefined,
@@ -1231,6 +1258,130 @@ describe("summarizeAllergyIntolerance", () => {
       expect(summarizeAllergyNotes(note)).toEqual([]);
     },
   );
+
+  it("keeps each reaction the clinic recorded, in order, with what happened, when it started, how severe it was, its description and its notes", () => {
+    showDatesInChicago();
+
+    expect(
+      summarizeAllergyReactions([
+        {
+          manifestation: [rash],
+          onset: "2024-03-12",
+          severity: ALLERGY_INTOLERANCE_REACTION_SEVERITY.SEVERE,
+          description: "Hives on both arms after the second dose.",
+          note: [
+            {
+              authorString: "Nurse Ana Synthetic",
+              time: "2025-03-12T15:00:00Z",
+              text: "Seen again a year later.",
+            },
+          ],
+        },
+        { manifestation: [{ text: "Swelling of the lips" }] },
+      ]),
+    ).toEqual([
+      {
+        description: "Hives on both arms after the second dose.",
+        details: "Started March 12, 2024 · Severe",
+        manifestation: "Rash",
+        notes: [
+          {
+            author: "Nurse Ana Synthetic",
+            date: "March 12, 2025",
+            text: "Seen again a year later.",
+          },
+        ],
+      },
+      {
+        description: "",
+        details: "",
+        manifestation: "Swelling of the lips",
+        notes: [],
+      },
+    ]);
+  });
+
+  it.each([
+    ["only when it started", { onset: "2024-03-12" }, "Started March 12, 2024"],
+    [
+      "only how severe it was",
+      { severity: ALLERGY_INTOLERANCE_REACTION_SEVERITY.MILD },
+      "Mild",
+    ],
+    [
+      "only a moderate severity",
+      { severity: ALLERGY_INTOLERANCE_REACTION_SEVERITY.MODERATE },
+      "Moderate",
+    ],
+    [
+      "a start written in another time zone, on the patient's own calendar day",
+      { onset: "2024-03-13T03:30:00Z" },
+      "Started March 12, 2024",
+    ],
+    [
+      "a start known only to its month",
+      { onset: "2024-03" },
+      "Started March 2024",
+    ],
+    ["neither", {}, ""],
+  ])("words a reaction that records %s", (_, recorded, details) => {
+    showDatesInChicago();
+
+    expect(
+      summarizeAllergyReactions([{ manifestation: [rash], ...recorded }])[0]
+        .details,
+    ).toBe(details);
+  });
+
+  it("names each manifestation of a reaction, once each, by its text, else its first coding with a name, else a plain word", () => {
+    expect(
+      summarizeAllergyReactions([
+        {
+          manifestation: [
+            rash,
+            {
+              coding: [
+                {
+                  system: CODE_SYSTEM.SNOMED_CLINICAL_TERMS,
+                  code: "247472004",
+                },
+                {
+                  system: CODE_SYSTEM.SNOMED_CLINICAL_TERMS,
+                  code: "247472004",
+                  display: "Hives",
+                },
+              ],
+            },
+            {
+              coding: [
+                {
+                  system: CODE_SYSTEM.SNOMED_CLINICAL_TERMS,
+                  code: "418290006",
+                },
+              ],
+            },
+            rash,
+          ],
+        },
+        {
+          manifestation: [
+            {
+              coding: [
+                {
+                  system: CODE_SYSTEM.SNOMED_CLINICAL_TERMS,
+                  code: "271807003",
+                },
+              ],
+            },
+          ],
+        },
+      ]).map(({ manifestation }) => manifestation),
+    ).toEqual(["Rash, Hives", "Reaction"]);
+  });
+
+  it("keeps no reactions for an allergy the clinic recorded none on", () => {
+    expect(summarizeAllergyReactions(undefined)).toEqual([]);
+  });
 });
 
 describe("summarizeCondition", () => {
