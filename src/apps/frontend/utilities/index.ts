@@ -16,7 +16,7 @@ import {
   buildHealthRecordsTabSearch,
   readHealthRecordsTabKey,
 } from "./health-records-address";
-import { chooseNameInUse } from "./human-name";
+import { chooseNameInUse, isFormerName } from "./human-name";
 import { formatMeasurementValue } from "./measurement-text";
 import { summarizeNote } from "./note-text";
 import {
@@ -43,6 +43,7 @@ export {
   formatRecordDate,
   formatRecordDateTime,
   humanizeCode,
+  isFormerName,
   isSameRecordFilter,
   isTimeUnit,
   joinDetails,

@@ -4,6 +4,7 @@ import type { FC } from "react";
 
 import { RecordDetail } from "../../components";
 import { usePatientName, useRecordDetailColumns } from "../../hooks";
+import OtherNames from "./other-names";
 
 const AboutYou: FC = () => {
   const { fullName } = usePatientName();
@@ -26,6 +27,7 @@ const AboutYou: FC = () => {
         <RecordDetail label="Patient" value={fullName} />
         <RecordDetail label="Record access" value="Your own record" />
       </Block>
+      <OtherNames />
     </Block>
   );
 };

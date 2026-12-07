@@ -24,6 +24,7 @@ One file per consequential decision: what was decided, why, and what follows fro
 | [0019](0019-care-plans-page.md)                         | The Care plans page                                      | Accepted |
 | [0020](0020-all-records-tab.md)                         | The All records tab                                      | Accepted |
 | [0021](0021-goals-referrals-and-care-team.md)           | Goals, referrals and orders, and the care team           | Accepted |
+| [0022](0022-other-names-on-the-record.md)               | Other names on the patient's record                      | Accepted |
 
 Number 0014 is held for where a patient's connection tokens are kept, which is decided before the first hospital connection is built.
 

@@ -183,7 +183,7 @@ These apply to every requirement below.
 
 - **Description:** A summary of the patient's health, with a way into each kind of record.
 - **User flow:**
-  - "About you": the patient, whose record this is, the number of sources, and when records were last received.
+  - "About you": the patient, whose record this is, the number of sources, and when records were last received, with any other names the record lists for the patient behind a section they choose to open.
   - "At a glance": current treatment, medicines whose current use needs confirmation, and allergies with whether each is confirmed.
   - "Health history": links to conditions, allergies, procedures, immunizations, measurements, family history and devices.
   - "What this summary means": a short explanation that a recorded status, a change the patient reported, and missing information are different things.

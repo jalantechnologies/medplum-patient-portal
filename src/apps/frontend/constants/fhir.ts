@@ -465,9 +465,12 @@ export const ALLERGY_INTOLERANCE_VERIFICATION_STATUS = {
 } as const;
 
 export const HUMAN_NAME_USE = {
+  ANONYMOUS: "anonymous",
   MAIDEN: "maiden",
+  NICKNAME: "nickname",
   OFFICIAL: "official",
   OLD: "old",
+  TEMPORARY: "temp",
   USUAL: "usual",
 } as const satisfies Record<string, HumanName["use"]>;
 

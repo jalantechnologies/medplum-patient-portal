@@ -10,12 +10,13 @@ import {
 import type {
   AllergyIntolerance,
   CodeableConcept,
+  HumanName,
   MedicationRequest,
   Patient,
   ResourceType,
 } from "@medplum/fhirtypes";
 import { HomerSimpson, MockClient } from "@medplum/mock";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi, type MockInstance } from "vitest";
@@ -27,6 +28,7 @@ import {
   BUNDLE_LINK_RELATION,
   CARE_PLAN_STATUS,
   CODE_SYSTEM,
+  HUMAN_NAME_USE,
   MEDICATION_REQUEST_ELEMENT,
   MEDICATION_REQUEST_INTENT,
   MEDICATION_REQUEST_STATUS,
@@ -50,6 +52,7 @@ import {
   networkFailure,
 } from "../../test-medplum";
 import { TestProviders } from "../../test-providers";
+import { showDatesInChicago } from "../../test-time-zone";
 import HealthProfile from "./health-profile.page";
 
 const homer = createReference(HomerSimpson);
@@ -1084,5 +1087,183 @@ describe("Health profile", () => {
     expect(
       await screen.findByTestId("health-profile-active-allergies"),
     ).toBeInTheDocument();
+  });
+});
+
+const KEY_CODE = { ENTER: 13, SPACE: 32 };
+
+describe("Health profile, other names on the record", () => {
+  const eleanorWalsh: HumanName = {
+    use: HUMAN_NAME_USE.OFFICIAL,
+    given: ["Eleanor"],
+    family: "Walsh",
+  };
+
+  const renderWithNames = (name: HumanName[]) =>
+    renderHealthProfile(new MockClient({ profile: { ...HomerSimpson, name } }));
+
+  const openOtherNames = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByTestId("other-names-toggle"));
+    return screen.findByTestId("other-names");
+  };
+
+  const listOtherNames = (otherNames: HTMLElement) =>
+    within(otherNames)
+      .getAllByTestId("other-name")
+      .map(({ textContent }) => textContent);
+
+  it("lists each name the record marks as maiden or old, with the years it was used, in a section closed until the patient opens it", async () => {
+    const user = userEvent.setup();
+    renderWithNames([
+      {
+        use: HUMAN_NAME_USE.MAIDEN,
+        given: ["Eleanor"],
+        family: "Hart",
+        period: { end: "2019-06-30" },
+      },
+      eleanorWalsh,
+      {
+        use: HUMAN_NAME_USE.OLD,
+        given: ["Eleanor"],
+        family: "Walsh-Hart",
+        period: { start: "2019-07-01", end: "2021-02-14" },
+      },
+      {
+        use: HUMAN_NAME_USE.OLD,
+        given: ["Ellie"],
+        family: "Walsh",
+        period: { start: "2021" },
+      },
+      { use: HUMAN_NAME_USE.OLD, given: ["Nell"], family: "Hart" },
+    ]);
+
+    const toggle = await screen.findByTestId("other-names-toggle");
+    expect(toggle).toHaveTextContent("Other names on your record");
+    expect(toggle).toHaveRole("button");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("other-name")).not.toBeInTheDocument();
+    expect(screen.getByTestId("other-names")).toBeEmptyDOMElement();
+    const otherNames = await openOtherNames(user);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(otherNames).toHaveTextContent(
+      "Some of your clinics recorded you under these names.",
+    );
+    expect(listOtherNames(otherNames)).toEqual([
+      "Eleanor Hart · Maiden name · until 2019",
+      "Eleanor Walsh-Hart · Former name · 2019 - 2021",
+      "Ellie Walsh · Former name · from 2021",
+      "Nell Hart · Former name",
+    ]);
+    expect(
+      within(within(otherNames).getByRole("list")).getAllByRole("listitem"),
+    ).toHaveLength(4);
+  });
+
+  it("lists only names marked maiden or old, never the patient's current name or one marked usual, nickname, temporary, anonymous or with no use", async () => {
+    const user = userEvent.setup();
+    renderWithNames([
+      eleanorWalsh,
+      { use: HUMAN_NAME_USE.USUAL, given: ["Ellie"], family: "Walsh" },
+      { use: HUMAN_NAME_USE.NICKNAME, given: ["Nell"] },
+      { use: HUMAN_NAME_USE.TEMPORARY, given: ["Patient"], family: "Unknown" },
+      { use: HUMAN_NAME_USE.ANONYMOUS, given: ["Jane"], family: "Doe" },
+      { given: ["Eleanor"], family: "May" },
+      { use: HUMAN_NAME_USE.MAIDEN, given: ["Eleanor"], family: "Hart" },
+    ]);
+
+    expect(listOtherNames(await openOtherNames(user))).toEqual([
+      "Eleanor Hart · Maiden name",
+    ]);
+  });
+
+  it("shows no section when the record has no maiden or old name", async () => {
+    renderWithNames([
+      eleanorWalsh,
+      { use: HUMAN_NAME_USE.NICKNAME, given: ["Nell"] },
+    ]);
+
+    expect(
+      await screen.findByTestId("health-profile-active-allergies"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("other-names-toggle")).not.toBeInTheDocument();
+  });
+
+  it("reads a year from a moment in the patient's own time zone, a year alone as written, and a single year once", async () => {
+    showDatesInChicago();
+    const user = userEvent.setup();
+    renderWithNames([
+      eleanorWalsh,
+      {
+        use: HUMAN_NAME_USE.MAIDEN,
+        given: ["Eleanor"],
+        family: "Hart",
+        period: { end: "2020-01-01T03:00:00Z" },
+      },
+      {
+        use: HUMAN_NAME_USE.OLD,
+        given: ["Ellie"],
+        family: "Hart",
+        period: { start: "2019", end: "2019-11" },
+      },
+    ]);
+
+    expect(listOtherNames(await openOtherNames(user))).toEqual([
+      "Eleanor Hart · Maiden name · until 2019",
+      "Ellie Hart · Former name · 2019",
+    ]);
+  });
+
+  it("names a name written only as text, lists a name recorded twice once, and leaves out one with no words", async () => {
+    const user = userEvent.setup();
+    renderWithNames([
+      eleanorWalsh,
+      { use: HUMAN_NAME_USE.OLD, text: "Ellie Hart" },
+      { use: HUMAN_NAME_USE.MAIDEN, given: ["Eleanor"], family: "Hart" },
+      { use: HUMAN_NAME_USE.MAIDEN, given: ["Eleanor"], family: "Hart" },
+      { use: HUMAN_NAME_USE.OLD },
+    ]);
+
+    expect(listOtherNames(await openOtherNames(user))).toEqual([
+      "Ellie Hart · Former name",
+      "Eleanor Hart · Maiden name",
+    ]);
+  });
+
+  it("opens with Enter and closes with Space, from the keyboard", async () => {
+    renderWithNames([
+      eleanorWalsh,
+      { use: HUMAN_NAME_USE.MAIDEN, given: ["Eleanor"], family: "Hart" },
+    ]);
+    const toggle = await screen.findByTestId("other-names-toggle");
+
+    expect(toggle).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(toggle, { key: "Enter", keyCode: KEY_CODE.ENTER });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(screen.getByTestId("other-names")).getByTestId("other-name")
+        .textContent,
+    ).toBe("Eleanor Hart · Maiden name");
+    fireEvent.keyDown(toggle, { key: " ", keyCode: KEY_CODE.SPACE });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps naming the patient by their current name everywhere else on the page", async () => {
+    const user = userEvent.setup();
+    renderWithNames([
+      { use: HUMAN_NAME_USE.MAIDEN, given: ["Eleanor"], family: "Hart" },
+      eleanorWalsh,
+    ]);
+
+    await openOtherNames(user);
+
+    expect(screen.getByTestId("health-profile-record-owner").textContent).toBe(
+      "Your record · Eleanor Walsh",
+    );
+    expect(
+      within(screen.getByTestId("about-you")).getAllByRole("definition")[0]
+        .textContent,
+    ).toBe("Eleanor Walsh");
   });
 });
