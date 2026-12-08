@@ -64,7 +64,7 @@ This record extends [0010](0010-patient-access-policy.md) and supersedes [0024](
 
 - A patient can ask for access to anyone's record, but nothing opens until staff add an entry. A request that names a stranger is caught by the clinic's identity check, not by the portal.
 - Staff do two things to approve: change the `Consent` and add the entry. If they do only the first, the record does not open; if only the second, it opens as "Access not recorded by the clinic", with a notice on every page. The README lists both steps together. A Bot can join them later, reading the policy from the `Consent`.
-- Access does not end by itself on its end date. Once the date passes, the page says the access is due for review, and the record still opens until staff remove the entry. FR13's "access ends at once" holds when the entry is removed, not when the date passes; a scheduled Bot that removes entries past their end date is the later fix.
+- Access does not end by itself on its end date. Once the date passes, the page says the access is due for review, and the record still opens until staff remove the entry. FR13's "access ends at once" holds when the entry is removed, not when the date passes; ending it on the date needs a scheduled Bot that removes entries past their end date, which is not built here.
 - A parent with full access no longer sees a child's records the clinic labels restricted. A clinic that means a parent to see one leaves it unlabeled.
 - The portal now writes. Medplum records the account owner as each request's author.
 - Projects update their copy of the portal's policy, and create the family policy and the limited policy, before deploying this portal, and move each dependent's entry to the family policy. The example data command moves Theo's.
