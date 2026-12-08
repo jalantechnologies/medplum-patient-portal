@@ -1,3 +1,4 @@
+import { nameAccountOwner } from "./account-owner";
 import { describeActiveCarePlans, summarizeCarePlan } from "./care-plan-text";
 import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
@@ -26,11 +27,6 @@ import {
   nameTimeUnit,
 } from "./quantity-text";
 import { isSameRecordFilter } from "./record-filter";
-import {
-  describeRecordOwner,
-  labelRecordChoice,
-  nameAccountOwner,
-} from "./record-owner";
 import { nameRecordReference, nameReference } from "./reference-name";
 
 export {
@@ -39,7 +35,6 @@ export {
   chooseNameInUse,
   describeActiveCarePlans,
   describeCount,
-  describeRecordOwner,
   describeTiming,
   fillUnitFromCode,
   findContainedResource,
@@ -54,7 +49,6 @@ export {
   isSameRecordFilter,
   isTimeUnit,
   joinDetails,
-  labelRecordChoice,
   nameAccountOwner,
   nameAllergyIntolerance,
   nameCodeableConcept,

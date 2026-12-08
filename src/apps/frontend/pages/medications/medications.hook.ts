@@ -2,6 +2,7 @@ import type { WithId } from "@medplum/core";
 import type { MedicationRequest } from "@medplum/fhirtypes";
 import { useState, type Key } from "react";
 
+import { MEDICATIONS_TAB } from "../../constants/routes";
 import {
   useMedicationRequestContext,
   useRecordSourceContext,
@@ -17,14 +18,12 @@ import { summarizeMedicationRequest } from "./medication-summary";
 
 const MEDICATION_TAB_TEXT = {
   ALL: {
+    ...MEDICATIONS_TAB.ALL,
     emptyTitle: "No medication records available",
-    key: "all-medications",
-    title: "All medications",
   },
   PAST: {
+    ...MEDICATIONS_TAB.PAST,
     emptyTitle: "No past medicines available",
-    key: "past-medications",
-    title: "Past medications",
   },
 } as const;
 

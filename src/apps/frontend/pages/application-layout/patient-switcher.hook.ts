@@ -1,11 +1,28 @@
 import type { WithId } from "@medplum/core";
 import type { Patient } from "@medplum/fhirtypes";
-import { useCallback, useEffect } from "react";
+import type { ImperativeMethods } from "baseui/select";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import constant from "../../constants";
+import { ROUTE_SEARCH_PARAMETER } from "../../constants/routes";
 import { usePatientContext } from "../../contexts";
-import { useReader } from "../../hooks";
-import { labelRecordChoice } from "../../utilities";
+import { useReader, useRecordOwner } from "../../hooks";
+
+const RECORD_CHOICE_SEARCH_PARAMETERS = [
+  ROUTE_SEARCH_PARAMETER.PLAN,
+  ROUTE_SEARCH_PARAMETER.SEARCH,
+  ROUTE_SEARCH_PARAMETER.SOURCE,
+  ROUTE_SEARCH_PARAMETER.VISIT,
+];
+
+const removeRecordChoices = (searchParameters: URLSearchParams) => {
+  const remainingParameters = new URLSearchParams(searchParameters);
+  for (const name of RECORD_CHOICE_SEARCH_PARAMETERS) {
+    remainingParameters.delete(name);
+  }
+  return remainingParameters;
+};
 
 interface PatientOption {
   id: string;
@@ -13,11 +30,11 @@ interface PatientOption {
 }
 
 const toOption = (
-  accountPatient: WithId<Patient>,
+  labelRecordChoice: (patient: WithId<Patient>) => string,
   patient: WithId<Patient>,
 ): PatientOption => ({
   id: patient.id,
-  label: labelRecordChoice(accountPatient, patient),
+  label: labelRecordChoice(patient),
 });
 
 const compareLabels = (first: PatientOption, second: PatientOption): number =>
@@ -26,11 +43,34 @@ const compareLabels = (first: PatientOption, second: PatientOption): number =>
 const listDependentOptions = (
   patients: WithId<Patient>[],
   accountPatient: WithId<Patient>,
+  labelRecordChoice: (patient: WithId<Patient>) => string,
 ): PatientOption[] =>
   patients
     .filter(({ id }) => id !== accountPatient.id)
-    .map((patient) => toOption(accountPatient, patient))
+    .map((patient) => toOption(labelRecordChoice, patient))
     .sort(compareLabels);
+
+const usePatientListRetry = (listPatients: () => Promise<unknown>) => {
+  const [isRetrying, setIsRetrying] = useState(false);
+  const isSwitcherFocusDue = useRef(false);
+  const switcherControlRef = useRef<ImperativeMethods>(null);
+
+  useEffect(() => {
+    if (!isRetrying && isSwitcherFocusDue.current) {
+      isSwitcherFocusDue.current = false;
+      switcherControlRef.current?.focus();
+    }
+  }, [isRetrying]);
+
+  const retryPatientList = async () => {
+    setIsRetrying(true);
+    const [outcome] = await Promise.allSettled([listPatients()]);
+    isSwitcherFocusDue.current = outcome.status === "fulfilled";
+    setIsRetrying(false);
+  };
+
+  return { isRetrying, retryPatientList, switcherControlRef };
+};
 
 const usePatientSwitcher = () => {
   const {
@@ -40,6 +80,8 @@ const usePatientSwitcher = () => {
     selectPatient,
     selectedPatient,
   } = usePatientContext();
+  const { labelRecordChoice } = useRecordOwner();
+  const [, setSearchParameters] = useSearchParams();
   const { error, isLoading, result: patients } = useReader(patientListState);
 
   const loadPatients = useCallback(async () => {
@@ -50,10 +92,17 @@ const usePatientSwitcher = () => {
     void loadPatients();
   }, [loadPatients]);
 
+  const { isRetrying, retryPatientList, switcherControlRef } =
+    usePatientListRetry(listPatients);
+
   const options = accountPatient
     ? [
-        toOption(accountPatient, accountPatient),
-        ...listDependentOptions(patients ?? [], accountPatient),
+        toOption(labelRecordChoice, accountPatient),
+        ...listDependentOptions(
+          patients ?? [],
+          accountPatient,
+          labelRecordChoice,
+        ),
       ]
     : [];
 
@@ -61,15 +110,18 @@ const usePatientSwitcher = () => {
     const chosenPatient = [accountPatient, ...(patients ?? [])].find(
       (patient) => patient?.id === identifier,
     );
-    if (chosenPatient) {
+    if (chosenPatient && chosenPatient.id !== selectedPatient?.id) {
       selectPatient(chosenPatient);
+      setSearchParameters(removeRecordChoices, { replace: true });
     }
   };
 
   return {
     choosePatient,
-    loadPatients,
+    isRetrying,
     options,
+    retryPatientList,
+    switcherControlRef,
     hasPatientListFailed: error !== null,
     isPatientListLoading: isLoading,
     selectedOption: options.find(({ id }) => id === selectedPatient?.id),

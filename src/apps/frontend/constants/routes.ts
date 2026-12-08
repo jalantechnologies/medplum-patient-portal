@@ -34,6 +34,11 @@ export const CARE_PLANS_TAB = {
   CARE_TEAM: { key: "care-team", title: "Care team" },
 } as const;
 
+export const MEDICATIONS_TAB = {
+  ALL: { key: "all-medications", title: "All medications" },
+  PAST: { key: "past-medications", title: "Past medications" },
+} as const;
+
 export const ALL_HEALTH_RECORDS_TAB = {
   key: "all-records",
   title: "All records",

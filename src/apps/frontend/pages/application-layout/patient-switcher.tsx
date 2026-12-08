@@ -19,12 +19,14 @@ const PatientSwitcher: FC = () => {
     choosePatient,
     hasPatientListFailed,
     isPatientListLoading,
-    loadPatients,
+    isRetrying,
     options,
+    retryPatientList,
     selectedOption,
+    switcherControlRef,
   } = usePatientSwitcher();
 
-  if (hasPatientListFailed) {
+  if (hasPatientListFailed || isRetrying) {
     return (
       <Block
         role="alert"
@@ -39,7 +41,8 @@ const PatientSwitcher: FC = () => {
         <Button
           kind={KIND.tertiary}
           size={BUTTON_SIZE.compact}
-          onClick={() => loadPatients()}
+          isLoading={isRetrying}
+          onClick={() => void retryPatientList()}
           data-testid="patient-switcher-retry"
         >
           Try again
@@ -59,6 +62,7 @@ const PatientSwitcher: FC = () => {
         getOptionLabel={labelPatientOption}
         size={SELECT_SIZE.compact}
         clearable={false}
+        controlRef={switcherControlRef}
         isLoading={isPatientListLoading}
         onChange={({ option }) => option && choosePatient(String(option.id))}
         overrides={{

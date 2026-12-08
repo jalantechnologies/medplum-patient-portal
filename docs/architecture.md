@@ -12,7 +12,8 @@ Patient's browser
         v
 Medplum project, run by the platform
   each patient's account and records, from every source
-  access policies that keep each patient to their own records
+  access policies that keep each account to its own records
+    and those of the dependents its membership names
   Bots for work that runs on a server
         ^
         |  each source's FHIR API
@@ -22,7 +23,7 @@ Hospitals, clinics and laboratories
 
 - **The portal is a browser app with no server of its own.** It talks to Medplum directly through `@medplum/core` and `@medplum/react-hooks` ([0001](decisions/0001-frontend-only-app-on-medplum.md)).
 - **One Medplum project holds every patient's account and records.** A patient signs up once and sees records from every source in one place ([0013](decisions/0013-one-account-many-sources.md)).
-- **Medplum enforces who sees what.** Each patient's access policy limits them to their own records. The app never hides another patient's data by filtering ([0010](decisions/0010-patient-access-policy.md)).
+- **Medplum enforces who sees what.** Each account's access policy limits it to its own records and to those of each dependent its project membership names, such as a parent's child. The app never hides another patient's data by filtering ([0010](decisions/0010-patient-access-policy.md), [0024](decisions/0024-one-account-several-patient-records.md)).
 - **Work that runs on a server is a Medplum Bot**, such as fetching a patient's records from a hospital.
 
 ## Records and their sources
