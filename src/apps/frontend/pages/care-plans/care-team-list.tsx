@@ -3,12 +3,11 @@ import { Card } from "baseui/card";
 import { ParagraphXSmall } from "baseui/typography";
 import type { FC } from "react";
 
-import { RecordListTabContent } from "../../components";
+import { RecordCardHeader, RecordListTabContent } from "../../components";
 import { useRecordOwner } from "../../hooks";
 import type { RecordListTab } from "../../types";
 import { joinDetails } from "../../utilities";
 import type { CareTeamMemberSummary } from "./care-team-member";
-import RecordCardHeader from "./record-card-header";
 
 interface CareTeamListProperties {
   tab: RecordListTab<CareTeamMemberSummary>;

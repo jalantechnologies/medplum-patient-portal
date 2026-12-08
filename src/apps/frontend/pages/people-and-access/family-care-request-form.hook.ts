@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { createRef, useState } from "react";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { z } from "zod";
 
 import { useFamilyCareContext } from "../../contexts";
@@ -8,7 +9,7 @@ import type {
   FamilyCareRequest,
   FamilyRelationship,
 } from "../../types";
-import formatCalendarDate from "./calendar-date";
+import { formatCalendarDate } from "../../utilities";
 
 export const RELATIONSHIP_CHOICES = [
   { value: "child", label: "A child" },
@@ -31,12 +32,35 @@ const familyCareRequestSchema = z.object({
     }),
 }) satisfies z.ZodType<FamilyCareRequest>;
 
+type FamilyCareRequestField = keyof z.infer<typeof familyCareRequestSchema>;
+
+const FAMILY_CARE_REQUEST_FIELDS = Object.keys(
+  familyCareRequestSchema.shape,
+) as FamilyCareRequestField[];
+
+const createInputReferences = () => ({
+  relationship: createRef<HTMLInputElement>(),
+  firstName: createRef<HTMLInputElement>(),
+  lastName: createRef<HTMLInputElement>(),
+  birthDate: createRef<HTMLInputElement>(),
+});
+
 const useFamilyCareRequestForm = (onSent: () => void) => {
   const { isSendingRequest, sendRequest } = useFamilyCareContext();
+  const [inputReferences] = useState(createInputReferences);
   const form = useForm({
     resolver: zodResolver(familyCareRequestSchema),
     defaultValues: { firstName: "", lastName: "", birthDate: "" },
   });
+
+  const focusFirstError = (errors: FieldErrors<FamilyCareRequest>) => {
+    const firstErrorField = FAMILY_CARE_REQUEST_FIELDS.find(
+      (field) => errors[field],
+    );
+    if (firstErrorField) {
+      inputReferences[firstErrorField].current?.focus();
+    }
+  };
 
   const submitRequest = form.handleSubmit(async (request) => {
     try {
@@ -48,15 +72,20 @@ const useFamilyCareRequestForm = (onSent: () => void) => {
         message: (error as AsynchronousOperationError).message,
       });
     }
-  });
+  }, focusFirstError);
 
   return {
     control: form.control,
+    inputReferences,
     isSendingRequest,
     requestError: form.formState.errors.root?.request?.message,
     resetRequest: () => form.reset(),
     submitRequest,
   };
 };
+
+export type FamilyCareRequestControl = ReturnType<
+  typeof useFamilyCareRequestForm
+>["control"];
 
 export default useFamilyCareRequestForm;

@@ -1,73 +1,56 @@
-import { getReferenceString, type WithId } from "@medplum/core";
-import type {
-  Coding,
-  Consent,
-  ConsentProvision,
-  Patient,
-} from "@medplum/fhirtypes";
+import type { WithId } from "@medplum/core";
+import type { Consent, Patient, Reference } from "@medplum/fhirtypes";
 
-import constant from "../constants";
 import {
-  CODE_SYSTEM,
-  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
+  FAMILY_ACCESS_POLICY,
+  REFERENCE_HISTORY_SEGMENT,
+  REFERENCE_SEGMENT_SEPARATOR,
   RESOURCE_TYPE,
 } from "../constants/fhir";
+import type { FamilyAccess } from "../types";
 
-interface AccessDescription {
-  covers: string;
-  isLimited: boolean;
-  leavesOut: string;
-}
-
-const RECORD_KIND_BY_RESOURCE_TYPE: Record<string, string> = {
-  [RESOURCE_TYPE.ALLERGY_INTOLERANCE]: "allergies",
-  [RESOURCE_TYPE.APPOINTMENT]: "appointments",
-  [RESOURCE_TYPE.CARE_PLAN]: "care plans",
-  [RESOURCE_TYPE.CARE_TEAM]: "care teams",
-  [RESOURCE_TYPE.CONDITION]: "conditions",
-  [RESOURCE_TYPE.DIAGNOSTIC_REPORT]: "test results",
-  [RESOURCE_TYPE.GOAL]: "goals",
-  [RESOURCE_TYPE.IMMUNIZATION]: "immunizations",
-  [RESOURCE_TYPE.MEDICATION_REQUEST]: "medications",
-  [RESOURCE_TYPE.OBSERVATION]: "measurements",
-  [RESOURCE_TYPE.PROCEDURE]: "procedures",
-  [RESOURCE_TYPE.SERVICE_REQUEST]: "referrals and orders",
+const ACCESS_BY_POLICY: Record<string, FamilyAccess> = {
+  [FAMILY_ACCESS_POLICY.FULL]: {
+    coverage:
+      "Covers their whole record, apart from records the clinic marks restricted.",
+    level: "full",
+    status: "Full access",
+  },
+  [FAMILY_ACCESS_POLICY.LIMITED]: {
+    coverage:
+      "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted. Leaves out every other kind of record.",
+    level: "limited",
+    status: "Limited access",
+  },
 };
 
-const listFormat = new Intl.ListFormat(constant.LOCALE, {
-  type: "conjunction",
-});
-
-const nameRecordKind = ({ code, display, system }: Coding): string =>
-  (system === CODE_SYSTEM.RESOURCE_TYPE &&
-    code &&
-    RECORD_KIND_BY_RESOURCE_TYPE[code]) ||
-  display ||
-  code ||
-  "";
-
-const nameSecurityLabel = ({ code, display }: Coding): string => {
-  const label = display || code;
-  return label ? `records marked ${label}` : "";
+const UNRECORDED_ACCESS: FamilyAccess = {
+  coverage:
+    "The clinic has not recorded what this access covers, so a page that shows nothing from their record may be one the access leaves out.",
+  level: "unrecorded",
+  status: "Access not recorded by the clinic",
 };
 
-const listNamed = (names: string[]): string[] => [
-  ...new Set(names.filter(Boolean)),
-];
+const removeVersion = (segments: string[]): string[] => {
+  const historyIndex = segments.indexOf(REFERENCE_HISTORY_SEGMENT);
+  return historyIndex === -1 ? segments : segments.slice(0, historyIndex);
+};
 
-const listLeftOut = (provision: ConsentProvision | undefined): string[] =>
-  listNamed(
-    (provision?.provision ?? [])
-      .filter(({ type }) => type === CONSENT_PROVISION_TYPE.DENY)
-      .flatMap((exception) => [
-        ...(exception.class ?? []).map(nameRecordKind),
-        ...(exception.securityLabel ?? []).map(nameSecurityLabel),
-      ]),
+export const isReferenceToPatient = (
+  reference: Reference | undefined,
+  patient: WithId<Patient>,
+): boolean => {
+  const segments = removeVersion(
+    reference?.reference?.split(REFERENCE_SEGMENT_SEPARATOR) ?? [],
   );
+  const [resourceType, identifier] = segments.slice(-2);
+  return resourceType === RESOURCE_TYPE.PATIENT && identifier === patient.id;
+};
 
 const isNewer = (consent: Consent, other: Consent): boolean =>
-  Date.parse(consent.dateTime ?? "") > Date.parse(other.dateTime ?? "");
+  Date.parse(consent.meta?.lastUpdated ?? "") >
+  Date.parse(other.meta?.lastUpdated ?? "");
 
 export const findAccessConsent = (
   consents: WithId<Consent>[],
@@ -77,7 +60,7 @@ export const findAccessConsent = (
     .filter(
       (consent) =>
         consent.status === CONSENT_STATUS.ACTIVE &&
-        consent.patient?.reference === getReferenceString(patient),
+        isReferenceToPatient(consent.patient, patient),
     )
     .reduce<WithId<Consent> | undefined>(
       (newest, consent) =>
@@ -85,22 +68,11 @@ export const findAccessConsent = (
       undefined,
     );
 
-export const describeAccess = (
-  consent: Consent | undefined,
-): AccessDescription => {
-  const covered = listNamed(
-    (consent?.provision?.class ?? []).map(nameRecordKind),
-  );
-  const leftOut = listLeftOut(consent?.provision);
-  return {
-    covers:
-      covered.length > 0
-        ? `covers ${listFormat.format(covered)}`
-        : "covers their whole record",
-    isLimited: covered.length > 0 || leftOut.length > 0,
-    leavesOut:
-      leftOut.length > 0
-        ? `leaves out ${listFormat.format(leftOut)}`
-        : "leaves out nothing the clinic has listed",
-  };
+export const describeAccess = (consent: Consent | undefined): FamilyAccess => {
+  const recordedPolicies = [
+    ...new Set((consent?.policy ?? []).flatMap(({ uri }) => uri ?? [])),
+  ].filter((uri) => uri in ACCESS_BY_POLICY);
+  return recordedPolicies.length === 1
+    ? ACCESS_BY_POLICY[recordedPolicies[0]]
+    : UNRECORDED_ACCESS;
 };

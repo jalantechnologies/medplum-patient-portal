@@ -1,0 +1,88 @@
+{
+  "resourceType": "AccessPolicy",
+  "name": "Patient Portal Family Access Policy",
+  "resource": [
+    {
+      "resourceType": "AllergyIntolerance",
+      "criteria": "AllergyIntolerance?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Appointment",
+      "criteria": "Appointment?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "CarePlan",
+      "criteria": "CarePlan?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "CareTeam",
+      "criteria": "CareTeam?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Condition",
+      "criteria": "Condition?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "DiagnosticReport",
+      "criteria": "DiagnosticReport?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Goal",
+      "criteria": "Goal?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "List",
+      "criteria": "List?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Location",
+      "interaction": ["read"]
+    },
+    {
+      "resourceType": "Medication",
+      "interaction": ["read", "vread"]
+    },
+    {
+      "resourceType": "MedicationRequest",
+      "criteria": "MedicationRequest?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Observation",
+      "criteria": "Observation?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Organization",
+      "interaction": ["read"]
+    },
+    {
+      "resourceType": "Patient",
+      "criteria": "Patient?_id=%patient.id",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Procedure",
+      "criteria": "Procedure?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "criteria": "ServiceRequest?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Immunization",
+      "criteria": "Immunization?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    }
+  ]
+}

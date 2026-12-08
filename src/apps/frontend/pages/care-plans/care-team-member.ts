@@ -14,6 +14,8 @@ import {
 import type { RecordSourceNames } from "../../types";
 import {
   findContainedResource,
+  formatCalendarDate,
+  hasEnded,
   nameCodeableConcept,
   nameReference,
 } from "../../utilities";
@@ -40,31 +42,14 @@ const CLINICIAN_TYPES: readonly string[] = [
   RESOURCE_TYPE.PRACTITIONER_ROLE,
 ];
 
-const DATE_PART_SEPARATOR = "-";
 const IDENTIFIER_SEPARATOR = " ";
-
-const readCalendarDate = (date: Date): string =>
-  [
-    String(date.getFullYear()).padStart(4, "0"),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join(DATE_PART_SEPARATOR);
-
-const hasEnded = (end: string | undefined, now: Date): boolean => {
-  if (!end) {
-    return false;
-  }
-  return isDateString(end)
-    ? end < readCalendarDate(now).slice(0, end.length)
-    : Date.parse(end) < now.getTime();
-};
 
 const hasStarted = (start: string | undefined, now: Date): boolean => {
   if (!start) {
     return true;
   }
   return isDateString(start)
-    ? start <= readCalendarDate(now).slice(0, start.length)
+    ? start <= formatCalendarDate(now).slice(0, start.length)
     : Date.parse(start) <= now.getTime();
 };
 

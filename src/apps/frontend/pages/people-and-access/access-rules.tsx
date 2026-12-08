@@ -6,8 +6,8 @@ import type { FC } from "react";
 const ACCESS_RULES = [
   {
     key: "booking-help",
-    title: "Help with booking does not give access to the record",
-    text: "Someone can help arrange appointments without being added to your family members and without seeing any health information.",
+    title: "Helping with booking is separate from access to the record",
+    text: "Access to a family member's record lets you read their health information. Helping with their appointments is a separate matter for the clinic, and one does not bring the other.",
   },
   {
     key: "adult-permission",

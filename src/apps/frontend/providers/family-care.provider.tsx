@@ -26,10 +26,13 @@ export const FamilyCareProvider: FC<PropsWithChildren> = ({ children }) => {
 
   const sendRequest = useCallback(
     async (request: FamilyCareRequest) => {
-      if (accountPatient) {
-        await createRequest({ ...request, accountPatient });
-        await Promise.allSettled([listConsents()]);
+      if (!accountPatient) {
+        throw new Error(
+          "Your own record has not loaded yet, so the request was not sent. Try again in a moment.",
+        );
       }
+      await createRequest({ ...request, accountPatient });
+      await Promise.allSettled([listConsents()]);
     },
     [accountPatient, createRequest, listConsents],
   );

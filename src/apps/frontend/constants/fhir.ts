@@ -11,6 +11,7 @@ import type {
   CareTeam,
   Coding,
   Consent,
+  ConsentPolicy,
   ConsentProvision,
   ContactPoint,
   DiagnosticReport,
@@ -333,6 +334,14 @@ export const CONFIDENTIALITY = {
     display: "restricted",
   },
 } as const satisfies Record<string, Coding>;
+
+const PORTAL_ACCESS_POLICY_BASE =
+  "https://github.com/jalantechnologies/medplum-patient-portal/blob/main/data/core";
+
+export const FAMILY_ACCESS_POLICY = {
+  FULL: `${PORTAL_ACCESS_POLICY_BASE}/family-access-policy.json`,
+  LIMITED: `${PORTAL_ACCESS_POLICY_BASE}/limited-family-access-policy.json`,
+} as const satisfies Record<string, NonNullable<ConsentPolicy["uri"]>>;
 
 export const CODE_SYSTEM_CONCEPT_PROPERTY = {
   NOT_SELECTABLE: "notSelectable",

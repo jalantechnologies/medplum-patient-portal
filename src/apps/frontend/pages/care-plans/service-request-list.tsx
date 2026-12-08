@@ -5,12 +5,12 @@ import type { FC } from "react";
 
 import {
   HealthRecordNoteParagraph,
+  RecordCardHeader,
   RecordDetail,
   RecordListTabContent,
 } from "../../components";
 import type { RecordListTab } from "../../types";
 import { joinDetails, omitRepeatedDetail } from "../../utilities";
-import RecordCardHeader from "./record-card-header";
 import type { ServiceRequestSummary } from "./service-request-summary";
 
 interface ServiceRequestListProperties {

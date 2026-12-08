@@ -7,10 +7,12 @@ import {
   SIZE as BUTTON_SIZE,
 } from "baseui/button";
 import { Card } from "baseui/card";
-import { Tag, KIND as TAG_KIND, SIZE as TAG_SIZE } from "baseui/tag";
-import { LabelMedium, ParagraphSmall } from "baseui/typography";
+import { KIND as TAG_KIND } from "baseui/tag";
+import { ParagraphSmall } from "baseui/typography";
 import type { FC, PropsWithChildren } from "react";
 
+import { RecordCardHeader } from "../../components";
+import type { FamilyAccessLevel } from "../../types";
 import type {
   FamilyCareRequestSummary,
   FamilyMemberSummary,
@@ -19,49 +21,41 @@ import type {
 interface FamilyMemberListProperties {
   familyMembers: FamilyMemberSummary[];
   onOpenRecord: (patient: WithId<Patient>) => void;
+  openRecordIdentifier: string | undefined;
   requests: FamilyCareRequestSummary[];
 }
 
 interface FamilyMemberCardProperties {
   familyMember: FamilyMemberSummary;
+  isOpen: boolean;
   onOpenRecord: (patient: WithId<Patient>) => void;
 }
 
-interface CardHeaderProperties {
-  status: string;
-  statusKind: (typeof TAG_KIND)[keyof typeof TAG_KIND];
-  testIdentifier: string;
-  title: string;
-}
+const ACCESS_TAG_KIND: Record<
+  FamilyAccessLevel,
+  (typeof TAG_KIND)[keyof typeof TAG_KIND]
+> = {
+  full: TAG_KIND.neutral,
+  limited: TAG_KIND.neutral,
+  unrecorded: TAG_KIND.warning,
+};
 
-const CardHeader: FC<CardHeaderProperties> = ({
-  status,
-  statusKind,
-  testIdentifier,
-  title,
-}) => (
-  <Block
-    display="flex"
-    flexWrap
-    alignItems="flex-start"
-    justifyContent="space-between"
-    gridGap="scale300"
-  >
-    <LabelMedium as="h3" margin="0" data-testid={`${testIdentifier}-name`}>
-      {title}
-    </LabelMedium>
-    <Tag
-      closeable={false}
-      kind={statusKind}
-      size={TAG_SIZE.small}
-      overrides={{
-        Root: { props: { "data-testid": `${testIdentifier}-status` } },
-      }}
-    >
-      {status}
-    </Tag>
-  </Block>
-);
+const OPEN_RECORD_TAG = {
+  label: "Open now",
+  testIdentifier: "family-member-open",
+};
+
+const WAITING_REQUEST_TAG = {
+  kind: TAG_KIND.warning,
+  label: "Waiting for review",
+  testIdentifier: "family-care-request-status",
+};
+
+const DECLINED_REQUEST_TAG = {
+  kind: TAG_KIND.negative,
+  label: "Not approved",
+  testIdentifier: "family-care-request-status",
+};
 
 const CardLine: FC<PropsWithChildren<{ testIdentifier: string }>> = ({
   children,
@@ -79,13 +73,23 @@ const CardLine: FC<PropsWithChildren<{ testIdentifier: string }>> = ({
 
 const FamilyMemberCard: FC<FamilyMemberCardProperties> = ({
   familyMember,
+  isOpen,
   onOpenRecord,
 }) => (
   <Block as="li" display="block" data-testid="family-member">
     <Card>
-      <CardHeader
-        status={familyMember.isLimited ? "Limited access" : "Full access"}
-        statusKind={TAG_KIND.neutral}
+      <RecordCardHeader
+        byline=""
+        headingLevel="h3"
+        isCompact
+        tags={[
+          {
+            kind: ACCESS_TAG_KIND[familyMember.access.level],
+            label: familyMember.access.status,
+            testIdentifier: "family-member-status",
+          },
+          ...(isOpen ? [OPEN_RECORD_TAG] : []),
+        ]}
         testIdentifier="family-member"
         title={`${familyMember.name} · ${familyMember.relationship}`}
       />
@@ -93,22 +97,24 @@ const FamilyMemberCard: FC<FamilyMemberCardProperties> = ({
         Basis: {familyMember.basis}
       </CardLine>
       <CardLine testIdentifier="family-member-coverage">
-        {familyMember.covers}. {familyMember.leavesOut}.
+        {familyMember.access.coverage}
       </CardLine>
       <CardLine testIdentifier="family-member-access-end">
         {familyMember.accessEnd}
       </CardLine>
-      <Block marginTop="scale600">
-        <Button
-          kind={BUTTON_KIND.secondary}
-          size={BUTTON_SIZE.compact}
-          aria-label={`Open record: ${familyMember.name}`}
-          onClick={() => onOpenRecord(familyMember.patient)}
-          data-testid="family-member-open-record"
-        >
-          Open record
-        </Button>
-      </Block>
+      {isOpen ? null : (
+        <Block marginTop="scale600">
+          <Button
+            kind={BUTTON_KIND.secondary}
+            size={BUTTON_SIZE.compact}
+            aria-label={`Open record: ${familyMember.name}`}
+            onClick={() => onOpenRecord(familyMember.patient)}
+            data-testid="family-member-open-record"
+          >
+            Open record
+          </Button>
+        </Block>
+      )}
     </Card>
   </Block>
 );
@@ -118,15 +124,18 @@ const RequestCard: FC<{ request: FamilyCareRequestSummary }> = ({
 }) => (
   <Block as="li" display="block" data-testid="family-care-request">
     <Card>
-      <CardHeader
-        status="Waiting for review"
-        statusKind={TAG_KIND.warning}
+      <RecordCardHeader
+        byline=""
+        headingLevel="h3"
+        isCompact
+        tags={[request.isDeclined ? DECLINED_REQUEST_TAG : WAITING_REQUEST_TAG]}
         testIdentifier="family-care-request"
         title={`${request.name} · ${request.relationship}`}
       />
       <CardLine testIdentifier="family-care-request-detail">
-        No record opens until the clinic checks your identity and authority and
-        approves the request.
+        {request.isDeclined
+          ? "The clinic did not approve this request, so no record opens. Contact the clinic to ask why or to ask again."
+          : "No record opens until the clinic checks your identity and authority and approves the request."}
       </CardLine>
       {request.sent ? (
         <CardLine testIdentifier="family-care-request-sent">
@@ -140,6 +149,7 @@ const RequestCard: FC<{ request: FamilyCareRequestSummary }> = ({
 const FamilyMemberList: FC<FamilyMemberListProperties> = ({
   familyMembers,
   onOpenRecord,
+  openRecordIdentifier,
   requests,
 }) =>
   familyMembers.length === 0 && requests.length === 0 ? (
@@ -166,6 +176,7 @@ const FamilyMemberList: FC<FamilyMemberListProperties> = ({
         <FamilyMemberCard
           key={familyMember.patient.id}
           familyMember={familyMember}
+          isOpen={familyMember.patient.id === openRecordIdentifier}
           onOpenRecord={onOpenRecord}
         />
       ))}

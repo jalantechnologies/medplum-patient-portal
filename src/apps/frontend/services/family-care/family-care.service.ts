@@ -30,7 +30,11 @@ import MedplumService from "../medplum/medplum.service";
 
 const PERSON_IDENTIFIER = "person";
 
-const LISTED_STATUSES = [CONSENT_STATUS.ACTIVE, CONSENT_STATUS.PROPOSED];
+const LISTED_STATUSES = [
+  CONSENT_STATUS.ACTIVE,
+  CONSENT_STATUS.PROPOSED,
+  CONSENT_STATUS.REJECTED,
+];
 
 const ACCOUNT_OWNER_ROLE: Record<FamilyRelationship, CodeableConcept> = {
   "another-adult": { text: "Another adult" },

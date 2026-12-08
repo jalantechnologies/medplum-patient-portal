@@ -13,7 +13,7 @@ import FamilyMemberList from "./family-member-list";
 import usePeopleAndAccess from "./people-and-access.hook";
 
 const PeopleAndAccess: FC = () => {
-  const { accountOwner, recordOwner } = useRecordOwner();
+  const { accountOwner } = useRecordOwner();
   const {
     accessError,
     closeRequestDialog,
@@ -24,6 +24,7 @@ const PeopleAndAccess: FC = () => {
     isRequestDialogOpen,
     loadAccess,
     openRecord,
+    openRecordIdentifier,
     openRequestDialog,
     requests,
   } = usePeopleAndAccess();
@@ -34,9 +35,11 @@ const PeopleAndAccess: FC = () => {
         marginTop="0"
         marginBottom="scale800"
         color="contentSecondary"
-        data-testid="people-and-access-record-owner"
+        data-testid="people-and-access-account-owner"
       >
-        {recordOwner}
+        {accountOwner.fullName
+          ? `Your account · ${accountOwner.fullName}`
+          : "Your account"}
       </ParagraphSmall>
       <HeadingMedium
         as="h1"
@@ -108,6 +111,7 @@ const PeopleAndAccess: FC = () => {
           <FamilyMemberList
             familyMembers={familyMembers}
             onOpenRecord={openRecord}
+            openRecordIdentifier={openRecordIdentifier}
             requests={requests}
           />
         ) : !accessError ? (

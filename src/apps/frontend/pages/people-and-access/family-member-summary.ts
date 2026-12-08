@@ -1,4 +1,4 @@
-import { capitalize, getReferenceString, type WithId } from "@medplum/core";
+import type { WithId } from "@medplum/core";
 import type { Consent, Patient } from "@medplum/fhirtypes";
 
 import constant from "../../constants";
@@ -8,22 +8,22 @@ import {
   FAMILY_ROLE,
   RESOURCE_TYPE,
 } from "../../constants/fhir";
+import type { FamilyAccess } from "../../types";
 import {
   describeAccess,
   findAccessConsent,
   findContainedResource,
   formatNameInUse,
   formatRecordDate,
+  hasEnded,
+  isReferenceToPatient,
   nameCodeableConcept,
 } from "../../utilities";
-import formatCalendarDate from "./calendar-date";
 
 export interface FamilyMemberSummary {
+  access: FamilyAccess;
   accessEnd: string;
   basis: string;
-  covers: string;
-  isLimited: boolean;
-  leavesOut: string;
   name: string;
   patient: WithId<Patient>;
   relationship: string;
@@ -31,6 +31,7 @@ export interface FamilyMemberSummary {
 
 export interface FamilyCareRequestSummary {
   identifier: string;
+  isDeclined: boolean;
   name: string;
   relationship: string;
   sent: string;
@@ -44,20 +45,17 @@ const RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE: Record<string, string> = {
   [FAMILY_ROLE.SIGNIFICANT_OTHER.code]: "Your spouse or partner",
 };
 
-const TIME_SEPARATOR = "T";
-
-const hasPassed = (end: string, now: Date): boolean =>
-  end.includes(TIME_SEPARATOR)
-    ? Date.parse(end) <= now.getTime()
-    : end < formatCalendarDate(now).slice(0, end.length);
+const LISTED_REQUEST_STATUSES: readonly string[] = [
+  CONSENT_STATUS.PROPOSED,
+  CONSENT_STATUS.REJECTED,
+];
 
 const describeRelationship = (
   consent: Consent | undefined,
   accountPatient: WithId<Patient>,
 ): string => {
-  const role = consent?.provision?.actor?.find(
-    ({ reference }) =>
-      reference.reference === getReferenceString(accountPatient),
+  const role = consent?.provision?.actor?.find(({ reference }) =>
+    isReferenceToPatient(reference, accountPatient),
   )?.role;
   const roleCode = role?.coding?.find(
     ({ code, system }) =>
@@ -82,7 +80,7 @@ const describeAccessEnd = (consent: Consent | undefined, now: Date): string => {
   if (!end) {
     return "No end date set";
   }
-  return hasPassed(end, now)
+  return hasEnded(end, now)
     ? `Due for review: access was set to end ${formatRecordDate(end)}`
     : `Ends ${formatRecordDate(end)}`;
 };
@@ -102,13 +100,10 @@ export const summarizeFamilyMembers = (
     .filter(({ id }) => id !== accountPatient.id)
     .map((patient) => {
       const consent = findAccessConsent(consents, patient);
-      const { covers, isLimited, leavesOut } = describeAccess(consent);
       return {
+        access: describeAccess(consent),
         accessEnd: describeAccessEnd(consent, now),
         basis: describeBasis(consent),
-        covers: capitalize(covers),
-        isLimited,
-        leavesOut: capitalize(leavesOut),
         name: formatNameInUse(patient.name ?? []) || UNNAMED_PERSON,
         patient,
         relationship: describeRelationship(consent, accountPatient),
@@ -130,9 +125,10 @@ export const summarizeRequests = (
   consents: WithId<Consent>[],
 ): FamilyCareRequestSummary[] =>
   consents
-    .filter(({ status }) => status === CONSENT_STATUS.PROPOSED)
+    .filter(({ status }) => status && LISTED_REQUEST_STATUSES.includes(status))
     .map((consent) => ({
       identifier: consent.id,
+      isDeclined: consent.status === CONSENT_STATUS.REJECTED,
       name: namePerson(consent),
       relationship: describeRelationship(consent, accountPatient),
       sent: consent.dateTime

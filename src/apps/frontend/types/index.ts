@@ -44,6 +44,8 @@ import type {
 import type { Fact } from "./fact";
 import type {
   CreateFamilyCareRequestParameters,
+  FamilyAccess,
+  FamilyAccessLevel,
   FamilyCareRequest,
   FamilyRelationship,
   ListFamilyCareConsentsParameters,
@@ -131,6 +133,8 @@ export {
   type DiagnosticReportPage,
   type DiagnosticReportSearch,
   type Fact,
+  type FamilyAccess,
+  type FamilyAccessLevel,
   type FamilyCareRequest,
   type FamilyRelationship,
   type FormerName,

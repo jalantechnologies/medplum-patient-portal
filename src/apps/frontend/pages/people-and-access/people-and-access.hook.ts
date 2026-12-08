@@ -12,8 +12,13 @@ import {
 } from "./family-member-summary";
 
 const usePeopleAndAccess = () => {
-  const { accountPatient, listPatients, patientListState, selectPatient } =
-    usePatientContext();
+  const {
+    accountPatient,
+    listPatients,
+    patientListState,
+    selectedPatient,
+    selectPatient,
+  } = usePatientContext();
   const { consentListState, listConsents } = useFamilyCareContext();
   const patientList = useReader(patientListState);
   const consentList = useReader(consentListState);
@@ -66,6 +71,7 @@ const usePeopleAndAccess = () => {
     isRequestDialogOpen,
     loadAccess,
     openRecord,
+    openRecordIdentifier: selectedPatient?.id,
     openRequestDialog,
     requests:
       accountPatient && hasAnswers

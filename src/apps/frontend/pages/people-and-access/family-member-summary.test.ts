@@ -1,15 +1,21 @@
-import { createReference, type WithId } from "@medplum/core";
+import {
+  createReference,
+  getReferenceString,
+  type WithId,
+} from "@medplum/core";
 import type { Consent, Patient } from "@medplum/fhirtypes";
 import { describe, expect, it } from "vitest";
 
 import {
   CODE_SYSTEM,
-  CONFIDENTIALITY,
   CONSENT_CODING,
   CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
+  CONTAINED_REFERENCE_PREFIX,
+  FAMILY_ACCESS_POLICY,
   FAMILY_ROLE,
   HUMAN_NAME_USE,
+  REFERENCE_HISTORY_SEGMENT,
   RESOURCE_TYPE,
 } from "../../constants/fhir";
 import { assertValidResource } from "../../test-medplum";
@@ -53,10 +59,12 @@ const createConsent = (
   return assertValidResource({
     resourceType: RESOURCE_TYPE.CONSENT,
     id: `synthetic-consent-${consentNumber}`,
+    meta: { lastUpdated: "2026-10-20T14:00:00Z" },
     status: CONSENT_STATUS.ACTIVE,
     scope: { coding: [CONSENT_CODING.PRIVACY_CONSENT] },
     category: [{ coding: [CONSENT_CODING.PATIENT_CONSENT] }],
     policyRule: { coding: [CONSENT_CODING.OPT_IN] },
+    policy: [{ uri: FAMILY_ACCESS_POLICY.FULL }],
     patient,
     dateTime: "2026-10-20T09:00:00-05:00",
     provision: {
@@ -74,11 +82,6 @@ const createConsent = (
 
 const summarizeOne = (consents: WithId<Consent>[], patient = theo) =>
   summarizeFamilyMembers(account, [account, patient], consents, NOW)[0];
-
-const resourceTypeClass = (code: string) => ({
-  system: CODE_SYSTEM.RESOURCE_TYPE,
-  code,
-});
 
 describe("summarizeFamilyMembers", () => {
   it("lists every record the account opens other than its own, by the name in use, in alphabetical order", () => {
@@ -103,12 +106,13 @@ describe("summarizeFamilyMembers", () => {
     ).toBe("Unnamed person");
   });
 
-  it("describes a record the clinic approved in full: the relationship, the basis, the whole record and when access ends", () => {
+  it("describes a record the clinic approved in full: the relationship, the basis, what the access covers and when it ends", () => {
     showDatesInTimeZone("America/Chicago");
 
     expect(
       summarizeOne([
         createConsent(createReference(theo), {
+          policy: [{ uri: FAMILY_ACCESS_POLICY.FULL }],
           sourceAttachment: { title: "Parent of a minor" },
           provision: {
             type: CONSENT_PROVISION_TYPE.PERMIT,
@@ -123,115 +127,141 @@ describe("summarizeFamilyMembers", () => {
         }),
       ]),
     ).toEqual({
+      access: {
+        coverage:
+          "Covers their whole record, apart from records the clinic marks restricted.",
+        level: "full",
+        status: "Full access",
+      },
       accessEnd: "Ends April 17, 2037",
       basis: "Parent of a minor",
-      covers: "Covers their whole record",
-      isLimited: false,
-      leavesOut: "Leaves out nothing the clinic has listed",
       name: "Theo Synthetic",
       patient: theo,
       relationship: "Your child",
     });
   });
 
-  it("describes limited access: the kinds of record it covers and those it leaves out, by kind and by label", () => {
-    const summary = summarizeOne([
-      createConsent(createReference(theo), {
-        provision: {
-          type: CONSENT_PROVISION_TYPE.PERMIT,
-          class: [
-            resourceTypeClass(RESOURCE_TYPE.APPOINTMENT),
-            resourceTypeClass(RESOURCE_TYPE.CARE_PLAN),
-            resourceTypeClass(RESOURCE_TYPE.APPOINTMENT),
-          ],
-          provision: [
-            {
-              type: CONSENT_PROVISION_TYPE.DENY,
-              securityLabel: [CONFIDENTIALITY.RESTRICTED],
-            },
-            {
-              type: CONSENT_PROVISION_TYPE.DENY,
-              class: [resourceTypeClass(RESOURCE_TYPE.GOAL)],
-              securityLabel: [
-                { system: CODE_SYSTEM.CONFIDENTIALITY, code: "V" },
-              ],
-            },
-            {
-              type: CONSENT_PROVISION_TYPE.PERMIT,
-              class: [resourceTypeClass(RESOURCE_TYPE.CONDITION)],
-            },
-          ],
-        },
-      }),
-    ]);
-
-    expect(summary.isLimited).toBe(true);
-    expect(summary.covers).toBe("Covers appointments and care plans");
-    expect(summary.leavesOut).toBe(
-      "Leaves out records marked restricted, goals, and records marked V",
-    );
+  it("describes limited access by the limited policy the clinic recorded", () => {
+    expect(
+      summarizeOne([
+        createConsent(createReference(theo), {
+          policy: [{ uri: FAMILY_ACCESS_POLICY.LIMITED }],
+        }),
+      ]).access,
+    ).toEqual({
+      coverage:
+        "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted. Leaves out every other kind of record.",
+      level: "limited",
+      status: "Limited access",
+    });
   });
 
-  it("names a kind of record the portal does not show by the clinic's own words, or its code", () => {
-    const summary = summarizeOne([
-      createConsent(createReference(theo), {
-        provision: {
-          type: CONSENT_PROVISION_TYPE.PERMIT,
-          class: [
-            resourceTypeClass(RESOURCE_TYPE.APPOINTMENT),
+  it.each([
+    ["no approval", []],
+    [
+      "an approval with no policy",
+      [createConsent(createReference(theo), { policy: undefined })],
+    ],
+    [
+      "an approval with a policy the portal does not know",
+      [
+        createConsent(createReference(theo), {
+          policy: [
             {
-              system: "https://fhir.pine-family-clinic.example/record-kinds",
-              code: "summary",
-              display: "shared summaries",
-            },
-            resourceTypeClass("DocumentReference"),
-          ],
-        },
-      }),
-    ]);
-
-    expect(summary.covers).toBe(
-      "Covers appointments, shared summaries, and DocumentReference",
-    );
-  });
-
-  it("counts access that only leaves things out as limited", () => {
-    const summary = summarizeOne([
-      createConsent(createReference(theo), {
-        provision: {
-          type: CONSENT_PROVISION_TYPE.PERMIT,
-          provision: [
-            {
-              type: CONSENT_PROVISION_TYPE.DENY,
-              securityLabel: [CONFIDENTIALITY.RESTRICTED],
+              uri: "https://fhir.pine-family-clinic.example/policies/guardian",
             },
           ],
-        },
-      }),
-    ]);
+        }),
+      ],
+    ],
+    [
+      "an approval that names both policies",
+      [
+        createConsent(createReference(theo), {
+          policy: [
+            { uri: FAMILY_ACCESS_POLICY.FULL },
+            { uri: FAMILY_ACCESS_POLICY.LIMITED },
+          ],
+        }),
+      ],
+    ],
+  ])(
+    "says the clinic has not recorded the access when it finds %s, rather than calling it full",
+    (_description, consents) => {
+      expect(summarizeOne(consents).access).toEqual({
+        coverage:
+          "The clinic has not recorded what this access covers, so a page that shows nothing from their record may be one the access leaves out.",
+        level: "unrecorded",
+        status: "Access not recorded by the clinic",
+      });
+    },
+  );
 
-    expect(summary.isLimited).toBe(true);
-    expect(summary.covers).toBe("Covers their whole record");
-    expect(summary.leavesOut).toBe("Leaves out records marked restricted");
+  it("reads the policy once when the clinic recorded it twice, and skips a policy with no address", () => {
+    expect(
+      summarizeOne([
+        createConsent(createReference(theo), {
+          policy: [
+            { authority: "https://fhir.pine-family-clinic.example" },
+            { uri: FAMILY_ACCESS_POLICY.LIMITED },
+            { uri: FAMILY_ACCESS_POLICY.LIMITED },
+          ],
+        }),
+      ]).access.level,
+    ).toBe("limited");
   });
 
-  it("uses the newest approval of a record that the clinic approved more than once", () => {
+  it("uses the approval the clinic changed last, whatever day the request was sent", () => {
     const summary = summarizeOne([
       createConsent(createReference(theo), {
-        dateTime: "2025-01-10T09:00:00-06:00",
+        dateTime: "2026-11-20T09:00:00-06:00",
+        meta: { lastUpdated: "2026-11-21T10:00:00Z" },
         sourceAttachment: { title: "Legal guardian" },
       }),
       createConsent(createReference(theo), {
-        dateTime: "2026-10-20T09:00:00-05:00",
+        dateTime: "2025-01-10T09:00:00-06:00",
+        meta: { lastUpdated: "2026-12-01T10:00:00Z" },
         sourceAttachment: { title: "Parent of a minor" },
       }),
       createConsent(createReference(theo), {
-        dateTime: "2026-01-05T09:00:00-06:00",
+        dateTime: "2026-12-05T09:00:00-06:00",
+        meta: { lastUpdated: "2026-01-05T10:00:00Z" },
         sourceAttachment: { title: "Foster parent" },
       }),
     ]);
 
     expect(summary.basis).toBe("Parent of a minor");
+  });
+
+  it.each([
+    ["a version", `${getReferenceString(theo)}/${REFERENCE_HISTORY_SEGMENT}/3`],
+    [
+      "the server's full address",
+      `https://fhir.example-medplum.test/fhir/R4/${getReferenceString(theo)}`,
+    ],
+  ])(
+    "matches an approval whose reference to the record carries %s",
+    (_description, reference) => {
+      expect(
+        summarizeOne([
+          createConsent(
+            { reference },
+            { sourceAttachment: { title: "Parent of a minor" } },
+          ),
+        ]).basis,
+      ).toBe("Parent of a minor");
+    },
+  );
+
+  it("does not match an approval about another kind of resource with the same identifier", () => {
+    expect(
+      summarizeOne([
+        createConsent(
+          { reference: `${RESOURCE_TYPE.PRACTITIONER}/${theo.id}` },
+          { sourceAttachment: { title: "Parent of a minor" } },
+        ),
+      ]).basis,
+    ).toBe("Not recorded by the clinic");
   });
 
   it("ignores requests, ended approvals and approvals for someone else", () => {
@@ -252,7 +282,7 @@ describe("summarizeFamilyMembers", () => {
     expect(summary.basis).toBe("Not recorded by the clinic");
     expect(summary.relationship).toBe("Relationship not recorded");
     expect(summary.accessEnd).toBe("No end date set");
-    expect(summary.isLimited).toBe(false);
+    expect(summary.access.level).toBe("unrecorded");
   });
 
   it("names the basis from the clinic's document when the clinic refers to one instead of attaching it", () => {
@@ -407,34 +437,45 @@ describe("summarizeFamilyMembers", () => {
       );
     },
   );
+
+  it("keeps access that ends at this very moment, since a period includes its end", () => {
+    showDatesInTimeZone("America/Chicago");
+
+    expect(withEnd(NOW.toISOString())).toBe("Ends December 8, 2026");
+    expect(withEnd(new Date(NOW.getTime() - 1).toISOString())).toBe(
+      "Due for review: access was set to end December 8, 2026",
+    );
+  });
 });
 
 describe("summarizeRequests", () => {
+  const PERSON = "person";
+  const personReference = {
+    reference: `${CONTAINED_REFERENCE_PREFIX}${PERSON}`,
+  };
+
   const createRequest = (overrides: Partial<Consent> = {}) =>
-    createConsent(
-      { reference: "#person" },
-      {
-        status: CONSENT_STATUS.PROPOSED,
-        contained: [
+    createConsent(personReference, {
+      status: CONSENT_STATUS.PROPOSED,
+      contained: [
+        {
+          resourceType: RESOURCE_TYPE.PATIENT,
+          id: PERSON,
+          name: [{ given: ["Robert"], family: "Synthetic" }],
+          birthDate: "1950-03-02",
+        },
+      ],
+      provision: {
+        type: CONSENT_PROVISION_TYPE.PERMIT,
+        actor: [
           {
-            resourceType: RESOURCE_TYPE.PATIENT,
-            id: "person",
-            name: [{ given: ["Robert"], family: "Synthetic" }],
-            birthDate: "1950-03-02",
+            role: { coding: [FAMILY_ROLE.CHILD] },
+            reference: createReference(account),
           },
         ],
-        provision: {
-          type: CONSENT_PROVISION_TYPE.PERMIT,
-          actor: [
-            {
-              role: { coding: [FAMILY_ROLE.CHILD] },
-              reference: createReference(account),
-            },
-          ],
-        },
-        ...overrides,
       },
-    );
+      ...overrides,
+    });
 
   it("lists each request still waiting for the clinic, with the person as the account described them and the day it was sent", () => {
     showDatesInTimeZone("America/Chicago");
@@ -443,6 +484,7 @@ describe("summarizeRequests", () => {
     expect(summarizeRequests(account, [request])).toEqual([
       {
         identifier: request.id,
+        isDeclined: false,
         name: "Robert Synthetic",
         relationship: "Your parent",
         sent: "Sent December 7, 2026",
@@ -450,14 +492,21 @@ describe("summarizeRequests", () => {
     ]);
   });
 
-  it("leaves out approved, ended and declined requests", () => {
+  it("lists a request the clinic declined as declined, so the account is told", () => {
     expect(
       summarizeRequests(account, [
-        createRequest({ status: CONSENT_STATUS.ACTIVE }),
-        createRequest({ status: CONSENT_STATUS.INACTIVE }),
         createRequest({ status: CONSENT_STATUS.REJECTED }),
-      ]),
-    ).toEqual([]);
+      ]).map(({ isDeclined, name }) => ({ isDeclined, name })),
+    ).toEqual([{ isDeclined: true, name: "Robert Synthetic" }]);
+  });
+
+  it.each([
+    CONSENT_STATUS.ACTIVE,
+    CONSENT_STATUS.DRAFT,
+    CONSENT_STATUS.ENTERED_IN_ERROR,
+    CONSENT_STATUS.INACTIVE,
+  ])("leaves out a request whose status is %s", (status) => {
+    expect(summarizeRequests(account, [createRequest({ status })])).toEqual([]);
   });
 
   it("names the person from the reference when the request holds no description of them, and says nothing of a day it does not have", () => {
@@ -470,7 +519,7 @@ describe("summarizeRequests", () => {
         }),
         createRequest({
           contained: undefined,
-          patient: { reference: "#person" },
+          patient: personReference,
         }),
       ]).map(({ name, sent }) => ({ name, sent })),
     ).toEqual([
@@ -485,7 +534,7 @@ describe("summarizeRequests", () => {
         contained: [
           {
             resourceType: RESOURCE_TYPE.PATIENT,
-            id: "person",
+            id: PERSON,
             name: [{ given: [given], family: "Synthetic" }],
           },
         ],

@@ -9,7 +9,7 @@
     },
     {
       "resourceType": "List",
-      "criteria": "List?subject=%patient",
+      "criteria": "List?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
       "interaction": ["search"]
     },
     {

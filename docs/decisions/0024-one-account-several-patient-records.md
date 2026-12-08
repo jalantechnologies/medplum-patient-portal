@@ -1,6 +1,6 @@
 # 0024. One account, several patient records
 
-Status: Accepted
+Status: Accepted; which policy opens a dependent's record, superseded by [0025](0025-family-care-requests-and-limited-access.md)
 Date: 2026-12-08
 
 ## Context

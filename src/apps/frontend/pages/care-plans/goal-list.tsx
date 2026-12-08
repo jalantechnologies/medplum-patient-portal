@@ -4,13 +4,13 @@ import type { FC } from "react";
 
 import {
   HealthRecordNoteParagraph,
+  RecordCardHeader,
   RecordDetail,
   RecordListTabContent,
 } from "../../components";
 import type { RecordListTab } from "../../types";
 import { joinDetails, omitRepeatedDetail } from "../../utilities";
 import type { GoalSummary } from "./goal-summary";
-import RecordCardHeader from "./record-card-header";
 
 interface GoalListProperties {
   tab: RecordListTab<GoalSummary>;

@@ -38,6 +38,7 @@ import type {
 } from "@medplum/fhirtypes";
 import { describe, expect, it } from "vitest";
 
+import familyAccessPolicy from "../../../../data/core/family-access-policy.json";
 import limitedFamilyAccessPolicy from "../../../../data/core/limited-family-access-policy.json";
 import patientAccessPolicy from "../../../../data/core/patient-access-policy.json";
 import {
@@ -56,6 +57,7 @@ import {
   CONSENT_CODING,
   CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
+  CONTAINED_REFERENCE_PREFIX,
   DIAGNOSTIC_REPORT_STATUS,
   FAMILY_ROLE,
   GOAL_ACHIEVEMENT_STATUS,
@@ -401,6 +403,12 @@ describe("patient access policy", () => {
   ): AccessPolicy =>
     fillPolicy(patientAccessPolicy as AccessPolicy, patient, accountPatient);
 
+  const fillFamilyPolicyFor = (
+    dependent: WithId<Patient>,
+    accountPatient: WithId<Patient>,
+  ): AccessPolicy =>
+    fillPolicy(familyAccessPolicy as AccessPolicy, dependent, accountPatient);
+
   const combinePolicies = (
     ...accessPolicies: AccessPolicy[]
   ): AccessPolicy => ({
@@ -520,7 +528,7 @@ describe("patient access policy", () => {
   it("lets an account search its own Patient and the Patient of a dependent its membership names, and no one else's", () => {
     const quinnWithHarperPolicy = combinePolicies(
       fillPolicyFor(quinn),
-      fillPolicyFor(harper),
+      fillFamilyPolicyFor(harper, quinn),
     );
 
     for (const patient of [quinn, harper]) {
@@ -536,7 +544,7 @@ describe("patient access policy", () => {
     (resourceType) => {
       const quinnWithHarperPolicy = combinePolicies(
         fillPolicyFor(quinn),
-        fillPolicyFor(harper),
+        fillFamilyPolicyFor(harper, quinn),
       );
 
       for (const patient of [quinn, harper]) {
@@ -574,6 +582,8 @@ describe("patient access policy", () => {
     },
   );
 
+  const REQUESTED_PERSON = "person";
+
   const buildRequest = (
     actor: WithId<Patient>,
     status: Consent["status"],
@@ -583,7 +593,14 @@ describe("patient access policy", () => {
     scope: { coding: [CONSENT_CODING.PRIVACY_CONSENT] },
     category: [{ coding: [CONSENT_CODING.PATIENT_CONSENT] }],
     policyRule: { coding: [CONSENT_CODING.OPT_IN] },
-    patient: createReference(rowan),
+    contained: [
+      {
+        resourceType: RESOURCE_TYPE.PATIENT,
+        id: REQUESTED_PERSON,
+        name: [{ given: ["Rowan"], family: "Synthetic" }],
+      },
+    ],
+    patient: { reference: `${CONTAINED_REFERENCE_PREFIX}${REQUESTED_PERSON}` },
     provision: {
       type: CONSENT_PROVISION_TYPE.PERMIT,
       actor: [
@@ -605,16 +622,17 @@ describe("patient access policy", () => {
     ) ?? [];
 
   const meetsWriteConstraints = (resource: Resource): boolean =>
-    listWriteConstraints(resource.resourceType).every((expression) =>
-      evalFhirPathTyped(expression, [toTypedValue(resource)], {
+    listWriteConstraints(resource.resourceType).every((expression) => {
+      const results = evalFhirPathTyped(expression, [toTypedValue(resource)], {
         "%after": toTypedValue(resource),
-      }).every(({ value }) => value === true),
-    );
+      });
+      return results.length === 1 && results[0].value === true;
+    });
 
   it("lets an account only create and search the family care requests that name it as actor, through its own entry and through a dependent's", () => {
     const quinnWithHarperPolicy = combinePolicies(
       fillPolicyFor(quinn),
-      fillPolicyFor(harper, quinn),
+      fillFamilyPolicyFor(harper, quinn),
     );
 
     expect(
@@ -653,41 +671,137 @@ describe("patient access policy", () => {
     }
   });
 
+  it("refuses a family care request that names a second actor, so no account can put a request on another patient's page", () => {
+    const request = buildRequest(quinn, CONSENT_STATUS.PROPOSED);
+
+    expect(
+      meetsWriteConstraints({
+        ...request,
+        provision: {
+          ...request.provision,
+          actor: [
+            ...(request.provision?.actor ?? []),
+            {
+              role: { coding: [FAMILY_ROLE.PARENT] },
+              reference: createReference(harper),
+            },
+          ],
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses a family care request about a patient already in the project, rather than the person the request itself describes", () => {
+    expect(
+      meetsWriteConstraints({
+        ...buildRequest(quinn, CONSENT_STATUS.PROPOSED),
+        patient: createReference(rowan),
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses a family care request with a nested provision, which could name another actor", () => {
+    const request = buildRequest(quinn, CONSENT_STATUS.PROPOSED);
+
+    expect(
+      meetsWriteConstraints({
+        ...request,
+        provision: {
+          ...request.provision,
+          provision: [
+            {
+              type: CONSENT_PROVISION_TYPE.PERMIT,
+              actor: [
+                {
+                  role: { coding: [FAMILY_ROLE.PARENT] },
+                  reference: createReference(harper),
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    ).toBe(false);
+  });
+
+  const labelRestricted = <Record extends Resource>(record: Record) => ({
+    ...record,
+    meta: { security: [CONFIDENTIALITY.RESTRICTED] },
+  });
+
+  describe("with full family access", () => {
+    const quinnWithHarperPolicy = combinePolicies(
+      fillPolicyFor(quinn),
+      fillFamilyPolicyFor(harper, quinn),
+    );
+
+    it("grants every resource type the portal's policy grants, apart from family care requests", () => {
+      expect(
+        [
+          ...new Set(
+            familyAccessPolicy.resource.map(({ resourceType }) => resourceType),
+          ),
+        ].toSorted(),
+      ).toEqual(
+        [...new Set(policyResourceTypes)]
+          .filter((resourceType) => resourceType !== RESOURCE_TYPE.CONSENT)
+          .toSorted(),
+      );
+    });
+
+    it.each(patientRecordTypes)(
+      "gives no access to the dependent's restricted %s records, and still gives the account its own",
+      (resourceType) => {
+        expect(
+          listAllowedInteractions(
+            labelRestricted(
+              buildRecordAbout[resourceType](createReference(harper)),
+            ),
+            quinnWithHarperPolicy,
+          ),
+        ).toEqual([]);
+        expect(
+          listAllowedInteractions(
+            labelRestricted(
+              buildRecordAbout[resourceType](createReference(quinn)),
+            ),
+            quinnWithHarperPolicy,
+          ),
+        ).toEqual([AccessPolicyInteraction.SEARCH]);
+      },
+    );
+  });
+
   describe("with limited family access", () => {
     const quinnWithLimitedHarperPolicy = combinePolicies(
       fillPolicyFor(quinn),
       fillPolicy(limitedFamilyAccessPolicy as AccessPolicy, harper, quinn),
     );
 
-    const labelRestricted = <Record extends Resource>(record: Record) => ({
-      ...record,
-      meta: { security: [CONFIDENTIALITY.RESTRICTED] },
-    });
+    const limitedRecordTypes = [RESOURCE_TYPE.APPOINTMENT, RESOURCE_TYPE.LIST];
 
-    it("lets an account search the dependent's Patient and appointments that are not restricted", () => {
+    it("lets an account search the dependent's Patient", () => {
       expect(
         listAllowedInteractions(harper, quinnWithLimitedHarperPolicy),
       ).toEqual([AccessPolicyInteraction.SEARCH]);
-      expect(
-        listAllowedInteractions(
-          buildRecordAbout[RESOURCE_TYPE.APPOINTMENT](createReference(harper)),
-          quinnWithLimitedHarperPolicy,
-        ),
-      ).toEqual([AccessPolicyInteraction.SEARCH]);
     });
 
-    it("gives no access to the dependent's restricted appointments", () => {
-      expect(
-        listAllowedInteractions(
-          labelRestricted(
-            buildRecordAbout[RESOURCE_TYPE.APPOINTMENT](
-              createReference(harper),
-            ),
+    it.each(limitedRecordTypes)(
+      "lets an account search the dependent's %s records that are not restricted, and not the restricted ones",
+      (resourceType) => {
+        const record = buildRecordAbout[resourceType](createReference(harper));
+
+        expect(
+          listAllowedInteractions(record, quinnWithLimitedHarperPolicy),
+        ).toEqual([AccessPolicyInteraction.SEARCH]);
+        expect(
+          listAllowedInteractions(
+            labelRestricted(record),
+            quinnWithLimitedHarperPolicy,
           ),
-          quinnWithLimitedHarperPolicy,
-        ),
-      ).toEqual([]);
-    });
+        ).toEqual([]);
+      },
+    );
 
     it("still gives the account its own restricted appointments", () => {
       expect(
@@ -703,8 +817,9 @@ describe("patient access policy", () => {
     it.each(
       patientRecordTypes.filter(
         (resourceType) =>
-          resourceType !== RESOURCE_TYPE.APPOINTMENT &&
-          resourceType !== RESOURCE_TYPE.LIST,
+          !limitedRecordTypes.some(
+            (limitedRecordType) => limitedRecordType === resourceType,
+          ),
       ),
     )("gives no access to the dependent's %s records", (resourceType) => {
       expect(

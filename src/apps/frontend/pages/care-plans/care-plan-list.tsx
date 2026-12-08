@@ -11,12 +11,12 @@ import type { FC } from "react";
 
 import {
   HealthRecordNoteParagraph,
+  RecordCardHeader,
   RecordDetail,
   RecordListTabContent,
 } from "../../components";
 import type { CarePlanSummary, RecordListTab } from "../../types";
 import { joinDetails, omitRepeatedDetail } from "../../utilities";
-import RecordCardHeader from "./record-card-header";
 
 interface CarePlanListProperties {
   onViewPlan: (identifier: string) => void;

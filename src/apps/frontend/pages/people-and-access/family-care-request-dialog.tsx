@@ -1,8 +1,6 @@
 import { Banner, KIND as BANNER_KIND } from "baseui/banner";
 import { Block } from "baseui/block";
 import { KIND as BUTTON_KIND } from "baseui/button";
-import { FormControl } from "baseui/form-control";
-import { Input } from "baseui/input";
 import {
   Modal,
   ModalBody,
@@ -12,14 +10,13 @@ import {
   ROLE,
   SIZE as MODAL_SIZE,
 } from "baseui/modal";
-import { Radio, RadioGroup } from "baseui/radio";
 import { ParagraphSmall } from "baseui/typography";
-import { useId, type FC } from "react";
-import { Controller } from "react-hook-form";
+import type { FC } from "react";
 
-import useFamilyCareRequestForm, {
-  RELATIONSHIP_CHOICES,
-} from "./family-care-request-form.hook";
+import BirthDateField from "./birth-date-field";
+import useFamilyCareRequestForm from "./family-care-request-form.hook";
+import PersonNameFields from "./person-name-fields";
+import RelationshipField from "./relationship-field";
 
 interface FamilyCareRequestDialogProperties {
   isOpen: boolean;
@@ -27,28 +24,14 @@ interface FamilyCareRequestDialogProperties {
   onSent: () => void;
 }
 
-const NAME_FIELDS = [
-  {
-    name: "firstName",
-    label: "Their first name",
-    testIdentifier: "family-care-first-name",
-  },
-  {
-    name: "lastName",
-    label: "Their last name",
-    testIdentifier: "family-care-last-name",
-  },
-] as const;
-
 const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
   isOpen,
   onClose,
   onSent,
 }) => {
-  const formIdentifier = useId();
-  const relationshipLabelIdentifier = `${formIdentifier}-relationship`;
   const {
     control,
+    inputReferences,
     isSendingRequest,
     requestError,
     resetRequest,
@@ -100,121 +83,20 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
               </Banner>
             </Block>
           ) : null}
-          <Controller
-            name="relationship"
+          <RelationshipField
             control={control}
-            render={({ field, fieldState }) => (
-              <FormControl
-                label={
-                  <span id={relationshipLabelIdentifier}>
-                    Who is the person?
-                  </span>
-                }
-                caption={fieldState.error?.message}
-                error={Boolean(fieldState.error)}
-                overrides={{
-                  Caption: {
-                    props: { "data-testid": "family-care-relationship-error" },
-                  },
-                }}
-              >
-                <RadioGroup
-                  name={field.name}
-                  value={field.value ?? ""}
-                  onChange={(event) =>
-                    field.onChange(event.currentTarget.value)
-                  }
-                  error={Boolean(fieldState.error)}
-                  disabled={isSendingRequest}
-                  aria-labelledby={relationshipLabelIdentifier}
-                  overrides={{
-                    RadioGroupRoot: {
-                      props: { "data-testid": "family-care-relationship" },
-                    },
-                  }}
-                >
-                  {RELATIONSHIP_CHOICES.map(({ label, value }) => (
-                    <Radio
-                      key={value}
-                      value={value}
-                      overrides={{
-                        Input: {
-                          props: {
-                            "data-testid": `family-care-relationship-${value}`,
-                          },
-                        },
-                      }}
-                    >
-                      {label}
-                    </Radio>
-                  ))}
-                </RadioGroup>
-              </FormControl>
-            )}
+            inputRef={inputReferences.relationship}
+            isDisabled={isSendingRequest}
           />
-          {NAME_FIELDS.map(({ label, name, testIdentifier }) => (
-            <Controller
-              key={name}
-              name={name}
-              control={control}
-              render={({ field, fieldState }) => (
-                <FormControl
-                  label={label}
-                  htmlFor={`${formIdentifier}-${name}`}
-                  caption={fieldState.error?.message}
-                  error={Boolean(fieldState.error)}
-                  overrides={{
-                    Caption: {
-                      props: { "data-testid": `${testIdentifier}-error` },
-                    },
-                  }}
-                >
-                  <Input
-                    id={`${formIdentifier}-${name}`}
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    disabled={isSendingRequest}
-                    overrides={{
-                      Input: { props: { "data-testid": testIdentifier } },
-                    }}
-                  />
-                </FormControl>
-              )}
-            />
-          ))}
-          <Controller
-            name="birthDate"
+          <PersonNameFields
             control={control}
-            render={({ field, fieldState }) => (
-              <FormControl
-                label="Their date of birth"
-                htmlFor={`${formIdentifier}-birth-date`}
-                caption={fieldState.error?.message}
-                error={Boolean(fieldState.error)}
-                overrides={{
-                  Caption: {
-                    props: { "data-testid": "family-care-birth-date-error" },
-                  },
-                }}
-              >
-                <Input
-                  id={`${formIdentifier}-birth-date`}
-                  name={field.name}
-                  type="date"
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  disabled={isSendingRequest}
-                  overrides={{
-                    Input: {
-                      props: { "data-testid": "family-care-birth-date" },
-                    },
-                  }}
-                />
-              </FormControl>
-            )}
+            inputReferences={inputReferences}
+            isDisabled={isSendingRequest}
+          />
+          <BirthDateField
+            control={control}
+            inputRef={inputReferences.birthDate}
+            isDisabled={isSendingRequest}
           />
         </ModalBody>
         <ModalFooter>
