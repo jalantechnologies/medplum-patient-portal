@@ -1,0 +1,453 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "timestamp": "2026-10-29T00:00:00-05:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:c41be5ba-5f7f-59e9-9d9b-2216e74e8f80",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.cedar-urgent-care.example"
+          }
+        ],
+        "name": "Cedar Urgent Care"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.cedar-urgent-care.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:abe7f886-4770-5bad-a69e-3ec1b899d1ba",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Practitioner",
+            "value": "jonah-pierce"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Jonah"], "family": "Pierce" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.cedar-urgent-care.example/Practitioner|jonah-pierce"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:34c0bee0-dd67-51b0-a096-f46330ccb9cb",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Cedar Urgent Care",
+        "address": {
+          "line": ["64 Sample Court"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:c41be5ba-5f7f-59e9-9d9b-2216e74e8f80",
+          "display": "Cedar Urgent Care"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.cedar-urgent-care.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Patient",
+            "value": "U-70342"
+          }
+        ],
+        "name": [{ "given": ["Liam"], "family": "Carter" }],
+        "telecom": [{ "system": "email", "value": "liam.carter@example.com" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient?identifier=https://fhir.cedar-urgent-care.example/Patient|U-70342"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8c043395-d3de-5f22-ac0e-63dfe0f05c75",
+      "resource": {
+        "resourceType": "List",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "urn:uuid:909f57e5-0f2e-51ec-969d-a7fd75d245bd"
+          }
+        ],
+        "status": "current",
+        "mode": "working",
+        "title": "Record sources",
+        "subject": {
+          "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+          "display": "Liam Carter"
+        },
+        "entry": [
+          {
+            "item": {
+              "reference": "urn:uuid:c41be5ba-5f7f-59e9-9d9b-2216e74e8f80",
+              "display": "Cedar Urgent Care"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "List?identifier=urn:ietf:rfc:3986|urn:uuid:909f57e5-0f2e-51ec-969d-a7fd75d245bd"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:2f7df3f7-e492-51ab-aba3-5f6585e24ae5",
+      "resource": {
+        "resourceType": "Condition",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Condition",
+            "value": "U-70342-strep-throat"
+          }
+        ],
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved",
+              "display": "Resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "43878008",
+              "display": "Streptococcal sore throat"
+            }
+          ],
+          "text": "Strep throat"
+        },
+        "subject": {
+          "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+          "display": "Liam Carter"
+        },
+        "onsetDateTime": "2026-09-15",
+        "abatementDateTime": "2026-09-27",
+        "recordedDate": "2026-09-17",
+        "recorder": {
+          "reference": "urn:uuid:abe7f886-4770-5bad-a69e-3ec1b899d1ba",
+          "display": "Dr. Jonah Pierce"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition?identifier=https://fhir.cedar-urgent-care.example/Condition|U-70342-strep-throat"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:9f3205cf-90f0-536c-b007-59ada9385967",
+      "resource": {
+        "resourceType": "Observation",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Observation",
+            "value": "U-70342-body-temperature"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8310-5",
+              "display": "Body temperature"
+            }
+          ],
+          "text": "Body temperature"
+        },
+        "subject": {
+          "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+          "display": "Liam Carter"
+        },
+        "effectiveDateTime": "2026-09-17T09:35:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:c41be5ba-5f7f-59e9-9d9b-2216e74e8f80",
+            "display": "Cedar Urgent Care"
+          }
+        ],
+        "valueQuantity": {
+          "value": 101.5,
+          "unit": "°F",
+          "system": "http://unitsofmeasure.org",
+          "code": "[degF]"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation?identifier=https://fhir.cedar-urgent-care.example/Observation|U-70342-body-temperature"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:842d6e83-88de-5971-8d95-0fc3e615129c",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/DiagnosticReport",
+            "value": "U-70342-rapid-strep-report"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "LAB",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "78012-2",
+              "display": "Streptococcus pyogenes Ag [Presence] in Throat by Rapid immunoassay"
+            }
+          ],
+          "text": "Rapid strep test"
+        },
+        "subject": {
+          "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+          "display": "Liam Carter"
+        },
+        "effectiveDateTime": "2026-09-17T09:40:00-05:00",
+        "issued": "2026-09-17T09:55:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:c41be5ba-5f7f-59e9-9d9b-2216e74e8f80",
+            "display": "Cedar Urgent Care"
+          }
+        ],
+        "result": [
+          {
+            "reference": "urn:uuid:33b98d27-e03d-58bb-b94c-41b3b5f7d1e8",
+            "display": "Rapid strep test"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport?identifier=https://fhir.cedar-urgent-care.example/DiagnosticReport|U-70342-rapid-strep-report"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:33b98d27-e03d-58bb-b94c-41b3b5f7d1e8",
+      "resource": {
+        "resourceType": "Observation",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Observation",
+            "value": "U-70342-rapid-strep"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "78012-2",
+              "display": "Streptococcus pyogenes Ag [Presence] in Throat by Rapid immunoassay"
+            }
+          ],
+          "text": "Rapid strep test"
+        },
+        "subject": {
+          "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+          "display": "Liam Carter"
+        },
+        "effectiveDateTime": "2026-09-17T09:40:00-05:00",
+        "issued": "2026-09-17T09:55:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:c41be5ba-5f7f-59e9-9d9b-2216e74e8f80",
+            "display": "Cedar Urgent Care"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "10828004",
+              "display": "Positive"
+            }
+          ],
+          "text": "Positive"
+        },
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "POS",
+                "display": "Positive"
+              }
+            ]
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation?identifier=https://fhir.cedar-urgent-care.example/Observation|U-70342-rapid-strep"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:09027454-55b3-58f1-b26b-ad308c9b7e07",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/MedicationRequest",
+            "value": "U-70342-amoxicillin-capsule"
+          }
+        ],
+        "status": "completed",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "308191",
+              "display": "amoxicillin 500 MG Oral Capsule"
+            }
+          ],
+          "text": "Amoxicillin 500 mg capsule"
+        },
+        "subject": {
+          "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+          "display": "Liam Carter"
+        },
+        "authoredOn": "2026-09-17",
+        "requester": {
+          "reference": "urn:uuid:abe7f886-4770-5bad-a69e-3ec1b899d1ba",
+          "display": "Dr. Jonah Pierce"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:2f7df3f7-e492-51ab-aba3-5f6585e24ae5",
+            "display": "Strep throat"
+          }
+        ],
+        "dosageInstruction": [
+          {
+            "text": "Take one capsule by mouth twice daily for 10 days, until all are gone."
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationRequest?identifier=https://fhir.cedar-urgent-care.example/MedicationRequest|U-70342-amoxicillin-capsule"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:c0574514-7d54-563d-83ed-9aa81e3f7ade",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.cedar-urgent-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.cedar-urgent-care.example/Appointment",
+            "value": "U-70342-sore-throat-visit"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Sore throat visit",
+        "start": "2026-09-17T09:30:00-05:00",
+        "end": "2026-09-17T10:00:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:e2d9aab4-d0d7-572c-a85e-8e5670aa81ff",
+              "display": "Liam Carter"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:abe7f886-4770-5bad-a69e-3ec1b899d1ba",
+              "display": "Dr. Jonah Pierce"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:34c0bee0-dd67-51b0-a096-f46330ccb9cb",
+              "display": "Cedar Urgent Care"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.cedar-urgent-care.example/Appointment|U-70342-sore-throat-visit"
+      }
+    }
+  ]
+}

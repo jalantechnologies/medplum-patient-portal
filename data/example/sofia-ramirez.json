@@ -1,0 +1,396 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "timestamp": "2026-10-29T00:00:00-05:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.oak-dermatology.example"
+          }
+        ],
+        "name": "Oak Dermatology",
+        "address": [{ "line": ["120 Example Lane"], "city": "Austin" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.oak-dermatology.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Practitioner",
+            "value": "mira-chen"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Mira"], "family": "Chen" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.oak-dermatology.example/Practitioner|mira-chen"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Oak Dermatology",
+        "address": {
+          "line": ["120 Example Lane"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.oak-dermatology.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Patient",
+            "value": "D-28406"
+          }
+        ],
+        "name": [{ "given": ["Sofia"], "family": "Ramirez" }],
+        "telecom": [{ "system": "email", "value": "sofia.ramirez@example.com" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient?identifier=https://fhir.oak-dermatology.example/Patient|D-28406"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:ab105665-a781-55c6-8ede-ae5b421d42e8",
+      "resource": {
+        "resourceType": "List",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "urn:uuid:9930ba8a-16d8-5927-8216-70b820c84444"
+          }
+        ],
+        "status": "current",
+        "mode": "working",
+        "title": "Record sources",
+        "subject": {
+          "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+          "display": "Sofia Ramirez"
+        },
+        "entry": [
+          {
+            "item": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "List?identifier=urn:ietf:rfc:3986|urn:uuid:9930ba8a-16d8-5927-8216-70b820c84444"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:2059a322-05bd-5da1-9ff5-80686243941a",
+      "resource": {
+        "resourceType": "Condition",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Condition",
+            "value": "D-28406-acne"
+          }
+        ],
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "88616000",
+              "display": "Acne vulgaris"
+            }
+          ],
+          "text": "Acne"
+        },
+        "subject": {
+          "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+          "display": "Sofia Ramirez"
+        },
+        "recordedDate": "2026-10-20",
+        "recorder": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition?identifier=https://fhir.oak-dermatology.example/Condition|D-28406-acne"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1b3df87b-98f1-5839-bba6-28acb5630d42",
+      "resource": {
+        "resourceType": "CarePlan",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/CarePlan",
+            "value": "D-28406-acne-follow-up"
+          }
+        ],
+        "status": "active",
+        "intent": "plan",
+        "title": "Acne follow-up",
+        "description": "Use the prescribed gel each evening and come back in two weeks, so the clinician can review how your skin responds before changing anything.",
+        "subject": {
+          "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+          "display": "Sofia Ramirez"
+        },
+        "period": { "start": "2026-10-20" },
+        "author": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        },
+        "addresses": [
+          {
+            "reference": "urn:uuid:2059a322-05bd-5da1-9ff5-80686243941a",
+            "display": "Acne"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CarePlan?identifier=https://fhir.oak-dermatology.example/CarePlan|D-28406-acne-follow-up"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a7b5e262-b588-530b-801c-14e4c9c1eb15",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/MedicationRequest",
+            "value": "D-28406-adapalene-gel"
+          }
+        ],
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "307731",
+              "display": "adapalene 0.001 MG/MG Topical Gel"
+            }
+          ],
+          "text": "Adapalene 0.1% gel"
+        },
+        "subject": {
+          "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+          "display": "Sofia Ramirez"
+        },
+        "authoredOn": "2026-10-20",
+        "requester": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:2059a322-05bd-5da1-9ff5-80686243941a",
+            "display": "Acne"
+          }
+        ],
+        "dosageInstruction": [
+          { "text": "Apply a pea-sized amount in the evening, as prescribed." }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationRequest?identifier=https://fhir.oak-dermatology.example/MedicationRequest|D-28406-adapalene-gel"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8e0f324a-1b1b-509e-a17f-f60e9895fe56",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Appointment",
+            "value": "D-28406-acne-visit"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Acne visit",
+        "start": "2026-10-20T11:00:00-05:00",
+        "end": "2026-10-20T11:30:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+              "display": "Sofia Ramirez"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|D-28406-acne-visit"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:0651f7d3-1593-5f8b-9185-953d7555d457",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Appointment",
+            "value": "D-28406-acne-follow-up"
+          }
+        ],
+        "status": "booked",
+        "description": "Acne follow-up",
+        "start": "2026-11-04T11:00:00-06:00",
+        "end": "2026-11-04T11:30:00-06:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+              "display": "Sofia Ramirez"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
+          }
+        ],
+        "patientInstruction": "Bring the gel you use, and note any changes in your skin since your last visit."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|D-28406-acne-follow-up"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:6d53dc42-1dfd-5ae7-855d-27e76df9c2d6",
+      "resource": {
+        "resourceType": "CareTeam",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/CareTeam",
+            "value": "D-28406-acne-care-team"
+          }
+        ],
+        "status": "active",
+        "name": "Acne care team",
+        "subject": {
+          "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+          "display": "Sofia Ramirez"
+        },
+        "period": { "start": "2026-10-20" },
+        "participant": [
+          {
+            "role": [{ "text": "Dermatologist" }],
+            "member": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "onBehalfOf": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          },
+          {
+            "role": [{ "text": "Patient" }],
+            "member": {
+              "reference": "urn:uuid:a9ab5232-b86c-53fc-8f1a-0bfe3729918a",
+              "display": "Sofia Ramirez"
+            }
+          }
+        ],
+        "managingOrganization": [
+          {
+            "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+            "display": "Oak Dermatology"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CareTeam?identifier=https://fhir.oak-dermatology.example/CareTeam|D-28406-acne-care-team"
+      }
+    }
+  ]
+}

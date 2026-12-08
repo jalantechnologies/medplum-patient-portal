@@ -109,7 +109,7 @@ The [design prototype](https://patientportal.jjalan.chatgpt.site/) shows the int
 - **Context:** A developer wants to try the portal or build on it.
 - **Steps:**
   1. They [run Medplum locally](https://www.medplum.com/docs/contributing/run-the-stack).
-  2. They install the portal, load the example patient with `npm run load:example`, and start it with `npm run serve`.
+  2. They install the portal, load the example patients with `npm run load:example`, and start it with `npm run serve`.
   3. They sign in as Eleanor Walsh.
 - **Expected outcome:** Eleanor's records from four sources appear on every page, each with its source.
 

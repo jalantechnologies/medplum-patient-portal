@@ -1,0 +1,747 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "timestamp": "2026-10-29T00:00:00-05:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.oak-dermatology.example"
+          }
+        ],
+        "name": "Oak Dermatology",
+        "address": [{ "line": ["120 Example Lane"], "city": "Austin" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.oak-dermatology.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.harbor-laboratory.example"
+          }
+        ],
+        "name": "Harbor Laboratory"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.harbor-laboratory.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.maple-dental.example"
+          }
+        ],
+        "name": "Maple Dental"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.maple-dental.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Practitioner",
+            "value": "mira-chen"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Mira"], "family": "Chen" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.oak-dermatology.example/Practitioner|mira-chen"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Practitioner",
+            "value": "lena-park"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Lena"], "family": "Park" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.maple-dental.example/Practitioner|lena-park"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Oak Dermatology",
+        "address": {
+          "line": ["120 Example Lane"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.oak-dermatology.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:9e7d2b14-3c6f-4a85-b1e0-2f8a4d6c7b02",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Harbor Laboratory",
+        "address": {
+          "line": ["45 Sample Street"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+          "display": "Harbor Laboratory"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.harbor-laboratory.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Maple Dental",
+        "address": {
+          "line": ["300 Placeholder Avenue"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+          "display": "Maple Dental"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.maple-dental.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Patient",
+            "value": "D-17259"
+          },
+          {
+            "system": "https://fhir.harbor-laboratory.example/Patient",
+            "value": "L-55190"
+          },
+          {
+            "system": "https://fhir.maple-dental.example/Patient",
+            "value": "M-2864"
+          }
+        ],
+        "name": [{ "given": ["Grace"], "family": "Adeyemi" }],
+        "telecom": [{ "system": "email", "value": "grace.adeyemi@example.com" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient?identifier=https://fhir.oak-dermatology.example/Patient|D-17259"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3d24eb9e-1f4f-53bd-9a1d-c34c11c2f8b6",
+      "resource": {
+        "resourceType": "List",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "urn:uuid:2a2958a8-c946-5a1c-b7b6-6cdc6524a41a"
+          }
+        ],
+        "status": "current",
+        "mode": "working",
+        "title": "Record sources",
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "entry": [
+          {
+            "item": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          },
+          {
+            "item": {
+              "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+              "display": "Harbor Laboratory"
+            }
+          },
+          {
+            "item": {
+              "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+              "display": "Maple Dental"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "List?identifier=urn:ietf:rfc:3986|urn:uuid:2a2958a8-c946-5a1c-b7b6-6cdc6524a41a"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a037c0f9-c67e-5fcb-8cf5-186d5e359d12",
+      "resource": {
+        "resourceType": "Condition",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Condition",
+            "value": "D-17259-contact-dermatitis"
+          }
+        ],
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved",
+              "display": "Resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "40275004",
+              "display": "Contact dermatitis"
+            }
+          ],
+          "text": "Contact dermatitis"
+        },
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "abatementDateTime": "2025-06-11",
+        "recordedDate": "2025-05-14",
+        "recorder": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition?identifier=https://fhir.oak-dermatology.example/Condition|D-17259-contact-dermatitis"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:01a19c01-9761-5777-af2c-3be5e179176b",
+      "resource": {
+        "resourceType": "CarePlan",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/CarePlan",
+            "value": "D-17259-dermatitis-care"
+          }
+        ],
+        "status": "completed",
+        "intent": "plan",
+        "title": "Dermatitis care",
+        "description": "Avoid the soap that caused the rash, and use the prescribed cream until the skin clears.",
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "period": { "start": "2025-05-14", "end": "2025-06-11" },
+        "author": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        },
+        "addresses": [
+          {
+            "reference": "urn:uuid:a037c0f9-c67e-5fcb-8cf5-186d5e359d12",
+            "display": "Contact dermatitis"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CarePlan?identifier=https://fhir.oak-dermatology.example/CarePlan|D-17259-dermatitis-care"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:4055cb8f-e302-5829-a1ac-8a441b022c81",
+      "resource": {
+        "resourceType": "CarePlan",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/CarePlan",
+            "value": "M-2864-dental-checkup"
+          }
+        ],
+        "status": "completed",
+        "intent": "plan",
+        "title": "Dental checkup",
+        "description": "Completed dental checkup. No current dental treatment plan was included.",
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "period": { "start": "2025-04-08", "end": "2025-04-08" },
+        "author": {
+          "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+          "display": "Dr. Lena Park"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CarePlan?identifier=https://fhir.maple-dental.example/CarePlan|M-2864-dental-checkup"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8d681521-b824-5087-b6a0-ac15dc96040c",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/MedicationRequest",
+            "value": "D-17259-hydrocortisone-cream"
+          }
+        ],
+        "status": "completed",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "106258",
+              "display": "hydrocortisone 10 MG/ML Topical Cream"
+            }
+          ],
+          "text": "Hydrocortisone 1% cream"
+        },
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "authoredOn": "2025-05-14",
+        "requester": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:a037c0f9-c67e-5fcb-8cf5-186d5e359d12",
+            "display": "Contact dermatitis"
+          }
+        ],
+        "dosageInstruction": [
+          {
+            "text": "Apply a thin layer to the affected skin twice daily for up to 7 days."
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationRequest?identifier=https://fhir.oak-dermatology.example/MedicationRequest|D-17259-hydrocortisone-cream"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:ca9882ee-6d55-58d5-bac9-353be9b54a8f",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/DiagnosticReport",
+            "value": "L-55190-hemoglobin-report"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "LAB",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "Hemoglobin [Mass/volume] in Blood"
+            }
+          ],
+          "text": "Hemoglobin"
+        },
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "effectiveDateTime": "2026-10-18",
+        "issued": "2026-10-19T09:00:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+            "display": "Harbor Laboratory"
+          }
+        ],
+        "result": [
+          {
+            "reference": "urn:uuid:dc4093a6-6303-5ea7-8be9-9d7f0907fa97",
+            "display": "Hemoglobin"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport?identifier=https://fhir.harbor-laboratory.example/DiagnosticReport|L-55190-hemoglobin-report"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:dc4093a6-6303-5ea7-8be9-9d7f0907fa97",
+      "resource": {
+        "resourceType": "Observation",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/Observation",
+            "value": "L-55190-hemoglobin"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "Hemoglobin [Mass/volume] in Blood"
+            }
+          ],
+          "text": "Hemoglobin"
+        },
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "effectiveDateTime": "2026-10-18",
+        "issued": "2026-10-19T09:00:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+            "display": "Harbor Laboratory"
+          }
+        ],
+        "valueQuantity": {
+          "value": 13.1,
+          "unit": "g/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "g/dL"
+        },
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "N",
+                "display": "Normal"
+              }
+            ]
+          }
+        ],
+        "referenceRange": [
+          {
+            "low": {
+              "value": 12,
+              "unit": "g/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "g/dL"
+            },
+            "high": {
+              "value": 16,
+              "unit": "g/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "g/dL"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation?identifier=https://fhir.harbor-laboratory.example/Observation|L-55190-hemoglobin"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:e54bc34d-62cb-5dcf-b1e3-8db4e6fa7a5e",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Appointment",
+            "value": "M-2864-dental-checkup"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Dental checkup",
+        "start": "2025-04-08T10:00:00-05:00",
+        "end": "2025-04-08T10:45:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+              "display": "Grace Adeyemi"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+              "display": "Dr. Lena Park"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+              "display": "Maple Dental"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.maple-dental.example/Appointment|M-2864-dental-checkup"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:147d2d0d-953f-5c0d-bfcb-d06eb624c7a0",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Appointment",
+            "value": "D-17259-dermatitis-visit"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Dermatitis visit",
+        "start": "2025-05-14T11:00:00-05:00",
+        "end": "2025-05-14T11:30:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+              "display": "Grace Adeyemi"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|D-17259-dermatitis-visit"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:0cd3f829-6a31-5990-bd59-199379e32d77",
+      "resource": {
+        "resourceType": "CareTeam",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/CareTeam",
+            "value": "D-17259-dermatology-care-team"
+          }
+        ],
+        "status": "active",
+        "name": "Dermatology care team",
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "period": { "start": "2025-05-14" },
+        "participant": [
+          {
+            "role": [{ "text": "Dermatologist" }],
+            "member": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "onBehalfOf": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          },
+          {
+            "role": [{ "text": "Patient" }],
+            "member": {
+              "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+              "display": "Grace Adeyemi"
+            }
+          }
+        ],
+        "managingOrganization": [
+          {
+            "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+            "display": "Oak Dermatology"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CareTeam?identifier=https://fhir.oak-dermatology.example/CareTeam|D-17259-dermatology-care-team"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:f16bb23e-6f26-5265-a947-20f4435889a5",
+      "resource": {
+        "resourceType": "CareTeam",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/CareTeam",
+            "value": "M-2864-dental-care-team"
+          }
+        ],
+        "status": "active",
+        "name": "Dental care team",
+        "subject": {
+          "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+          "display": "Grace Adeyemi"
+        },
+        "period": { "start": "2025-04-08" },
+        "participant": [
+          {
+            "role": [{ "text": "Dentist" }],
+            "member": {
+              "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+              "display": "Dr. Lena Park"
+            },
+            "onBehalfOf": {
+              "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+              "display": "Maple Dental"
+            }
+          },
+          {
+            "role": [{ "text": "Patient" }],
+            "member": {
+              "reference": "urn:uuid:8a2b9ca8-d455-560e-95b0-0cb3f29eac7f",
+              "display": "Grace Adeyemi"
+            }
+          }
+        ],
+        "managingOrganization": [
+          {
+            "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+            "display": "Maple Dental"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CareTeam?identifier=https://fhir.maple-dental.example/CareTeam|M-2864-dental-care-team"
+      }
+    }
+  ]
+}

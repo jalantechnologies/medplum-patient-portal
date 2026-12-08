@@ -16,9 +16,10 @@ import type {
   Patient,
   Project,
   ProjectMembership,
-  Reference,
   User,
 } from "@medplum/fhirtypes";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 import {
   RESOURCE_TYPE,
@@ -27,24 +28,25 @@ import {
 } from "../src/apps/frontend/constants/fhir.ts";
 import {
   assertEveryEntrySucceeded,
+  type ExampleBundle,
   findPatient,
   moveDatesToDay,
   type PatientName,
+  readPatientEmail,
   readPatientName,
 } from "./example-data.ts";
 
 export interface ExampleSettings {
   clientIdentifier: string;
   clientSecret: string;
-  patientEmail: string;
   patientPassword: string;
   portalProjectIdentifier: string;
   serverAddress: string;
 }
 
 export interface LoadExampleDataParameters {
-  bundle: Bundle;
   day: Temporal.PlainDate;
+  exampleBundles: ExampleBundle[];
   medplumClient: MedplumClient;
   report: (message: string) => void;
   settings: ExampleSettings;
@@ -55,15 +57,27 @@ interface ReadSettingsParameters {
   mode: string;
 }
 
-interface AccountParameters {
+interface ExamplePatient {
+  bundle: Bundle;
+  email: string;
+  filePath: string;
+  name: PatientName;
+}
+
+interface PortalProject {
+  accessPolicy: WithId<AccessPolicy>;
+  project: WithId<Project>;
+}
+
+interface AccountParameters extends PortalProject {
+  examplePatient: ExamplePatient;
   medplumClient: MedplumClient;
   patient: WithId<Patient>;
-  patientName: PatientName;
-  project: WithId<Project>;
   settings: ExampleSettings;
 }
 
 interface SignInParameters {
+  examplePatient: ExamplePatient;
   medplumClient: MedplumClient;
   membership: WithId<ProjectMembership>;
   project: WithId<Project>;
@@ -78,23 +92,22 @@ export const DEVELOPMENT_MODE = "development";
 
 const DEVELOPMENT_SETTINGS_FILE = ".env.local";
 
+const PORTAL_ACCESS_POLICY_FILE = "data/core/patient-access-policy.json";
+
 const SET_PASSWORD_PATH = "admin/projects/setpassword";
 
 const VARIABLE_NAME = {
   CLIENT_IDENTIFIER: "MEDPLUM_CLIENT_IDENTIFIER",
   CLIENT_SECRET: "MEDPLUM_CLIENT_SECRET",
-  PATIENT_EMAIL: "EXAMPLE_PATIENT_EMAIL",
   PATIENT_PASSWORD: "EXAMPLE_PATIENT_PASSWORD",
   PROJECT_IDENTIFIER: "VITE_MEDPLUM_PROJECT_IDENTIFIER",
   SERVER_ADDRESS: "VITE_MEDPLUM_SERVER_ADDRESS",
 } as const;
 
-const ACCOUNT_INVITED_MESSAGE = "Invited the example patient.";
-const ACCOUNT_FOUND_MESSAGE = "The example patient already has an account.";
 const MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE =
-  "Turned off the multi-factor authentication on her account.";
-const PASSWORD_SET_MESSAGE = `Set her password to ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
-const SIGN_IN_INSTRUCTION = `Sign in to the portal with ${VARIABLE_NAME.PATIENT_EMAIL} and ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
+  "Turned off the multi-factor authentication on their account.";
+const PASSWORD_SET_MESSAGE = `Set their password to ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
+const SIGN_IN_INSTRUCTION = `Sign in to the portal with any of these emails and ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
 
 const nameSettingsFile = (mode: string): string =>
   mode === DEVELOPMENT_MODE ? DEVELOPMENT_SETTINGS_FILE : `.env.${mode}.local`;
@@ -115,13 +128,63 @@ export const readSettings = ({
   return {
     clientIdentifier: readRequiredVariable(VARIABLE_NAME.CLIENT_IDENTIFIER),
     clientSecret: readRequiredVariable(VARIABLE_NAME.CLIENT_SECRET),
-    patientEmail: readRequiredVariable(VARIABLE_NAME.PATIENT_EMAIL),
     patientPassword: readRequiredVariable(VARIABLE_NAME.PATIENT_PASSWORD),
     portalProjectIdentifier: readRequiredVariable(
       VARIABLE_NAME.PROJECT_IDENTIFIER,
     ),
     serverAddress: readRequiredVariable(VARIABLE_NAME.SERVER_ADDRESS),
   };
+};
+
+const formatPatientName = ({ firstName, lastName }: PatientName): string =>
+  `${firstName} ${lastName}`;
+
+const describeExamplePatient = ({ filePath, name }: ExamplePatient): string =>
+  `${formatPatientName(name)} in ${filePath}`;
+
+const readExamplePatient = (
+  { bundle, filePath }: ExampleBundle,
+  day: Temporal.PlainDate,
+): ExamplePatient => {
+  try {
+    return {
+      bundle: moveDatesToDay(bundle, day),
+      email: readPatientEmail(bundle),
+      filePath,
+      name: readPatientName(bundle),
+    };
+  } catch (error) {
+    throw new Error(
+      `Loading stopped before writing anything, at ${filePath}: ${normalizeErrorString(error)}`,
+      { cause: error },
+    );
+  }
+};
+
+const assertEveryEmailIsOwn = (examplePatients: ExamplePatient[]): void => {
+  for (const examplePatient of examplePatients) {
+    const email = examplePatient.email.toLowerCase();
+    const otherPatient = examplePatients.find(
+      (candidate) =>
+        candidate !== examplePatient && candidate.email.toLowerCase() === email,
+    );
+    if (otherPatient) {
+      throw new Error(
+        `${describeExamplePatient(examplePatient)} and ${describeExamplePatient(otherPatient)} have the same email, ${email}, and each needs an account of their own. Give each patient their own email.`,
+      );
+    }
+  }
+};
+
+const readExamplePatients = (
+  exampleBundles: ExampleBundle[],
+  day: Temporal.PlainDate,
+): ExamplePatient[] => {
+  const examplePatients = exampleBundles.map((exampleBundle) =>
+    readExamplePatient(exampleBundle, day),
+  );
+  assertEveryEmailIsOwn(examplePatients);
+  return examplePatients;
 };
 
 const readPortalProject = async (
@@ -137,32 +200,83 @@ const readPortalProject = async (
   return medplumClient.readResource(RESOURCE_TYPE.PROJECT, projectIdentifier);
 };
 
-const findPatientAccessPolicy = (
-  project: Project,
-): Reference<AccessPolicy> | undefined =>
-  project.defaultAccessPolicies?.find(
-    ({ profileType }) => profileType === RESOURCE_TYPE.PATIENT,
-  )?.accessPolicy ?? project.defaultPatientAccessPolicy;
-
-const assertPatientsGetAccessPolicy = (project: Project): void => {
-  if (!findPatientAccessPolicy(project)) {
+const readPortalAccessPolicyName = async (): Promise<string> => {
+  const { name } = JSON.parse(
+    await readFile(
+      join(import.meta.dirname, "..", PORTAL_ACCESS_POLICY_FILE),
+      "utf8",
+    ),
+  ) as AccessPolicy;
+  if (!name) {
     throw new Error(
-      `Project ${project.name} gives invited patients no access policy, so the example patient could read every record in it. Set the portal's policy up as the README's "Patient access" section describes, then load again.`,
+      `${PORTAL_ACCESS_POLICY_FILE} needs a name: the loader finds the portal's policy in the project by it.`,
     );
   }
+  return name;
 };
 
-const hasAccessPolicy = ({
-  accessPolicy,
-  access,
-}: ProjectMembership): boolean => Boolean(accessPolicy || access?.length);
+const describeAccessPolicyCount = (count: number): string =>
+  count === 0 ? "no access policy" : `${count} access policies`;
 
-const assertMembershipHasAccessPolicy = (
-  membership: ProjectMembership,
-): void => {
-  if (!hasAccessPolicy(membership)) {
+const findPortalAccessPolicy = async (
+  medplumClient: MedplumClient,
+  project: WithId<Project>,
+): Promise<WithId<AccessPolicy>> => {
+  const name = await readPortalAccessPolicyName();
+  const searchRequest: SearchRequest<AccessPolicy> = {
+    resourceType: RESOURCE_TYPE.ACCESS_POLICY,
+    filters: [
+      {
+        code: SEARCH_PARAMETER.NAME,
+        operator: Operator.EXACT,
+        value: escapeSearchValue(name),
+      },
+    ],
+  };
+  const accessPolicies = await medplumClient.searchResources(
+    searchRequest.resourceType,
+    formatSearchQuery(searchRequest),
+  );
+  if (accessPolicies.length !== 1) {
     throw new Error(
-      `The example patient's records loaded, but her account has no access policy, so she can read every record in the project. Give her project membership the portal's policy, as the README's "Patient access" section describes, then load again.`,
+      `Project ${project.name} has ${describeAccessPolicyCount(accessPolicies.length)} named "${name}", the name in ${PORTAL_ACCESS_POLICY_FILE}, so the example patients were not loaded: each one's account needs the portal's policy. Keep exactly one, set up as the README's "Patient access" section describes, then load again.`,
+    );
+  }
+  return accessPolicies[0];
+};
+
+const listMembershipAccessPolicies = ({
+  accessPolicy,
+  access = [],
+}: ProjectMembership): (string | undefined)[] => [
+  ...(accessPolicy ? [accessPolicy.reference] : []),
+  ...access.map(({ policy }) => policy.reference),
+];
+
+const assertMembershipHasOnlyPortalAccessPolicy = (
+  membership: ProjectMembership,
+  { accessPolicy, examplePatient }: AccountParameters,
+): void => {
+  const membershipAccessPolicies = listMembershipAccessPolicies(membership);
+  const patientName = formatPatientName(examplePatient.name);
+  if (membershipAccessPolicies.length === 0) {
+    throw new Error(
+      `${patientName}'s records loaded, but their account has no access policy, so they can read every record in the project. Give their project membership the portal's policy, as the README's "Patient access" section describes, then load again.`,
+    );
+  }
+  if (membership.admin) {
+    throw new Error(
+      `${patientName}'s records loaded, but their account is a project admin, which lets them change the portal's access policy and every membership in the project, so their sign-in was left as it is. Uncheck "Admin" on their project membership, then load again.`,
+    );
+  }
+  const portalAccessPolicy = getReferenceString(accessPolicy);
+  if (
+    membershipAccessPolicies.some(
+      (membershipAccessPolicy) => membershipAccessPolicy !== portalAccessPolicy,
+    )
+  ) {
+    throw new Error(
+      `${patientName}'s records loaded, but their account has an access policy other than the portal's "${accessPolicy.name}", which may let them read or change records the portal's policy keeps from them, so their sign-in was left as it is. Give their project membership only the portal's policy, as the README's "Patient access" section describes, then load again.`,
     );
   }
 };
@@ -214,19 +328,19 @@ const findProjectUser = async (
 };
 
 const findAccountUser = async ({
+  examplePatient,
   medplumClient,
   membership,
   project,
-  settings,
 }: SignInParameters): Promise<WithId<User>> => {
   const user = await findProjectUser(
     medplumClient,
     project,
-    settings.patientEmail,
+    examplePatient.email,
   );
   if (!user || membership.user.reference !== getReferenceString(user)) {
     throw new Error(
-      `The example patient's account does not belong to the user with ${VARIABLE_NAME.PATIENT_EMAIL} in project ${project.name}, so her sign-in was left as it is. Set ${VARIABLE_NAME.PATIENT_EMAIL} back to her account's email, or remove her project membership so that the next load invites her with ${VARIABLE_NAME.PATIENT_EMAIL}.`,
+      `${formatPatientName(examplePatient.name)}'s account does not belong to the user with ${examplePatient.email} in project ${project.name}, the email in their record, so their sign-in was left as it is. Set the email in their record back to their account's email, or remove their project membership so that the next load invites them with the email in their record.`,
     );
   }
   return user;
@@ -264,17 +378,18 @@ const resetMultiFactorAuthentication = async ({
 };
 
 const setPassword = async ({
+  examplePatient,
   medplumClient,
   settings,
 }: SignInParameters): Promise<void> => {
   try {
     await medplumClient.post(SET_PASSWORD_PATH, {
-      email: settings.patientEmail,
+      email: examplePatient.email,
       password: settings.patientPassword,
     });
   } catch (error) {
     throw new Error(
-      `Medplum did not set the example patient's password to ${VARIABLE_NAME.PATIENT_PASSWORD}, and answered: ${normalizeErrorString(error)}. If it found the password in a breach database, choose another one, then load again.`,
+      `Medplum did not set ${formatPatientName(examplePatient.name)}'s password to ${VARIABLE_NAME.PATIENT_PASSWORD}, and answered: ${normalizeErrorString(error)}. If it found the password in a breach database, choose another one, then load again.`,
       { cause: error },
     );
   }
@@ -293,18 +408,21 @@ const restoreSignIn = async (
 };
 
 const invitePatient = async ({
+  accessPolicy,
+  examplePatient,
   medplumClient,
   patient,
-  patientName,
   project,
-  settings,
 }: AccountParameters): Promise<WithId<ProjectMembership>> => {
   const invitation = await medplumClient.invite(project.id, {
     resourceType: RESOURCE_TYPE.PATIENT,
-    ...patientName,
-    email: settings.patientEmail,
+    ...examplePatient.name,
+    email: examplePatient.email,
     sendEmail: false,
-    membership: { profile: createReference(patient) },
+    membership: {
+      profile: createReference(patient),
+      accessPolicy: createReference(accessPolicy),
+    },
   });
   if (
     !isResource<WithId<ProjectMembership>>(
@@ -313,7 +431,7 @@ const invitePatient = async ({
     )
   ) {
     throw new Error(
-      "Medplum invited the example patient but did not return her project membership, so her password was not set. Load again to set it.",
+      `Medplum invited ${formatPatientName(examplePatient.name)} but did not return their project membership, so their password was not set. Load again to set it.`,
     );
   }
   return invitation;
@@ -327,43 +445,59 @@ const createOrRestoreAccount = async (
     parameters.patient,
   );
   const membership = existingMembership ?? (await invitePatient(parameters));
-  assertMembershipHasAccessPolicy(membership);
+  assertMembershipHasOnlyPortalAccessPolicy(membership, parameters);
   const signInMessages = await restoreSignIn({ ...parameters, membership });
-  return [
-    existingMembership ? ACCOUNT_FOUND_MESSAGE : ACCOUNT_INVITED_MESSAGE,
-    ...signInMessages,
-    SIGN_IN_INSTRUCTION,
-  ].join(" ");
+  const { email, name } = parameters.examplePatient;
+  const accountMessage = existingMembership
+    ? `${formatPatientName(name)} already has an account, ${email}.`
+    : `Invited ${formatPatientName(name)}, ${email}.`;
+  return [accountMessage, ...signInMessages].join(" ");
 };
 
-export const loadExampleData = async ({
-  bundle,
-  day,
-  medplumClient,
-  report,
-  settings,
-}: LoadExampleDataParameters): Promise<void> => {
-  const patientName = readPatientName(bundle);
-  const movedBundle = moveDatesToDay(bundle, day);
+const loadExamplePatient = async (
+  examplePatient: ExamplePatient,
+  { medplumClient, report, settings }: LoadExampleDataParameters,
+  portalProject: PortalProject,
+): Promise<void> => {
+  const response = await medplumClient.executeBatch(examplePatient.bundle);
+  assertEveryEntrySucceeded(response);
+  report(
+    `Loaded ${response.entry?.length ?? 0} example resources for ${formatPatientName(examplePatient.name)} into project ${portalProject.project.name}.`,
+  );
+  report(
+    await createOrRestoreAccount({
+      ...portalProject,
+      examplePatient,
+      medplumClient,
+      patient: findPatient(response),
+      settings,
+    }),
+  );
+};
+
+export const loadExampleData = async (
+  parameters: LoadExampleDataParameters,
+): Promise<void> => {
+  const { day, exampleBundles, medplumClient, report, settings } = parameters;
+  const examplePatients = readExamplePatients(exampleBundles, day);
   const project = await readPortalProject(
     medplumClient,
     settings.portalProjectIdentifier,
   );
-  assertPatientsGetAccessPolicy(project);
-
-  const response = await medplumClient.executeBatch(movedBundle);
-  assertEveryEntrySucceeded(response);
-  report(
-    `Loaded ${response.entry?.length ?? 0} example resources into project ${project.name}.`,
-  );
-
-  report(
-    await createOrRestoreAccount({
-      medplumClient,
-      patient: findPatient(response),
-      patientName,
-      project,
-      settings,
-    }),
-  );
+  const accessPolicy = await findPortalAccessPolicy(medplumClient, project);
+  // A failure must stop the load before the next patient is written, and each patient's report lines must stay together.
+  for (const examplePatient of examplePatients) {
+    try {
+      await loadExamplePatient(examplePatient, parameters, {
+        accessPolicy,
+        project,
+      });
+    } catch (error) {
+      throw new Error(
+        `Loading stopped at ${describeExamplePatient(examplePatient)}: ${normalizeErrorString(error)}`,
+        { cause: error },
+      );
+    }
+  }
+  report(SIGN_IN_INSTRUCTION);
 };

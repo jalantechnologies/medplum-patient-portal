@@ -260,7 +260,8 @@
             "value": "P-11764"
           }
         ],
-        "name": [{ "given": ["Eleanor"], "family": "Walsh" }]
+        "name": [{ "given": ["Eleanor"], "family": "Walsh" }],
+        "telecom": [{ "system": "email", "value": "eleanor.walsh@example.com" }]
       },
       "request": {
         "method": "PUT",

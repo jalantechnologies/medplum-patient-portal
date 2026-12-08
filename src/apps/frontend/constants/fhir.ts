@@ -9,6 +9,7 @@ import type {
   CarePlan,
   CarePlanActivityDetail,
   CareTeam,
+  ContactPoint,
   DiagnosticReport,
   ElementDefinitionType,
   Goal,
@@ -28,6 +29,7 @@ import type {
 } from "@medplum/fhirtypes";
 
 export const RESOURCE_TYPE = {
+  ACCESS_POLICY: "AccessPolicy",
   ALLERGY_INTOLERANCE: "AllergyIntolerance",
   APPOINTMENT: "Appointment",
   BUNDLE: "Bundle",
@@ -498,6 +500,7 @@ export const SEARCH_PARAMETER = {
   LIFECYCLE_STATUS: "lifecycle-status",
   LOCATION: "location",
   MEDICATION: "medication",
+  NAME: "name",
   PATIENT: "patient",
   PROFILE: "profile",
   PROJECT: "project",
@@ -604,6 +607,11 @@ export const LIST_MODE = {
   SNAPSHOT: "snapshot",
   WORKING: "working",
 } as const satisfies Record<string, List["mode"]>;
+
+export const CONTACT_POINT_SYSTEM = {
+  EMAIL: "email",
+  PHONE: "phone",
+} as const satisfies Record<string, ContactPoint["system"]>;
 
 export const IDENTIFIER_SYSTEM = {
   URI: "urn:ietf:rfc:3986",

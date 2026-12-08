@@ -1,0 +1,851 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "timestamp": "2026-10-29T00:00:00-05:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.oak-dermatology.example"
+          }
+        ],
+        "name": "Oak Dermatology",
+        "address": [{ "line": ["120 Example Lane"], "city": "Austin" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.oak-dermatology.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.harbor-laboratory.example"
+          }
+        ],
+        "name": "Harbor Laboratory"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.harbor-laboratory.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.maple-dental.example"
+          }
+        ],
+        "name": "Maple Dental"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.maple-dental.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Practitioner",
+            "value": "mira-chen"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Mira"], "family": "Chen" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.oak-dermatology.example/Practitioner|mira-chen"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Practitioner",
+            "value": "lena-park"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Lena"], "family": "Park" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.maple-dental.example/Practitioner|lena-park"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Oak Dermatology",
+        "address": {
+          "line": ["120 Example Lane"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.oak-dermatology.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:9e7d2b14-3c6f-4a85-b1e0-2f8a4d6c7b02",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Harbor Laboratory",
+        "address": {
+          "line": ["45 Sample Street"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+          "display": "Harbor Laboratory"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.harbor-laboratory.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Maple Dental",
+        "address": {
+          "line": ["300 Placeholder Avenue"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+          "display": "Maple Dental"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.maple-dental.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Patient",
+            "value": "D-31852"
+          },
+          {
+            "system": "https://fhir.harbor-laboratory.example/Patient",
+            "value": "L-60214"
+          },
+          {
+            "system": "https://fhir.maple-dental.example/Patient",
+            "value": "M-4127"
+          }
+        ],
+        "name": [{ "given": ["Marcus"], "family": "Bell" }],
+        "telecom": [{ "system": "email", "value": "marcus.bell@example.com" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient?identifier=https://fhir.oak-dermatology.example/Patient|D-31852"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:dcf6ee87-6614-5fc7-b658-52b08ae8e2b3",
+      "resource": {
+        "resourceType": "List",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "urn:uuid:27dea29d-44df-581c-abf7-f53422564b5f"
+          }
+        ],
+        "status": "current",
+        "mode": "working",
+        "title": "Record sources",
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "entry": [
+          {
+            "item": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          },
+          {
+            "item": {
+              "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+              "display": "Harbor Laboratory"
+            }
+          },
+          {
+            "item": {
+              "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+              "display": "Maple Dental"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "List?identifier=urn:ietf:rfc:3986|urn:uuid:27dea29d-44df-581c-abf7-f53422564b5f"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:45da1c4f-8f98-5862-bf5b-e52a3a5b0389",
+      "resource": {
+        "resourceType": "Condition",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Condition",
+            "value": "D-31852-psoriasis"
+          }
+        ],
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "9014002",
+              "display": "Psoriasis"
+            }
+          ],
+          "text": "Psoriasis"
+        },
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "recordedDate": "2026-10-20",
+        "recorder": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition?identifier=https://fhir.oak-dermatology.example/Condition|D-31852-psoriasis"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:c702d3a7-6d0a-556e-8457-2eacd2d6396b",
+      "resource": {
+        "resourceType": "Condition",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Condition",
+            "value": "M-4127-gingivitis"
+          }
+        ],
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "66383009",
+              "display": "Gingivitis"
+            }
+          ],
+          "text": "Gingivitis"
+        },
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "recordedDate": "2026-10-14",
+        "recorder": {
+          "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+          "display": "Dr. Lena Park"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition?identifier=https://fhir.maple-dental.example/Condition|M-4127-gingivitis"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:07cf552b-c3b8-59eb-a58e-1e8e89ce9ae7",
+      "resource": {
+        "resourceType": "CarePlan",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/CarePlan",
+            "value": "D-31852-psoriasis-follow-up"
+          }
+        ],
+        "status": "active",
+        "intent": "plan",
+        "title": "Psoriasis follow-up",
+        "description": "Apply the prescribed cream to the patches on your elbows and knees, and come back in six weeks so the clinician can review how your skin responds.",
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "period": { "start": "2026-10-20" },
+        "author": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        },
+        "addresses": [
+          {
+            "reference": "urn:uuid:45da1c4f-8f98-5862-bf5b-e52a3a5b0389",
+            "display": "Psoriasis"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CarePlan?identifier=https://fhir.oak-dermatology.example/CarePlan|D-31852-psoriasis-follow-up"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:fead284e-2ac5-5287-bcc7-0b0d83f18222",
+      "resource": {
+        "resourceType": "CarePlan",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/CarePlan",
+            "value": "M-4127-gum-care-follow-up"
+          }
+        ],
+        "status": "active",
+        "intent": "plan",
+        "title": "Gum care follow-up",
+        "description": "The dentist recorded a follow-up cleaning and review for November. Brush twice a day and floss once a day until then.",
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "period": { "start": "2026-10-14" },
+        "author": {
+          "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+          "display": "Dr. Lena Park"
+        },
+        "addresses": [
+          {
+            "reference": "urn:uuid:c702d3a7-6d0a-556e-8457-2eacd2d6396b",
+            "display": "Gingivitis"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CarePlan?identifier=https://fhir.maple-dental.example/CarePlan|M-4127-gum-care-follow-up"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:08284bfe-e78c-57e8-b12b-67f3fb4ce76a",
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/MedicationRequest",
+            "value": "D-31852-calcipotriene-cream"
+          }
+        ],
+        "status": "active",
+        "intent": "order",
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+              "code": "313921",
+              "display": "calcipotriene 0.05 MG/ML Topical Cream"
+            }
+          ],
+          "text": "Calcipotriene 0.005% cream"
+        },
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "authoredOn": "2026-10-20",
+        "requester": {
+          "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+          "display": "Dr. Mira Chen"
+        },
+        "reasonReference": [
+          {
+            "reference": "urn:uuid:45da1c4f-8f98-5862-bf5b-e52a3a5b0389",
+            "display": "Psoriasis"
+          }
+        ],
+        "dosageInstruction": [
+          {
+            "text": "Apply to affected areas as directed on your prescription."
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationRequest?identifier=https://fhir.oak-dermatology.example/MedicationRequest|D-31852-calcipotriene-cream"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:a5ddcc78-b246-53e6-b04a-6b77b7cb834a",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/DiagnosticReport",
+            "value": "L-60214-hemoglobin-report"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "LAB",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "Hemoglobin [Mass/volume] in Blood"
+            }
+          ],
+          "text": "Hemoglobin"
+        },
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "effectiveDateTime": "2026-10-18",
+        "issued": "2026-10-19T09:00:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+            "display": "Harbor Laboratory"
+          }
+        ],
+        "result": [
+          {
+            "reference": "urn:uuid:64fa74b0-d8ea-5ca2-9a08-7b24263b9a85",
+            "display": "Hemoglobin"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport?identifier=https://fhir.harbor-laboratory.example/DiagnosticReport|L-60214-hemoglobin-report"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:64fa74b0-d8ea-5ca2-9a08-7b24263b9a85",
+      "resource": {
+        "resourceType": "Observation",
+        "meta": { "source": "https://fhir.harbor-laboratory.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.harbor-laboratory.example/Observation",
+            "value": "L-60214-hemoglobin"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "Hemoglobin [Mass/volume] in Blood"
+            }
+          ],
+          "text": "Hemoglobin"
+        },
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "effectiveDateTime": "2026-10-18",
+        "issued": "2026-10-19T09:00:00-05:00",
+        "performer": [
+          {
+            "reference": "urn:uuid:8b221265-727d-462f-9a02-006d92caf276",
+            "display": "Harbor Laboratory"
+          }
+        ],
+        "valueQuantity": {
+          "value": 14.2,
+          "unit": "g/dL",
+          "system": "http://unitsofmeasure.org",
+          "code": "g/dL"
+        },
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "N",
+                "display": "Normal"
+              }
+            ]
+          }
+        ],
+        "referenceRange": [
+          {
+            "low": {
+              "value": 13.5,
+              "unit": "g/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "g/dL"
+            },
+            "high": {
+              "value": 17.5,
+              "unit": "g/dL",
+              "system": "http://unitsofmeasure.org",
+              "code": "g/dL"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation?identifier=https://fhir.harbor-laboratory.example/Observation|L-60214-hemoglobin"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:b73d55fe-5a0d-5378-8d8a-4a61e0d1c413",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Appointment",
+            "value": "M-4127-gum-care-visit"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Gum care visit",
+        "start": "2026-10-14T09:00:00-05:00",
+        "end": "2026-10-14T09:45:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+              "display": "Marcus Bell"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+              "display": "Dr. Lena Park"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+              "display": "Maple Dental"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.maple-dental.example/Appointment|M-4127-gum-care-visit"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:36dddd58-9311-5691-b676-00346fa519c9",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Appointment",
+            "value": "D-31852-psoriasis-visit"
+          }
+        ],
+        "status": "fulfilled",
+        "description": "Psoriasis visit",
+        "start": "2026-10-20T10:00:00-05:00",
+        "end": "2026-10-20T10:30:00-05:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+              "display": "Marcus Bell"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|D-31852-psoriasis-visit"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:78d80b81-91f4-51c1-bdda-289fd8f76546",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Appointment",
+            "value": "M-4127-follow-up-cleaning"
+          }
+        ],
+        "status": "booked",
+        "description": "Follow-up cleaning",
+        "start": "2026-11-10T09:30:00-06:00",
+        "end": "2026-11-10T10:15:00-06:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+              "display": "Marcus Bell"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+              "display": "Dr. Lena Park"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+              "display": "Maple Dental"
+            },
+            "status": "accepted"
+          }
+        ],
+        "patientInstruction": "Brush and floss before your visit, and bring a list of any medicines you take."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.maple-dental.example/Appointment|M-4127-follow-up-cleaning"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8cdbd122-5c90-5546-95c5-ab05d3ba2d01",
+      "resource": {
+        "resourceType": "CareTeam",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/CareTeam",
+            "value": "D-31852-psoriasis-care-team"
+          }
+        ],
+        "status": "active",
+        "name": "Psoriasis care team",
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "period": { "start": "2026-10-20" },
+        "participant": [
+          {
+            "role": [{ "text": "Dermatologist" }],
+            "member": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "onBehalfOf": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          },
+          {
+            "role": [{ "text": "Patient" }],
+            "member": {
+              "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+              "display": "Marcus Bell"
+            }
+          }
+        ],
+        "managingOrganization": [
+          {
+            "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+            "display": "Oak Dermatology"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CareTeam?identifier=https://fhir.oak-dermatology.example/CareTeam|D-31852-psoriasis-care-team"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:f142c199-e5c5-5f06-9a2e-15b80805aa98",
+      "resource": {
+        "resourceType": "CareTeam",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/CareTeam",
+            "value": "M-4127-dental-care-team"
+          }
+        ],
+        "status": "active",
+        "name": "Dental care team",
+        "subject": {
+          "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+          "display": "Marcus Bell"
+        },
+        "period": { "start": "2026-10-14" },
+        "participant": [
+          {
+            "role": [{ "text": "Dentist" }],
+            "member": {
+              "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+              "display": "Dr. Lena Park"
+            },
+            "onBehalfOf": {
+              "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+              "display": "Maple Dental"
+            }
+          },
+          {
+            "role": [{ "text": "Patient" }],
+            "member": {
+              "reference": "urn:uuid:eb62e696-71c8-5e72-96ce-b9e9ca3ccc28",
+              "display": "Marcus Bell"
+            }
+          }
+        ],
+        "managingOrganization": [
+          {
+            "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+            "display": "Maple Dental"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CareTeam?identifier=https://fhir.maple-dental.example/CareTeam|M-4127-dental-care-team"
+      }
+    }
+  ]
+}

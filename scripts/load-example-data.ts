@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { loadEnv } from "vite";
 
-import { indexFhirDefinitions, readExampleBundle } from "./example-data.ts";
+import { indexFhirDefinitions, readExampleBundles } from "./example-data.ts";
 import {
   DEVELOPMENT_MODE,
   loadExampleData,
@@ -34,8 +34,8 @@ await medplumClient.startClientLogin(
 
 indexFhirDefinitions();
 await loadExampleData({
-  bundle: await readExampleBundle(),
   day: Temporal.Now.plainDateISO(),
+  exampleBundles: await readExampleBundles(),
   medplumClient,
   report: console.log,
   settings,

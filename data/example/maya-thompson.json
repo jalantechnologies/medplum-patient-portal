@@ -1,0 +1,165 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "timestamp": "2026-10-29T00:00:00-05:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.oak-dermatology.example"
+          }
+        ],
+        "name": "Oak Dermatology",
+        "address": [{ "line": ["120 Example Lane"], "city": "Austin" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.oak-dermatology.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Practitioner",
+            "value": "mira-chen"
+          }
+        ],
+        "name": [{ "prefix": ["Dr."], "given": ["Mira"], "family": "Chen" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.oak-dermatology.example/Practitioner|mira-chen"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+      "resource": {
+        "resourceType": "Location",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Oak Dermatology",
+        "address": {
+          "line": ["120 Example Lane"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.oak-dermatology.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:81870e32-b69f-50f7-9fcc-d54a958822ca",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Patient",
+            "value": "D-40933"
+          }
+        ],
+        "name": [{ "given": ["Maya"], "family": "Thompson" }],
+        "telecom": [{ "system": "email", "value": "maya.thompson@example.com" }]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient?identifier=https://fhir.oak-dermatology.example/Patient|D-40933"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:6348469d-a80d-5464-a635-ee162de4f420",
+      "resource": {
+        "resourceType": "List",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "urn:uuid:ff19cf35-b9cb-57e8-a4b6-c64ce2880467"
+          }
+        ],
+        "status": "current",
+        "mode": "working",
+        "title": "Record sources",
+        "subject": {
+          "reference": "urn:uuid:81870e32-b69f-50f7-9fcc-d54a958822ca",
+          "display": "Maya Thompson"
+        },
+        "entry": [
+          {
+            "item": {
+              "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+              "display": "Oak Dermatology"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "List?identifier=urn:ietf:rfc:3986|urn:uuid:ff19cf35-b9cb-57e8-a4b6-c64ce2880467"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:0528de75-e552-5795-bd28-78b647da6661",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Appointment",
+            "value": "D-40933-first-visit"
+          }
+        ],
+        "status": "booked",
+        "description": "First visit",
+        "start": "2026-11-05T09:30:00-06:00",
+        "end": "2026-11-05T10:15:00-06:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:81870e32-b69f-50f7-9fcc-d54a958822ca",
+              "display": "Maya Thompson"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+              "display": "Dr. Mira Chen"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+              "display": "Oak Dermatology"
+            },
+            "status": "accepted"
+          }
+        ],
+        "patientInstruction": "Bring a photo ID, your insurance card, and a list of any medicines you take."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.oak-dermatology.example/Appointment|D-40933-first-visit"
+      }
+    }
+  ]
+}

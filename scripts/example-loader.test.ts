@@ -12,7 +12,6 @@ import {
 } from "@medplum/core";
 import type {
   AccessPolicy,
-  Bundle,
   Patient,
   Project,
   ProjectMembership,
@@ -20,6 +19,8 @@ import type {
   User,
 } from "@medplum/fhirtypes";
 import { MockClient } from "@medplum/mock";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   beforeAll,
   beforeEach,
@@ -32,14 +33,17 @@ import {
 
 import {
   BUNDLE_TYPE,
+  CONTACT_POINT_SYSTEM,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   USER_MULTI_FACTOR_AUTHENTICATION_METHOD,
 } from "../src/apps/frontend/constants/fhir.ts";
 import {
+  type ExampleBundle,
   findPatient,
   indexFhirDefinitions,
-  readExampleBundle,
+  readExampleBundles,
+  readPatientName,
 } from "./example-data.ts";
 import {
   DEVELOPMENT_MODE,
@@ -56,19 +60,28 @@ interface PostFailure {
 
 const DEMO_MODE = "demo";
 const LOAD_DAY = Temporal.PlainDate.from("2026-11-17");
-const PATIENT_POLICY: Reference<AccessPolicy> = {
-  reference: "AccessPolicy/portal-patient-policy",
+const PORTAL_ACCESS_POLICY = JSON.parse(
+  await readFile(
+    join(import.meta.dirname, "../data/core/patient-access-policy.json"),
+    "utf8",
+  ),
+) as AccessPolicy;
+const OTHER_POLICY: Reference<AccessPolicy> = {
+  reference: `${RESOURCE_TYPE.ACCESS_POLICY}/other-policy`,
 };
 const ENVIRONMENT = {
   MEDPLUM_CLIENT_IDENTIFIER: "example-client",
   MEDPLUM_CLIENT_SECRET: "example-secret",
-  EXAMPLE_PATIENT_EMAIL: "Eleanor.Walsh@example.com",
   EXAMPLE_PATIENT_PASSWORD: "example-password",
   VITE_MEDPLUM_PROJECT_IDENTIFIER: "example-project",
   VITE_MEDPLUM_SERVER_ADDRESS: "http://localhost:8103/",
 };
 const PATIENT_SIGN_IN = {
-  email: "Eleanor.Walsh@example.com",
+  email: "eleanor.walsh@example.com",
+  password: "example-password",
+};
+const SECOND_PATIENT_SIGN_IN = {
+  email: "maya.thompson@example.com",
   password: "example-password",
 };
 const REQUEST_FAILURE = new OperationOutcomeError(
@@ -80,18 +93,62 @@ const BREACHED_PASSWORD_FAILURE = new OperationOutcomeError(
 const ADMINISTRATION_PATH_PREFIX = "admin/";
 const SET_PASSWORD_PATH = "admin/projects/setpassword";
 const SIGN_IN_INSTRUCTION =
-  "Sign in to the portal with EXAMPLE_PATIENT_EMAIL and EXAMPLE_PATIENT_PASSWORD.";
-const PASSWORD_SET_MESSAGE = "Set her password to EXAMPLE_PATIENT_PASSWORD.";
+  "Sign in to the portal with any of these emails and EXAMPLE_PATIENT_PASSWORD.";
+const PASSWORD_SET_MESSAGE = "Set their password to EXAMPLE_PATIENT_PASSWORD.";
 const MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE =
-  "Turned off the multi-factor authentication on her account.";
-const INVITED_MESSAGE = `Invited the example patient. ${PASSWORD_SET_MESSAGE} ${SIGN_IN_INSTRUCTION}`;
-const RESTORED_MESSAGE = `The example patient already has an account. ${PASSWORD_SET_MESSAGE} ${SIGN_IN_INSTRUCTION}`;
+  "Turned off the multi-factor authentication on their account.";
+const INVITED_MESSAGE = `Invited Eleanor Walsh, eleanor.walsh@example.com. ${PASSWORD_SET_MESSAGE}`;
+const RESTORED_MESSAGE = `Eleanor Walsh already has an account, eleanor.walsh@example.com. ${PASSWORD_SET_MESSAGE}`;
 
-let exampleBundle: Bundle;
+const exampleBundles = await readExampleBundles();
+
+const findExampleBundle = (firstName: string): ExampleBundle => {
+  const foundBundle = exampleBundles.find(
+    ({ bundle }) => readPatientName(bundle).firstName === firstName,
+  );
+  if (!foundBundle) {
+    throw new Error(`No example bundle holds ${firstName}.`);
+  }
+  return foundBundle;
+};
+
+const exampleBundle = findExampleBundle("Eleanor");
+const secondBundle = findExampleBundle("Maya");
+const thirdBundle = findExampleBundle("Liam");
+
 let medplumClient: MockClient;
 let project: WithId<Project>;
+let portalAccessPolicy: WithId<AccessPolicy>;
 let settings: ExampleSettings;
 let messages: string[];
+
+const copyWithPatientChanges = (
+  { bundle, filePath }: ExampleBundle,
+  changes: Partial<Patient>,
+): ExampleBundle => ({
+  bundle: {
+    ...bundle,
+    entry: bundle.entry?.map((entry) =>
+      entry.resource?.resourceType === RESOURCE_TYPE.PATIENT
+        ? { ...entry, resource: { ...entry.resource, ...changes } }
+        : entry,
+    ),
+  },
+  filePath,
+});
+
+const copyWithEmail = (
+  patientBundle: ExampleBundle,
+  email: string,
+): ExampleBundle =>
+  copyWithPatientChanges(patientBundle, {
+    telecom: [{ system: CONTACT_POINT_SYSTEM.EMAIL, value: email }],
+  });
+
+const createPortalAccessPolicy = (): Promise<WithId<AccessPolicy>> =>
+  medplumClient.createResource<AccessPolicy>(PORTAL_ACCESS_POLICY);
+
+const readAccountMessage = (): string | undefined => messages.at(-2);
 
 const updateProject = async (changes: Partial<Project>): Promise<void> => {
   project = await medplumClient.updateResource({ ...project, ...changes });
@@ -131,20 +188,21 @@ const findOrCreateProjectUser = async (
   return existingUser ?? createProjectUser(email);
 };
 
+const createFakeMembership: MockClient["invite"] = async (
+  _projectIdentifier,
+  request,
+) =>
+  medplumClient.createResource<ProjectMembership>({
+    resourceType: RESOURCE_TYPE.PROJECT_MEMBERSHIP,
+    project: createReference(project),
+    user: createReference(await findOrCreateProjectUser(request.email ?? "")),
+    accessPolicy: OTHER_POLICY,
+    ...request.membership,
+    profile: request.membership?.profile as Reference<Patient>,
+  });
+
 const fakeInvite = () =>
-  vi
-    .spyOn(medplumClient, "invite")
-    .mockImplementation(async (_projectIdentifier, request) =>
-      medplumClient.createResource<ProjectMembership>({
-        resourceType: RESOURCE_TYPE.PROJECT_MEMBERSHIP,
-        project: createReference(project),
-        user: createReference(
-          await findOrCreateProjectUser(request.email ?? ""),
-        ),
-        profile: request.membership?.profile as Reference<Patient>,
-        accessPolicy: PATIENT_POLICY,
-      }),
-    );
+  vi.spyOn(medplumClient, "invite").mockImplementation(createFakeMembership);
 
 const failSearch = (occurrence: number): void => {
   const searchOne = medplumClient.searchOne.bind(medplumClient);
@@ -194,10 +252,10 @@ const enrollInMultiFactorAuthentication = async (
   await medplumClient.updateResource({ ...user, ...changes });
 };
 
-const load = (bundle = exampleBundle): Promise<void> =>
+const load = (bundlesToLoad = [exampleBundle]): Promise<void> =>
   loadExampleData({
-    bundle,
     day: LOAD_DAY,
+    exampleBundles: bundlesToLoad,
     medplumClient,
     report: (message) => messages.push(message),
     settings,
@@ -222,9 +280,8 @@ const loadAccount = async (): Promise<WithId<ProjectMembership>> => {
   return (await invite.mock.results[0].value) as WithId<ProjectMembership>;
 };
 
-beforeAll(async () => {
+beforeAll(() => {
   indexFhirDefinitions();
-  exampleBundle = await readExampleBundle();
 });
 
 beforeEach(async () => {
@@ -242,24 +299,24 @@ beforeEach(async () => {
     mode: DEVELOPMENT_MODE,
   });
   messages = [];
+  portalAccessPolicy = await createPortalAccessPolicy();
   await updateProject({
     defaultAccessPolicies: [
       {
         profileType: RESOURCE_TYPE.PATIENT,
-        accessPolicy: PATIENT_POLICY,
+        accessPolicy: OTHER_POLICY,
       },
     ],
   });
 });
 
 describe("readSettings", () => {
-  it("reads every variable the loader needs", () => {
+  it("should read every variable the loader needs", () => {
     expect(
       readSettings({ environment: ENVIRONMENT, mode: DEVELOPMENT_MODE }),
     ).toEqual({
       clientIdentifier: "example-client",
       clientSecret: "example-secret",
-      patientEmail: "Eleanor.Walsh@example.com",
       patientPassword: "example-password",
       portalProjectIdentifier: "example-project",
       serverAddress: "http://localhost:8103/",
@@ -293,7 +350,7 @@ describe("readSettings", () => {
 });
 
 describe("loadExampleData", () => {
-  it("loads the records moved to the load day, invites the example patient to her own record and sets her password", async () => {
+  it("should load the records moved to the load day, invites the patient to their own record with the portal's access policy and the email in their record, and sets their password", async () => {
     const executeBatch = vi.spyOn(medplumClient, "executeBatch");
     const invite = fakeInvite();
     const post = vi.spyOn(medplumClient, "post");
@@ -307,20 +364,140 @@ describe("loadExampleData", () => {
       resourceType: RESOURCE_TYPE.PATIENT,
       firstName: "Eleanor",
       lastName: "Walsh",
-      email: "Eleanor.Walsh@example.com",
+      email: "eleanor.walsh@example.com",
       sendEmail: false,
-      membership: { profile: createReference(patient) },
+      membership: {
+        profile: createReference(patient),
+        accessPolicy: createReference(portalAccessPolicy),
+      },
     });
     expect(listAdministrationRequests(post)).toEqual([
       [SET_PASSWORD_PATH, PATIENT_SIGN_IN],
     ]);
     expect(messages).toEqual([
-      `Loaded ${exampleBundle.entry?.length} example resources into project ${project.name}.`,
+      `Loaded ${exampleBundle.bundle.entry?.length} example resources for Eleanor Walsh into project ${project.name}.`,
       INVITED_MESSAGE,
+      SIGN_IN_INSTRUCTION,
     ]);
   });
 
-  it("keeps the account on a second load, and sets its password again", async () => {
+  it("should give a new patient the portal's access policy, not the project's own default, which may grant more", async () => {
+    const membership = await loadAccount();
+
+    expect(membership.accessPolicy?.reference).toBe(
+      getReferenceString(portalAccessPolicy),
+    );
+  });
+
+  it("should find the portal's access policy by the exact name in its file", async () => {
+    fakeInvite();
+    const searchResources = vi.spyOn(medplumClient, "searchResources");
+
+    await load();
+
+    expect(searchResources).toHaveBeenCalledWith(
+      RESOURCE_TYPE.ACCESS_POLICY,
+      formatSearchQuery({
+        resourceType: RESOURCE_TYPE.ACCESS_POLICY,
+        filters: [
+          {
+            code: SEARCH_PARAMETER.NAME,
+            operator: Operator.EXACT,
+            value: "Patient Portal Access Policy",
+          },
+        ],
+      }),
+    );
+  });
+
+  it("should load each patient in turn and gives each their own account and password", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+    const invite = fakeInvite();
+    const post = vi.spyOn(medplumClient, "post");
+
+    await load([exampleBundle, secondBundle]);
+
+    expect(
+      executeBatch.mock.calls.map(([bundle]) => readPatientName(bundle)),
+    ).toEqual([
+      { firstName: "Eleanor", lastName: "Walsh" },
+      { firstName: "Maya", lastName: "Thompson" },
+    ]);
+    expect(invite.mock.calls.map(([, request]) => request.email)).toEqual([
+      "eleanor.walsh@example.com",
+      "maya.thompson@example.com",
+    ]);
+    expect(listAdministrationRequests(post)).toEqual([
+      [SET_PASSWORD_PATH, PATIENT_SIGN_IN],
+      [SET_PASSWORD_PATH, SECOND_PATIENT_SIGN_IN],
+    ]);
+    expect(messages).toEqual([
+      `Loaded ${exampleBundle.bundle.entry?.length} example resources for Eleanor Walsh into project ${project.name}.`,
+      INVITED_MESSAGE,
+      `Loaded ${secondBundle.bundle.entry?.length} example resources for Maya Thompson into project ${project.name}.`,
+      `Invited Maya Thompson, maya.thompson@example.com. ${PASSWORD_SET_MESSAGE}`,
+      SIGN_IN_INSTRUCTION,
+    ]);
+  });
+
+  it("should stop at the first patient Medplum refuses a record of, before loading the next", async () => {
+    const executeBatch = vi
+      .spyOn(medplumClient, "executeBatch")
+      .mockRejectedValueOnce(REQUEST_FAILURE);
+
+    await expect(load([exampleBundle, secondBundle])).rejects.toThrow(
+      REQUEST_FAILURE.message,
+    );
+    expect(executeBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, (invite: ReturnType<typeof fakeInvite>) => void]>([
+    [
+      "loading their records",
+      () => {
+        const executeBatch = medplumClient.executeBatch.bind(medplumClient);
+        vi.spyOn(medplumClient, "executeBatch")
+          .mockImplementationOnce(executeBatch)
+          .mockRejectedValueOnce(REQUEST_FAILURE);
+      },
+    ],
+    ["looking for their account", () => failSearch(3)],
+    [
+      "inviting them",
+      (invite) => {
+        invite
+          .mockImplementationOnce(createFakeMembership)
+          .mockRejectedValueOnce(REQUEST_FAILURE);
+      },
+    ],
+    ["looking for their user", () => failSearch(4)],
+    [
+      "setting their password",
+      () => failPost({ path: SET_PASSWORD_PATH, occurrence: 2 }),
+    ],
+  ])(
+    "should stop at a failure while %s for the second patient, keeping the first patient's account and loading no one after",
+    async (_step, failRequest) => {
+      const invite = fakeInvite();
+      failRequest(invite);
+
+      await expect(
+        load([exampleBundle, secondBundle, thirdBundle]),
+      ).rejects.toThrow(
+        /^Loading stopped at Maya Thompson in data\/example\/maya-thompson\.json: .*Example failure/,
+      );
+      expect(messages.slice(0, 2)).toEqual([
+        `Loaded ${exampleBundle.bundle.entry?.length} example resources for Eleanor Walsh into project ${project.name}.`,
+        INVITED_MESSAGE,
+      ]);
+      expect(messages.join(" ")).not.toContain("Liam Carter");
+      expect(invite.mock.calls.map(([, request]) => request.email)).toEqual(
+        expect.not.arrayContaining(["liam.carter@example.com"]),
+      );
+    },
+  );
+
+  it("should keep the account on a second load, and sets its password again", async () => {
     const invite = fakeInvite();
     await load();
     const post = vi.spyOn(medplumClient, "post");
@@ -331,37 +508,32 @@ describe("loadExampleData", () => {
     expect(listAdministrationRequests(post)).toEqual([
       [SET_PASSWORD_PATH, PATIENT_SIGN_IN],
     ]);
-    expect(messages.at(-1)).toBe(RESTORED_MESSAGE);
+    expect(readAccountMessage()).toBe(RESTORED_MESSAGE);
   });
 
-  it.each([
-    [
-      "whose user is not the project's user with her email",
-      async () => {
-        await loadAndChangeAccount({
-          user: { reference: "User/another-user" },
-        });
-      },
-    ],
-    [
-      "after EXAMPLE_PATIENT_EMAIL changed",
-      async () => {
-        await loadAccount();
-        settings = { ...settings, patientEmail: "Eleanor.Walsh2@example.com" };
-      },
-    ],
-  ])(
-    "stops before changing the sign-in of an account %s",
-    async (_case, changeAccount) => {
-      await changeAccount();
-      const post = vi.spyOn(medplumClient, "post");
+  it("should stop before changing the sign-in of an account whose user is not the project's user with their email", async () => {
+    await loadAndChangeAccount({
+      user: { reference: `${RESOURCE_TYPE.USER}/another-user` },
+    });
+    const post = vi.spyOn(medplumClient, "post");
 
-      await expect(load()).rejects.toThrow(
-        `The example patient's account does not belong to the user with EXAMPLE_PATIENT_EMAIL in project ${project.name}, so her sign-in was left as it is.`,
-      );
-      expect(listAdministrationRequests(post)).toEqual([]);
-    },
-  );
+    await expect(load()).rejects.toThrow(
+      `Eleanor Walsh's account does not belong to the user with eleanor.walsh@example.com in project ${project.name}, the email in their record, so their sign-in was left as it is.`,
+    );
+    expect(listAdministrationRequests(post)).toEqual([]);
+  });
+
+  it("should stop before changing the sign-in of an account after the email in the patient's record changed", async () => {
+    await loadAccount();
+    const post = vi.spyOn(medplumClient, "post");
+
+    await expect(
+      load([copyWithEmail(exampleBundle, "eleanor.walsh2@example.com")]),
+    ).rejects.toThrow(
+      `Eleanor Walsh's account does not belong to the user with eleanor.walsh2@example.com in project ${project.name}, the email in their record, so their sign-in was left as it is.`,
+    );
+    expect(listAdministrationRequests(post)).toEqual([]);
+  });
 
   it("refuses a client application from another project before loading anything", async () => {
     const executeBatch = vi.spyOn(medplumClient, "executeBatch");
@@ -373,46 +545,89 @@ describe("loadExampleData", () => {
     expect(executeBatch).not.toHaveBeenCalled();
   });
 
-  it("refuses a project that gives invited patients no access policy, before loading anything", async () => {
+  it("should refuse a project with no access policy named as the portal's file names it, before loading anything", async () => {
     const executeBatch = vi.spyOn(medplumClient, "executeBatch");
-    await updateProject({ defaultAccessPolicies: undefined });
+    await medplumClient.deleteResource(
+      RESOURCE_TYPE.ACCESS_POLICY,
+      portalAccessPolicy.id,
+    );
 
     await expect(load()).rejects.toThrow(
-      `Project ${project.name} gives invited patients no access policy`,
+      `Project ${project.name} has no access policy named "Patient Portal Access Policy", the name in data/core/patient-access-policy.json, so the example patients were not loaded`,
     );
     expect(executeBatch).not.toHaveBeenCalled();
   });
 
-  it("accepts a project that names the policy only in the older defaultPatientAccessPolicy, which Medplum's invite falls back to", async () => {
-    const invite = fakeInvite();
-    await updateProject({
-      defaultAccessPolicies: undefined,
-      defaultPatientAccessPolicy: PATIENT_POLICY,
-    });
-
-    await load();
-
-    expect(invite).toHaveBeenCalledTimes(1);
-  });
-
-  it("refuses a patient with no name before loading anything", async () => {
+  it("should refuse a project with two access policies of the portal's name, since it cannot tell which is the portal's, before loading anything", async () => {
     const executeBatch = vi.spyOn(medplumClient, "executeBatch");
-    const bundle: Bundle = {
-      ...exampleBundle,
-      entry: exampleBundle.entry?.map((entry) =>
-        entry.resource?.resourceType === RESOURCE_TYPE.PATIENT
-          ? { ...entry, resource: { ...entry.resource, name: undefined } }
-          : entry,
-      ),
-    };
+    await createPortalAccessPolicy();
 
-    await expect(load(bundle)).rejects.toThrow(
-      "The example patient needs a given and a family name",
+    await expect(load()).rejects.toThrow(
+      `Project ${project.name} has 2 access policies named "Patient Portal Access Policy"`,
     );
     expect(executeBatch).not.toHaveBeenCalled();
   });
 
-  it("stops before the account step when Medplum refuses a record", async () => {
+  it("should refuse a patient with no name before loading anything, even when another patient comes first", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+
+    await expect(
+      load([
+        secondBundle,
+        copyWithPatientChanges(exampleBundle, { name: undefined }),
+      ]),
+    ).rejects.toThrow(
+      "Loading stopped before writing anything, at data/example/eleanor-walsh.json: The example patient needs a given and a family name",
+    );
+    expect(executeBatch).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a patient with no email in their record before loading anything", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+
+    await expect(
+      load([
+        secondBundle,
+        copyWithPatientChanges(exampleBundle, { telecom: undefined }),
+      ]),
+    ).rejects.toThrow(
+      "Loading stopped before writing anything, at data/example/eleanor-walsh.json: Example patient Eleanor Walsh needs an email in the telecom of their record",
+    );
+    expect(executeBatch).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a patient whose dates cannot move before loading anything, even when another patient comes first", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+
+    await expect(
+      load([
+        secondBundle,
+        {
+          ...exampleBundle,
+          bundle: { ...exampleBundle.bundle, timestamp: undefined },
+        },
+      ]),
+    ).rejects.toThrow(
+      "Loading stopped before writing anything, at data/example/eleanor-walsh.json: The example bundle needs a timestamp to move dates from.",
+    );
+    expect(executeBatch).not.toHaveBeenCalled();
+  });
+
+  it("should refuse two patients with one email, whatever its case, before loading anything", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+
+    await expect(
+      load([
+        exampleBundle,
+        copyWithEmail(secondBundle, "Eleanor.Walsh@example.com"),
+      ]),
+    ).rejects.toThrow(
+      "Eleanor Walsh in data/example/eleanor-walsh.json and Maya Thompson in data/example/maya-thompson.json have the same email, eleanor.walsh@example.com, and each needs an account of their own.",
+    );
+    expect(executeBatch).not.toHaveBeenCalled();
+  });
+
+  it("should stop before the account step when Medplum refuses a record", async () => {
     const invite = fakeInvite();
     vi.spyOn(medplumClient, "executeBatch").mockResolvedValue({
       resourceType: RESOURCE_TYPE.BUNDLE,
@@ -428,39 +643,71 @@ describe("loadExampleData", () => {
     });
 
     await expect(load()).rejects.toThrow(
-      "Medplum refused part of the example data: Example failure",
+      "Loading stopped at Eleanor Walsh in data/example/eleanor-walsh.json: Medplum refused part of the example data: Example failure",
     );
     expect(invite).not.toHaveBeenCalled();
   });
 
-  it("refuses an account that has no access policy, since it could read every record, before changing its sign-in", async () => {
+  it("should refuse an account that has no access policy, since it could read every record, before changing its sign-in", async () => {
     const invite = await loadAndChangeAccount({ accessPolicy: undefined });
     const post = vi.spyOn(medplumClient, "post");
 
     await expect(load()).rejects.toThrow(
-      "The example patient's records loaded, but her account has no access policy",
+      "Eleanor Walsh's records loaded, but their account has no access policy",
     );
     expect(invite).toHaveBeenCalledTimes(1);
     expect(listAdministrationRequests(post)).toEqual([]);
   });
 
-  it("keeps an account whose access comes from Access entries", async () => {
+  it.each<[string, Partial<ProjectMembership>]>([
+    ["another access policy", { accessPolicy: OTHER_POLICY }],
+    [
+      "an Access entry with another policy",
+      { access: [{ policy: OTHER_POLICY }] },
+    ],
+  ])(
+    "should refuse an account with %s, which may grant more than the portal's, before changing its sign-in",
+    async (_case, changes) => {
+      await loadAndChangeAccount(changes);
+      const post = vi.spyOn(medplumClient, "post");
+
+      await expect(load()).rejects.toThrow(
+        `Eleanor Walsh's records loaded, but their account has an access policy other than the portal's "Patient Portal Access Policy"`,
+      );
+      expect(listAdministrationRequests(post)).toEqual([]);
+    },
+  );
+
+  it("should refuse a project admin account, which can change the portal's access policy and every membership, before changing its sign-in", async () => {
+    await loadAndChangeAccount({ admin: true });
+    const post = vi.spyOn(medplumClient, "post");
+
+    await expect(load()).rejects.toThrow(
+      "Eleanor Walsh's records loaded, but their account is a project admin",
+    );
+    expect(listAdministrationRequests(post)).toEqual([]);
+  });
+
+  it("should keep an account whose access comes from Access entries with the portal's policy, as one opening a family member's record does", async () => {
     const invite = await loadAndChangeAccount({
       accessPolicy: undefined,
-      access: [{ policy: PATIENT_POLICY }],
+      access: [
+        { policy: createReference(portalAccessPolicy) },
+        { policy: createReference(portalAccessPolicy) },
+      ],
     });
 
     await load();
 
     expect(invite).toHaveBeenCalledTimes(1);
-    expect(messages.at(-1)).toBe(RESTORED_MESSAGE);
+    expect(readAccountMessage()).toBe(RESTORED_MESSAGE);
   });
 
-  it("sets the password of the user with the patient's email who is already in the project, which Medplum's invite reuses", async () => {
+  it("should set the password of the user with the patient's email who is already in the project, which Medplum's invite reuses", async () => {
     fakeInvite();
     const searchOne = vi.spyOn(medplumClient, "searchOne");
     const post = vi.spyOn(medplumClient, "post");
-    await createProjectUser("Eleanor.Walsh@example.com");
+    await createProjectUser("eleanor.walsh@example.com");
 
     await load();
 
@@ -471,10 +718,10 @@ describe("loadExampleData", () => {
     expect(listAdministrationRequests(post)).toEqual([
       [SET_PASSWORD_PATH, PATIENT_SIGN_IN],
     ]);
-    expect(messages.at(-1)).toBe(INVITED_MESSAGE);
+    expect(readAccountMessage()).toBe(INVITED_MESSAGE);
   });
 
-  it("turns off multi-factor authentication a visitor turned on before setting the password, so a refused password still leaves it off", async () => {
+  it("should turn off multi-factor authentication a visitor turned on before setting the password, so a refused password still leaves it off", async () => {
     const membership = await loadAccount();
     await enrollInMultiFactorAuthentication(membership, {
       mfaEnrolled: true,
@@ -491,8 +738,8 @@ describe("loadExampleData", () => {
       ],
       [SET_PASSWORD_PATH, PATIENT_SIGN_IN],
     ]);
-    expect(messages.at(-1)).toBe(
-      `The example patient already has an account. ${MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE} ${PASSWORD_SET_MESSAGE} ${SIGN_IN_INSTRUCTION}`,
+    expect(readAccountMessage()).toBe(
+      `Eleanor Walsh already has an account, eleanor.walsh@example.com. ${MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE} ${PASSWORD_SET_MESSAGE}`,
     );
   });
 
@@ -535,9 +782,9 @@ describe("loadExampleData", () => {
     );
   });
 
-  it("turns off multi-factor authentication on the user with the patient's email who is already in the project", async () => {
+  it("should turn off multi-factor authentication on the user with the patient's email who is already in the project", async () => {
     const invite = fakeInvite();
-    const user = await createProjectUser("Eleanor.Walsh@example.com");
+    const user = await createProjectUser("eleanor.walsh@example.com");
     await medplumClient.updateResource({
       ...user,
       mfaEnrolled: true,
@@ -556,24 +803,24 @@ describe("loadExampleData", () => {
       ],
       [SET_PASSWORD_PATH, PATIENT_SIGN_IN],
     ]);
-    expect(messages.at(-1)).toBe(
-      `Invited the example patient. ${MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE} ${PASSWORD_SET_MESSAGE} ${SIGN_IN_INSTRUCTION}`,
+    expect(readAccountMessage()).toBe(
+      `Invited Eleanor Walsh, eleanor.walsh@example.com. ${MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE} ${PASSWORD_SET_MESSAGE}`,
     );
   });
 
-  it("stops before setting a password when Medplum returns no membership for the invitation", async () => {
+  it("should stop before setting a password when Medplum returns no membership for the invitation", async () => {
     vi.spyOn(medplumClient, "invite").mockResolvedValueOnce(
       badRequest("Example failure"),
     );
     const post = vi.spyOn(medplumClient, "post");
 
     await expect(load()).rejects.toThrow(
-      "Medplum invited the example patient but did not return her project membership, so her password was not set. Load again to set it.",
+      "Medplum invited Eleanor Walsh but did not return their project membership, so their password was not set. Load again to set it.",
     );
     expect(listAdministrationRequests(post)).toEqual([]);
   });
 
-  it("stops the first load when Medplum refuses the password, as it refuses one found in a breach database, and names the variable to change", async () => {
+  it("should stop the first load when Medplum refuses the password, as it refuses one found in a breach database, and names the variable to change", async () => {
     fakeInvite();
     failPost({
       path: SET_PASSWORD_PATH,
@@ -582,8 +829,8 @@ describe("loadExampleData", () => {
 
     await expect(load()).rejects.toMatchObject({
       message:
-        "Medplum did not set the example patient's password to EXAMPLE_PATIENT_PASSWORD, and answered: Password found in breach database. If it found the password in a breach database, choose another one, then load again.",
-      cause: BREACHED_PASSWORD_FAILURE,
+        "Loading stopped at Eleanor Walsh in data/example/eleanor-walsh.json: Medplum did not set Eleanor Walsh's password to EXAMPLE_PATIENT_PASSWORD, and answered: Password found in breach database. If it found the password in a breach database, choose another one, then load again.",
+      cause: { cause: BREACHED_PASSWORD_FAILURE },
     });
   });
 
@@ -596,24 +843,31 @@ describe("loadExampleData", () => {
           .mockRejectedValueOnce(REQUEST_FAILURE),
     ],
     [
+      "looking for the portal's access policy",
+      () =>
+        vi
+          .spyOn(medplumClient, "searchResources")
+          .mockRejectedValueOnce(REQUEST_FAILURE),
+    ],
+    [
       "loading the records",
       () =>
         vi
           .spyOn(medplumClient, "executeBatch")
           .mockRejectedValueOnce(REQUEST_FAILURE),
     ],
-    ["looking for her account", () => failSearch(1)],
+    ["looking for their account", () => failSearch(1)],
     [
-      "inviting her",
+      "inviting them",
       () =>
         vi
           .spyOn(medplumClient, "invite")
           .mockRejectedValueOnce(REQUEST_FAILURE),
     ],
-    ["looking for her user", () => failSearch(2)],
-    ["setting her password", () => failPost({ path: SET_PASSWORD_PATH })],
+    ["looking for their user", () => failSearch(2)],
+    ["setting their password", () => failPost({ path: SET_PASSWORD_PATH })],
   ])(
-    "reports a failure while %s on the first load",
+    "should report a failure while %s on the first load",
     async (_step, failRequest) => {
       fakeInvite();
       failRequest();
@@ -623,32 +877,35 @@ describe("loadExampleData", () => {
   );
 
   it.each<[string, (membership: WithId<ProjectMembership>) => void]>([
-    ["looking for her user", () => failSearch(2)],
+    ["looking for their user", () => failSearch(2)],
     [
-      "turning off her first method of multi-factor authentication",
+      "turning off their first method of multi-factor authentication",
       (membership) =>
         failPost({ path: buildMultiFactorAuthenticationResetPath(membership) }),
     ],
     [
-      "turning off her second method of multi-factor authentication",
+      "turning off their second method of multi-factor authentication",
       (membership) =>
         failPost({
           path: buildMultiFactorAuthenticationResetPath(membership),
           occurrence: 2,
         }),
     ],
-    ["setting her password", () => failPost({ path: SET_PASSWORD_PATH })],
-  ])("reports a failure while %s on a reload", async (_step, failRequest) => {
-    const membership = await loadAccount();
-    await enrollInMultiFactorAuthentication(membership, {
-      mfaEnrolled: true,
-      mfaMethod: [
-        USER_MULTI_FACTOR_AUTHENTICATION_METHOD.TOTP,
-        USER_MULTI_FACTOR_AUTHENTICATION_METHOD.EMAIL,
-      ],
-    });
-    failRequest(membership);
+    ["setting their password", () => failPost({ path: SET_PASSWORD_PATH })],
+  ])(
+    "should report a failure while %s on a reload",
+    async (_step, failRequest) => {
+      const membership = await loadAccount();
+      await enrollInMultiFactorAuthentication(membership, {
+        mfaEnrolled: true,
+        mfaMethod: [
+          USER_MULTI_FACTOR_AUTHENTICATION_METHOD.TOTP,
+          USER_MULTI_FACTOR_AUTHENTICATION_METHOD.EMAIL,
+        ],
+      });
+      failRequest(membership);
 
-    await expect(load()).rejects.toThrow(REQUEST_FAILURE.message);
-  });
+      await expect(load()).rejects.toThrow(REQUEST_FAILURE.message);
+    },
+  );
 });
