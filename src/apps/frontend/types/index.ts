@@ -42,6 +42,12 @@ import type {
   ResultsByIdentifier,
 } from "./diagnostic-report";
 import type { Fact } from "./fact";
+import type {
+  CreateFamilyCareRequestParameters,
+  FamilyCareRequest,
+  FamilyRelationship,
+  ListFamilyCareConsentsParameters,
+} from "./family-care";
 import type { GoalPage, GoalSearch, ListGoalsParameters } from "./goal";
 import type { HealthRecordNote } from "./health-record-note";
 import type { FormerName } from "./human-name";
@@ -120,10 +126,13 @@ export {
   type CareTeamSearch,
   type ConditionPage,
   type ConditionSearch,
+  type CreateFamilyCareRequestParameters,
   type DiagnosticReportKind,
   type DiagnosticReportPage,
   type DiagnosticReportSearch,
   type Fact,
+  type FamilyCareRequest,
+  type FamilyRelationship,
   type FormerName,
   type GoalPage,
   type GoalSearch,
@@ -138,6 +147,7 @@ export {
   type ListCareTeamsParameters,
   type ListConditionsParameters,
   type ListDiagnosticReportsParameters,
+  type ListFamilyCareConsentsParameters,
   type ListGoalsParameters,
   type ListImmunizationsParameters,
   type ListMedicationRequestsParameters,

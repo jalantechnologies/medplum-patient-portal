@@ -11,6 +11,7 @@ import {
   Medications,
   NotFound,
   PageError,
+  PeopleAndAccess,
   RecordChoiceOutlet,
   SignIn,
   SignUp,
@@ -25,6 +26,7 @@ import {
   CareTeamProvider,
   ConditionProvider,
   DiagnosticReportProvider,
+  FamilyCareProvider,
   GoalProvider,
   ImmunizationProvider,
   MedicationRequestProvider,
@@ -56,15 +58,17 @@ export const routeObjects = [
           {
             element: (
               <PatientProvider>
-                <ApplicationLayout>
-                  <CarePlanProvider>
-                    <AppointmentProvider>
-                      <RecordSourceProvider>
-                        <RecordChoiceOutlet />
-                      </RecordSourceProvider>
-                    </AppointmentProvider>
-                  </CarePlanProvider>
-                </ApplicationLayout>
+                <FamilyCareProvider>
+                  <ApplicationLayout>
+                    <CarePlanProvider>
+                      <AppointmentProvider>
+                        <RecordSourceProvider>
+                          <RecordChoiceOutlet />
+                        </RecordSourceProvider>
+                      </AppointmentProvider>
+                    </CarePlanProvider>
+                  </ApplicationLayout>
+                </FamilyCareProvider>
               </PatientProvider>
             ),
             children: [
@@ -135,6 +139,10 @@ export const routeObjects = [
                         </GoalProvider>
                       </CarePlanListProvider>
                     ),
+                  },
+                  {
+                    path: routes.PEOPLE_AND_ACCESS,
+                    element: <PeopleAndAccess />,
                   },
                   { path: "*", element: <NotFound /> },
                 ],

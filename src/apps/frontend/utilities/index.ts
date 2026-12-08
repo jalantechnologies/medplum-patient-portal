@@ -3,6 +3,7 @@ import { describeActiveCarePlans, summarizeCarePlan } from "./care-plan-text";
 import { findContainedResource } from "./contained-resource";
 import { describeCount } from "./count-text";
 import { joinDetails, omitRepeatedDetail } from "./detail-line";
+import { describeAccess, findAccessConsent } from "./family-care-access";
 import {
   describeTiming,
   formatPeriodOnPatientCalendar,
@@ -33,10 +34,12 @@ export {
   buildHealthRecordsTabPath,
   buildHealthRecordsTabSearch,
   chooseNameInUse,
+  describeAccess,
   describeActiveCarePlans,
   describeCount,
   describeTiming,
   fillUnitFromCode,
+  findAccessConsent,
   findContainedResource,
   formatMeasurementValue,
   formatNameInUse,

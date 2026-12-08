@@ -1,0 +1,29 @@
+{
+  "resourceType": "AccessPolicy",
+  "name": "Patient Portal Limited Family Access Policy",
+  "resource": [
+    {
+      "resourceType": "Appointment",
+      "criteria": "Appointment?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "List",
+      "criteria": "List?subject=%patient",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Location",
+      "interaction": ["read"]
+    },
+    {
+      "resourceType": "Organization",
+      "interaction": ["read"]
+    },
+    {
+      "resourceType": "Patient",
+      "criteria": "Patient?_id=%patient.id",
+      "interaction": ["search"]
+    }
+  ]
+}

@@ -28,6 +28,22 @@
       "interaction": ["search"]
     },
     {
+      "resourceType": "Consent",
+      "criteria": "Consent?actor=%profile",
+      "interaction": ["search"]
+    },
+    {
+      "resourceType": "Consent",
+      "criteria": "Consent?actor=%profile",
+      "interaction": ["create"],
+      "writeConstraint": [
+        {
+          "language": "text/fhirpath",
+          "expression": "%after.status = 'proposed'"
+        }
+      ]
+    },
+    {
       "resourceType": "DiagnosticReport",
       "criteria": "DiagnosticReport?patient=%patient",
       "interaction": ["search"]

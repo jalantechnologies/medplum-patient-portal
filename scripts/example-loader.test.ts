@@ -8,6 +8,7 @@ import {
   OperationOutcomeError,
   Operator,
   type SearchRequest,
+  validateResource,
   type WithId,
 } from "@medplum/core";
 import type {
@@ -35,7 +36,11 @@ import {
 import {
   ACCESS_POLICY_PARAMETER,
   BUNDLE_TYPE,
+  CONSENT_CODING,
+  CONSENT_PROVISION_TYPE,
+  CONSENT_STATUS,
   CONTACT_POINT_SYSTEM,
+  FAMILY_ROLE,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   USER_MULTI_FACTOR_AUTHENTICATION_METHOD,
@@ -121,6 +126,8 @@ const DEPENDENT_GRANTED_MESSAGE =
   "Gave Eleanor Walsh's account access to Theo Walsh's record.";
 const DEPENDENT_FOUND_MESSAGE =
   "Eleanor Walsh's account already has access to Theo Walsh's record.";
+const DEPENDENT_APPROVAL_MESSAGE =
+  "Recorded the clinic's approval of Eleanor Walsh's access to Theo Walsh's record, as a parent of a minor.";
 
 const exampleBundle = findExampleBundle("Eleanor");
 const secondBundle = findExampleBundle("Maya");
@@ -964,6 +971,7 @@ describe("loadExampleData with a dependent", () => {
       INVITED_MESSAGE,
       DEPENDENT_LOADED_MESSAGE,
       DEPENDENT_GRANTED_MESSAGE,
+      DEPENDENT_APPROVAL_MESSAGE,
       `Loaded ${secondBundle.bundle.entry?.length} example resources for Maya Thompson into project ${project.name}.`,
       `Invited Maya Thompson, maya.thompson@example.com. ${PASSWORD_SET_MESSAGE}`,
       SIGN_IN_INSTRUCTION,
@@ -996,6 +1004,59 @@ describe("loadExampleData with a dependent", () => {
       },
     ]);
     expect((await readMembership(mayaMembership)).access).toBeUndefined();
+  });
+
+  it("should record the clinic's approval of that account's access to the dependent, as their parent, as a parent of a minor until they turn eighteen", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+    fakeInvite();
+
+    await loadWithDependent();
+
+    const accountPatient = findPatient(
+      await executeBatch.mock.results[0].value,
+    );
+    const dependent = findPatient(await executeBatch.mock.results[1].value);
+    const approvals = await medplumClient.searchResources(
+      RESOURCE_TYPE.CONSENT,
+      { [SEARCH_PARAMETER.PATIENT]: getReferenceString(dependent) },
+    );
+    expect(approvals).toHaveLength(1);
+    expect(() => validateResource(approvals[0])).not.toThrow();
+    expect(approvals[0]).toMatchObject({
+      status: CONSENT_STATUS.ACTIVE,
+      scope: { coding: [CONSENT_CODING.PRIVACY_CONSENT] },
+      category: [{ coding: [CONSENT_CODING.PATIENT_CONSENT] }],
+      policyRule: { coding: [CONSENT_CODING.OPT_IN] },
+      patient: { reference: getReferenceString(dependent) },
+      dateTime: "2026-11-17",
+      sourceAttachment: { title: "Parent of a minor" },
+      provision: {
+        type: CONSENT_PROVISION_TYPE.PERMIT,
+        period: {
+          start: "2026-11-17",
+          end: Temporal.PlainDate.from(dependent.birthDate ?? "")
+            .add({ years: 18 })
+            .toString(),
+        },
+        actor: [
+          {
+            role: { coding: [FAMILY_ROLE.PARENT] },
+            reference: { reference: getReferenceString(accountPatient) },
+          },
+        ],
+      },
+    });
+  });
+
+  it("should record the clinic's approval once, however often it loads", async () => {
+    await loadAccountWithDependent();
+
+    await loadWithDependent();
+
+    expect(
+      await medplumClient.searchResources(RESOURCE_TYPE.CONSENT, {}),
+    ).toHaveLength(1);
+    expect(messages).toContain(DEPENDENT_APPROVAL_MESSAGE);
   });
 
   it("should give the account the dependent once, however often it loads, and keep restoring its sign-in", async () => {
@@ -1073,7 +1134,7 @@ describe("loadExampleData with a dependent", () => {
     expect(messages).toContain(DEPENDENT_GRANTED_MESSAGE);
   });
 
-  it("should give no access to the dependent, and load no later patient, when Medplum refuses one of the dependent's records", async () => {
+  it("should give no access to the dependent, record no approval and load no later patient, when Medplum refuses one of the dependent's records", async () => {
     const executeBatch = medplumClient.executeBatch.bind(medplumClient);
     const failingBatch = vi
       .spyOn(medplumClient, "executeBatch")
@@ -1098,6 +1159,9 @@ describe("loadExampleData with a dependent", () => {
     const membership = (await invite.mock.results[0]
       .value) as WithId<ProjectMembership>;
     expect((await readMembership(membership)).access).toBeUndefined();
+    expect(
+      await medplumClient.searchResources(RESOURCE_TYPE.CONSENT, {}),
+    ).toHaveLength(0);
     expect(failingBatch).toHaveBeenCalledTimes(2);
   });
 

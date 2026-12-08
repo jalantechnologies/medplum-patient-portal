@@ -774,6 +774,7 @@ describe("ApplicationRoutes", () => {
       "Test results",
       "Health records",
       "Care plans",
+      "People & access",
     ]);
   });
 

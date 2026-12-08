@@ -9,6 +9,7 @@ import Home from "./home/home.page";
 import Medications from "./medications/medications.page";
 import NotFound from "./not-found/not-found.page";
 import PageError from "./page-error/page-error.page";
+import PeopleAndAccess from "./people-and-access/people-and-access.page";
 import SessionLoading from "./session-loading/session-loading.page";
 import SignIn from "./sign-in/sign-in.page";
 import SignUp from "./sign-up/sign-up.page";
@@ -25,6 +26,7 @@ export {
   Medications,
   NotFound,
   PageError,
+  PeopleAndAccess,
   RecordChoiceOutlet,
   SessionLoading,
   SignIn,

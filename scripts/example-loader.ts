@@ -13,6 +13,7 @@ import {
 import type {
   AccessPolicy,
   Bundle,
+  Consent,
   Patient,
   Project,
   ProjectMembership,
@@ -24,6 +25,10 @@ import { join } from "node:path";
 
 import {
   ACCESS_POLICY_PARAMETER,
+  CONSENT_CODING,
+  CONSENT_PROVISION_TYPE,
+  CONSENT_STATUS,
+  FAMILY_ROLE,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   USER_MULTI_FACTOR_AUTHENTICATION_METHOD,
@@ -85,10 +90,21 @@ interface Account {
   message: string;
 }
 
-interface DependentAccount {
-  accessPolicy: WithId<AccessPolicy>;
+interface PatientAccount {
   membership: WithId<ProjectMembership>;
+  patient: WithId<Patient>;
+}
+
+interface DependentAccount extends PatientAccount {
+  accessPolicy: WithId<AccessPolicy>;
   name: PatientName;
+}
+
+interface DependentApprovalParameters {
+  accountPatient: WithId<Patient>;
+  day: Temporal.PlainDate;
+  dependent: WithId<Patient>;
+  medplumClient: MedplumClient;
 }
 
 interface DependentGrantParameters extends DependentAccount {
@@ -137,6 +153,9 @@ const MULTI_FACTOR_AUTHENTICATION_RESET_MESSAGE =
   "Turned off the multi-factor authentication on their account.";
 const PASSWORD_SET_MESSAGE = `Set their password to ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
 const SIGN_IN_INSTRUCTION = `Sign in to the portal with any of these emails and ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
+
+const DEPENDENT_APPROVAL_BASIS = "Parent of a minor";
+const AGE_OF_MAJORITY_IN_YEARS = 18;
 
 const nameSettingsFile = (mode: string): string =>
   mode === DEVELOPMENT_MODE ? DEVELOPMENT_SETTINGS_FILE : `.env.${mode}.local`;
@@ -532,21 +551,22 @@ const loadExamplePatient = async (
   examplePatient: ExamplePatient,
   { medplumClient, report, settings }: LoadExampleDataParameters,
   portalProject: PortalProject,
-): Promise<WithId<ProjectMembership>> => {
+): Promise<PatientAccount> => {
   const response = await medplumClient.executeBatch(examplePatient.bundle);
   assertEveryEntrySucceeded(response);
   report(
     `Loaded ${response.entry?.length ?? 0} example resources for ${formatPatientName(examplePatient.name)} into project ${portalProject.project.name}.`,
   );
+  const patient = findPatient(response);
   const { membership, message } = await createOrRestoreAccount({
     ...portalProject,
     examplePatient,
     medplumClient,
-    patient: findPatient(response),
+    patient,
     settings,
   });
   report(message);
-  return membership;
+  return { membership, patient };
 };
 
 const namesDependent = (
@@ -600,9 +620,68 @@ const grantDependent = async ({
   return true;
 };
 
+const findAgeOfMajority = (birthDate: string | undefined) =>
+  birthDate
+    ? Temporal.PlainDate.from(birthDate)
+        .add({ years: AGE_OF_MAJORITY_IN_YEARS })
+        .toString()
+    : undefined;
+
+const buildDependentApproval = ({
+  accountPatient,
+  day,
+  dependent,
+}: DependentApprovalParameters): Consent => ({
+  resourceType: RESOURCE_TYPE.CONSENT,
+  status: CONSENT_STATUS.ACTIVE,
+  scope: { coding: [CONSENT_CODING.PRIVACY_CONSENT] },
+  category: [{ coding: [CONSENT_CODING.PATIENT_CONSENT] }],
+  patient: createReference(dependent),
+  dateTime: day.toString(),
+  sourceAttachment: { title: DEPENDENT_APPROVAL_BASIS },
+  policyRule: { coding: [CONSENT_CODING.OPT_IN] },
+  provision: {
+    type: CONSENT_PROVISION_TYPE.PERMIT,
+    period: {
+      start: day.toString(),
+      end: findAgeOfMajority(dependent.birthDate),
+    },
+    actor: [
+      {
+        role: { coding: [FAMILY_ROLE.PARENT] },
+        reference: createReference(accountPatient),
+      },
+    ],
+  },
+});
+
+const recordDependentApproval = async (
+  parameters: DependentApprovalParameters,
+): Promise<void> => {
+  const searchRequest: SearchRequest<Consent> = {
+    resourceType: RESOURCE_TYPE.CONSENT,
+    filters: [
+      {
+        code: SEARCH_PARAMETER.PATIENT,
+        operator: Operator.EQUALS,
+        value: getReferenceString(parameters.dependent),
+      },
+      {
+        code: SEARCH_PARAMETER.ACTOR,
+        operator: Operator.EQUALS,
+        value: getReferenceString(parameters.accountPatient),
+      },
+    ],
+  };
+  await parameters.medplumClient.upsertResource(
+    buildDependentApproval(parameters),
+    formatSearchQuery(searchRequest),
+  );
+};
+
 const loadExampleDependent = async (
   exampleDependent: ExampleDependent,
-  { medplumClient, report }: LoadExampleDataParameters,
+  { day, medplumClient, report }: LoadExampleDataParameters,
   account: DependentAccount,
 ): Promise<void> => {
   const response = await medplumClient.executeBatch(exampleDependent.bundle);
@@ -612,15 +691,25 @@ const loadExampleDependent = async (
   report(
     `Loaded ${response.entry?.length ?? 0} example resources for ${dependentName}, a dependent of ${accountName}.`,
   );
+  const dependent = findPatient(response);
   const wasGranted = await grantDependent({
     ...account,
-    dependent: findPatient(response),
+    dependent,
     medplumClient,
   });
   report(
     wasGranted
       ? `Gave ${accountName}'s account access to ${dependentName}'s record.`
       : `${accountName}'s account already has access to ${dependentName}'s record.`,
+  );
+  await recordDependentApproval({
+    accountPatient: account.patient,
+    day,
+    dependent,
+    medplumClient,
+  });
+  report(
+    `Recorded the clinic's approval of ${accountName}'s access to ${dependentName}'s record, as a parent of a minor.`,
   );
 };
 
@@ -637,7 +726,7 @@ const loadExamplePatientOrStop = async (
   examplePatient: ExamplePatient,
   parameters: LoadExampleDataParameters,
   portalProject: PortalProject,
-): Promise<WithId<ProjectMembership>> => {
+): Promise<PatientAccount> => {
   try {
     return await loadExamplePatient(examplePatient, parameters, portalProject);
   } catch (error) {
@@ -679,7 +768,7 @@ export const loadExampleData = async (
   const accessPolicy = await findPortalAccessPolicy(medplumClient, project);
   // A failure must stop the load before the next patient is written, and each patient's report lines must stay together.
   for (const examplePatient of examplePatients) {
-    const membership = await loadExamplePatientOrStop(
+    const { membership, patient } = await loadExamplePatientOrStop(
       examplePatient,
       parameters,
       { accessPolicy, project },
@@ -692,6 +781,7 @@ export const loadExampleData = async (
         accessPolicy,
         membership,
         name: examplePatient.name,
+        patient,
       });
     }
   }

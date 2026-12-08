@@ -8,6 +8,7 @@ import { CarePlanListProvider, CarePlanProvider } from "./care-plan.provider";
 import { CareTeamProvider } from "./care-team.provider";
 import { ConditionProvider } from "./condition.provider";
 import { DiagnosticReportProvider } from "./diagnostic-report.provider";
+import { FamilyCareProvider } from "./family-care.provider";
 import { GoalProvider } from "./goal.provider";
 import { ImmunizationProvider } from "./immunization.provider";
 import { MedicationRequestProvider } from "./medication-request.provider";
@@ -27,6 +28,7 @@ export {
   CareTeamProvider,
   ConditionProvider,
   DiagnosticReportProvider,
+  FamilyCareProvider,
   GoalProvider,
   ImmunizationProvider,
   MedicationRequestProvider,

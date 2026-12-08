@@ -24,6 +24,7 @@ import {
   DiagnosticReportContext,
   useDiagnosticReportContext,
 } from "./diagnostic-report.context";
+import { FamilyCareContext, useFamilyCareContext } from "./family-care.context";
 import { GoalContext, useGoalContext } from "./goal.context";
 import {
   ImmunizationContext,
@@ -58,6 +59,7 @@ export {
   CareTeamContext,
   ConditionContext,
   DiagnosticReportContext,
+  FamilyCareContext,
   GoalContext,
   ImmunizationContext,
   MedicationRequestContext,
@@ -75,6 +77,7 @@ export {
   useCareTeamContext,
   useConditionContext,
   useDiagnosticReportContext,
+  useFamilyCareContext,
   useGoalContext,
   useImmunizationContext,
   useMedicationRequestContext,

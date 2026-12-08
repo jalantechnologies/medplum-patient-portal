@@ -264,12 +264,12 @@ These apply to every requirement below.
 ### FR13: People and access
 
 - **Description:** The account owner, the patient and the people who help with the patient's care are kept apart.
-- **User flow:** The account owner and their access, "Invite a caregiver", "Manage a child's care", and the access rules. A patient switcher in the header, such as "Eleanor Walsh · My record", moves between the records the account may open.
+- **User flow:** The account owner and their access, "Invite a caregiver", "Manage family care", and the access rules. "Manage family care" asks the clinic for access to a family member's record: a child's, an older parent's, or a spouse's or partner's. A patient switcher in the header, such as "Eleanor Walsh · My record", moves between the records the account may open.
 - **Acceptance criteria:**
   - AC1: A caregiver opens a patient's record when the patient has granted it, and only then.
   - AC2: Help with booking does not give access to the record.
   - AC3: When access ends, the caregiver loses it at once.
-- **Technical considerations:** Who may open a child's record depends on context, such as the child's age and the state's law. The rules are recorded in a decision before this work starts.
+- **Technical considerations:** Who may open a family member's record depends on context, such as legal authority, the state's law, the person's age and the kind of information. The clinic checks identity and authority before it approves, and Medplum's access policy enforces what the access covers ([decision 0024](decisions/0025-family-care-requests-and-limited-access.md)).
 
 ### FR14: Assistant
 

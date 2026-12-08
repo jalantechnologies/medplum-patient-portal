@@ -5,6 +5,7 @@ const routes = {
   HEALTH_RECORDS: "/health-records",
   HOME: "/",
   MEDICATIONS: "/medications",
+  PEOPLE_AND_ACCESS: "/people-and-access",
   SIGN_IN: "/sign-in",
   SIGN_UP: "/sign-up",
   TEST_RESULTS: "/test-results",

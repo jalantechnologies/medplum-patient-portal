@@ -4,6 +4,7 @@ import { ApplicationShell } from "../../components";
 import routes from "../../constants/routes";
 import { useAuthenticationContext, usePatientContext } from "../../contexts";
 import { nameAccountOwner } from "../../utilities";
+import LimitedAccessNotice from "./limited-access-notice";
 import PatientSwitcher from "./patient-switcher";
 
 const navigationItems = [
@@ -14,6 +15,7 @@ const navigationItems = [
   { title: "Test results", itemId: routes.TEST_RESULTS },
   { title: "Health records", itemId: routes.HEALTH_RECORDS },
   { title: "Care plans", itemId: routes.CARE_PLANS },
+  { title: "People & access", itemId: routes.PEOPLE_AND_ACCESS },
 ];
 
 const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
@@ -30,7 +32,10 @@ const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
       isSignOutLoading={isSignOutLoading}
       onSignOut={() => signOut()}
     >
-      <Fragment key={selectedPatient.id}>{children}</Fragment>
+      <Fragment key={selectedPatient.id}>
+        <LimitedAccessNotice />
+        {children}
+      </Fragment>
     </ApplicationShell>
   );
 };
