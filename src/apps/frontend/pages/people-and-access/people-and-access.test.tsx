@@ -55,6 +55,8 @@ interface SearchAnswers {
   consentPages?: { consents: Consent[]; pageSize: number };
   failingConsentSearchCount?: number;
   failingPatientSearchCount?: number;
+  heldConsentSearch?: Promise<void>;
+  isPatientSearchFailing?: boolean;
   openPatients: WithId<Patient>[];
 }
 
@@ -119,7 +121,10 @@ const answerSearches = (medplum: MockClient, answers: SearchAnswers) => {
   return interceptSearches(medplum, async (search, resourceType, query) => {
     if (resourceType === RESOURCE_TYPE.PATIENT) {
       patientSearchCount += 1;
-      if (patientSearchCount <= (answers.failingPatientSearchCount ?? 0)) {
+      if (
+        answers.isPatientSearchFailing ||
+        patientSearchCount <= (answers.failingPatientSearchCount ?? 0)
+      ) {
         throw networkFailure();
       }
       return answerPage(
@@ -132,6 +137,9 @@ const answerSearches = (medplum: MockClient, answers: SearchAnswers) => {
     }
     if (resourceType === RESOURCE_TYPE.CONSENT) {
       consentSearchCount += 1;
+      if (answers.heldConsentSearch) {
+        await answers.heldConsentSearch;
+      }
       if (consentSearchCount <= (answers.failingConsentSearchCount ?? 0)) {
         throw networkFailure();
       }
@@ -195,6 +203,25 @@ const limitedApproval = (
     ],
   },
 });
+
+const createHeldAnswer = () => {
+  let release = () => {};
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+};
+
+const openFamilyMemberRecord = async (user: User, name: string) => {
+  await user.click(
+    within(await findFamilyMember(name)).getByTestId(
+      "family-member-open-record",
+    ),
+  );
+  expect(await screen.findByTestId("home-record-owner")).toHaveTextContent(
+    `Record you manage · ${name}`,
+  );
+};
 
 const REQUESTED_PERSON = "person";
 
@@ -810,6 +837,85 @@ describe("People & access", () => {
       },
     );
 
+    it("stays busy until the list of requests comes back, so pressing Send request again sends nothing more", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      const answers: SearchAnswers = { openPatients: [accountPatient] };
+      answerSearches(medplum, answers);
+      const createResource = vi.spyOn(medplum, "createResource");
+      renderRoutes(medplum);
+      await screen.findByTestId("family-members-empty");
+
+      await openDialog(user);
+      await user.click(screen.getByTestId("family-care-relationship-child"));
+      await fillRequest(user, {
+        firstName: "Milo",
+        lastName: "Synthetic",
+        birthDate: "2018-05-01",
+      });
+      const heldConsentSearch = createHeldAnswer();
+      answers.heldConsentSearch = heldConsentSearch.promise;
+      await user.click(screen.getByTestId("family-care-send"));
+      await waitFor(() => expect(createResource).toHaveBeenCalledTimes(1));
+
+      expect(screen.getByTestId("family-care-send")).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+      expect(screen.getByTestId("family-care-cancel")).toBeDisabled();
+      await user.click(screen.getByTestId("family-care-send"));
+
+      answers.heldConsentSearch = undefined;
+      act(() => heldConsentSearch.release());
+      expect(
+        await screen.findByTestId("family-care-request-sent-message"),
+      ).toBeInTheDocument();
+      expect(createResource).toHaveBeenCalledTimes(1);
+      expect(await screen.findAllByTestId("family-care-request")).toHaveLength(
+        1,
+      );
+    });
+
+    it("cannot be closed while the request is being sent, and opens again with no error after that request failed", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      answerSearches(medplum, { openPatients: [accountPatient] });
+      const heldCreate = createHeldAnswer();
+      vi.spyOn(medplum, "createResource").mockImplementationOnce(async () => {
+        await heldCreate.promise;
+        throw networkFailure();
+      });
+      renderRoutes(medplum);
+
+      await openDialog(user);
+      await user.click(screen.getByTestId("family-care-relationship-child"));
+      await fillRequest(user, {
+        firstName: "Milo",
+        lastName: "Synthetic",
+        birthDate: "2018-05-01",
+      });
+      await user.click(screen.getByTestId("family-care-send"));
+
+      expect(screen.getByTestId("family-care-cancel")).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(screen.getByTestId("family-care-dialog")).toBeInTheDocument();
+
+      act(() => heldCreate.release());
+      expect(await screen.findByTestId("family-care-error")).toHaveTextContent(
+        "Something went wrong. Please try again.",
+      );
+      await user.click(screen.getByTestId("family-care-cancel"));
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId("family-care-dialog"),
+        ).not.toBeInTheDocument(),
+      );
+
+      await openDialog(user);
+      expect(screen.queryByTestId("family-care-error")).not.toBeInTheDocument();
+      expect(screen.getByTestId("family-care-first-name")).toHaveValue("");
+    });
+
     it("can be filled in and sent with the keyboard alone", async () => {
       const user = userEvent.setup();
       const medplum = new MockClient({ profile: HomerSimpson });
@@ -868,6 +974,75 @@ describe("People & access", () => {
     expect(await getSwitcherOptionNames(user)).toEqual([
       "Homer Simpson · My record",
     ]);
+  });
+
+  it("opens the account's own record again when the clinic ends access while a family member's record is open", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    const answers: SearchAnswers = { openPatients: [accountPatient, theo] };
+    answerSearches(medplum, answers);
+    const router = renderRoutes(medplum);
+    await openFamilyMemberRecord(user, "Theo Synthetic");
+
+    answers.openPatients = [accountPatient];
+    await act(() => router.navigate(routes.PEOPLE_AND_ACCESS));
+
+    expect(
+      await screen.findByTestId("family-members-empty"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("patient-switcher")).toHaveAccessibleName(
+      "Selected Homer Simpson · My record. Patient record",
+    );
+    await act(() => router.navigate(routes.HOME));
+    expect(await screen.findByTestId("home-record-owner")).toHaveTextContent(
+      /^Your record · Homer Simpson$/,
+    );
+  });
+
+  it("keeps the open record and the switcher with its last list when the records cannot be listed on a later visit, with the error and Try again beside it", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    const answers: SearchAnswers = { openPatients: [accountPatient, theo] };
+    answerSearches(medplum, answers);
+    const router = renderRoutes(medplum);
+    await openFamilyMemberRecord(user, "Theo Synthetic");
+
+    answers.isPatientSearchFailing = true;
+    await act(() => router.navigate(routes.PEOPLE_AND_ACCESS));
+
+    const switcherError = await screen.findByTestId("patient-switcher-error");
+    expect(switcherError).toHaveAttribute("role", "alert");
+    expect(switcherError).toHaveTextContent(
+      "Could not load the records you can open.",
+    );
+    expect(screen.getByTestId("patient-switcher")).toHaveAccessibleName(
+      "Selected Theo Synthetic · Record you manage. Patient record",
+    );
+    await act(() => router.navigate(routes.HOME));
+    expect(await screen.findByTestId("home-record-owner")).toHaveTextContent(
+      /^Record you manage · Theo Synthetic$/,
+    );
+    expect(await getSwitcherOptionNames(user)).toEqual([
+      "Homer Simpson · My record",
+      "Theo Synthetic · Record you manage",
+    ]);
+
+    answers.isPatientSearchFailing = false;
+    await user.click(
+      within(screen.getByTestId("patient-switcher-error")).getByTestId(
+        "patient-switcher-retry",
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("patient-switcher-error"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByTestId("patient-switcher")).toHaveAccessibleName(
+      "Selected Theo Synthetic · Record you manage. Patient record",
+    );
   });
 
   it.each([

@@ -16,8 +16,9 @@ export const FamilyCareProvider: FC<PropsWithChildren> = ({ children }) => {
   const { load, state: consentListState } = useAsynchronousResultState(
     familyCareService.listConsents,
   );
-  const { asynchronousCallback: createRequest, isLoading: isSendingRequest } =
-    useAsynchronous(familyCareService.createRequest);
+  const { asynchronousCallback: createRequest } = useAsynchronous(
+    familyCareService.createRequest,
+  );
 
   const listConsents = useCallback(
     async () => (accountPatient ? load({ accountPatient }) : null),
@@ -38,8 +39,8 @@ export const FamilyCareProvider: FC<PropsWithChildren> = ({ children }) => {
   );
 
   const value = useMemo(
-    () => ({ consentListState, isSendingRequest, listConsents, sendRequest }),
-    [consentListState, isSendingRequest, listConsents, sendRequest],
+    () => ({ consentListState, listConsents, sendRequest }),
+    [consentListState, listConsents, sendRequest],
   );
 
   return (

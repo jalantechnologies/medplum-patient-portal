@@ -9,7 +9,7 @@ import {
 import { Card } from "baseui/card";
 import { KIND as TAG_KIND } from "baseui/tag";
 import { ParagraphSmall } from "baseui/typography";
-import type { FC, PropsWithChildren } from "react";
+import type { FC } from "react";
 
 import { RecordCardHeader } from "../../components";
 import type { FamilyAccessLevel } from "../../types";
@@ -57,20 +57,6 @@ const DECLINED_REQUEST_TAG = {
   testIdentifier: "family-care-request-status",
 };
 
-const CardLine: FC<PropsWithChildren<{ testIdentifier: string }>> = ({
-  children,
-  testIdentifier,
-}) => (
-  <ParagraphSmall
-    marginTop="scale100"
-    marginBottom="0"
-    color="contentSecondary"
-    data-testid={testIdentifier}
-  >
-    {children}
-  </ParagraphSmall>
-);
-
 const FamilyMemberCard: FC<FamilyMemberCardProperties> = ({
   familyMember,
   isOpen,
@@ -93,15 +79,30 @@ const FamilyMemberCard: FC<FamilyMemberCardProperties> = ({
         testIdentifier="family-member"
         title={`${familyMember.name} · ${familyMember.relationship}`}
       />
-      <CardLine testIdentifier="family-member-basis">
+      <ParagraphSmall
+        marginTop="scale100"
+        marginBottom="0"
+        color="contentSecondary"
+        data-testid="family-member-basis"
+      >
         Basis: {familyMember.basis}
-      </CardLine>
-      <CardLine testIdentifier="family-member-coverage">
+      </ParagraphSmall>
+      <ParagraphSmall
+        marginTop="scale100"
+        marginBottom="0"
+        color="contentSecondary"
+        data-testid="family-member-coverage"
+      >
         {familyMember.access.coverage}
-      </CardLine>
-      <CardLine testIdentifier="family-member-access-end">
+      </ParagraphSmall>
+      <ParagraphSmall
+        marginTop="scale100"
+        marginBottom="0"
+        color="contentSecondary"
+        data-testid="family-member-access-end"
+      >
         {familyMember.accessEnd}
-      </CardLine>
+      </ParagraphSmall>
       {isOpen ? null : (
         <Block marginTop="scale600">
           <Button
@@ -132,15 +133,25 @@ const RequestCard: FC<{ request: FamilyCareRequestSummary }> = ({
         testIdentifier="family-care-request"
         title={`${request.name} · ${request.relationship}`}
       />
-      <CardLine testIdentifier="family-care-request-detail">
+      <ParagraphSmall
+        marginTop="scale100"
+        marginBottom="0"
+        color="contentSecondary"
+        data-testid="family-care-request-detail"
+      >
         {request.isDeclined
           ? "The clinic did not approve this request, so no record opens. Contact the clinic to ask why or to ask again."
           : "No record opens until the clinic checks your identity and authority and approves the request."}
-      </CardLine>
+      </ParagraphSmall>
       {request.sent ? (
-        <CardLine testIdentifier="family-care-request-sent">
+        <ParagraphSmall
+          marginTop="scale100"
+          marginBottom="0"
+          color="contentSecondary"
+          data-testid="family-care-request-sent"
+        >
           {request.sent}
-        </CardLine>
+        </ParagraphSmall>
       ) : null}
     </Card>
   </Block>

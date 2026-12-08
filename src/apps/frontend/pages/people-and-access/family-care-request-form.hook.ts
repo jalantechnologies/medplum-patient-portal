@@ -46,8 +46,9 @@ const createInputReferences = () => ({
 });
 
 const useFamilyCareRequestForm = (onSent: () => void) => {
-  const { isSendingRequest, sendRequest } = useFamilyCareContext();
+  const { sendRequest } = useFamilyCareContext();
   const [inputReferences] = useState(createInputReferences);
+  const [isSendingRequest, setIsSendingRequest] = useState(false);
   const form = useForm({
     resolver: zodResolver(familyCareRequestSchema),
     defaultValues: { firstName: "", lastName: "", birthDate: "" },
@@ -63,6 +64,7 @@ const useFamilyCareRequestForm = (onSent: () => void) => {
   };
 
   const submitRequest = form.handleSubmit(async (request) => {
+    setIsSendingRequest(true);
     try {
       await sendRequest(request);
       form.reset();
@@ -71,6 +73,8 @@ const useFamilyCareRequestForm = (onSent: () => void) => {
       form.setError("root.request", {
         message: (error as AsynchronousOperationError).message,
       });
+    } finally {
+      setIsSendingRequest(false);
     }
   }, focusFirstError);
 

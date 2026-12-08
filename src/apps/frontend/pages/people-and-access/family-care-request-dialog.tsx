@@ -47,6 +47,7 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
     <Modal
       isOpen={isOpen}
       onClose={closeDialog}
+      closeable={!isSendingRequest}
       role={ROLE.dialog}
       size={MODAL_SIZE.default}
       overrides={{
@@ -104,6 +105,7 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
             type="button"
             kind={BUTTON_KIND.tertiary}
             onClick={closeDialog}
+            disabled={isSendingRequest}
             data-testid="family-care-cancel"
           >
             Cancel

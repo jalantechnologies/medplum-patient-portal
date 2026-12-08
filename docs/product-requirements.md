@@ -269,7 +269,7 @@ These apply to every requirement below.
   - AC1: A caregiver opens a patient's record when the patient has granted it, and only then.
   - AC2: Help with booking does not give access to the record.
   - AC3: When access ends, the caregiver loses it at once.
-- **Technical considerations:** Who may open a family member's record depends on context, such as legal authority, the state's law, the person's age and the kind of information. The clinic checks identity and authority before it approves, and Medplum's access policy enforces what the access covers ([decision 0024](decisions/0025-family-care-requests-and-limited-access.md)).
+- **Technical considerations:** Who may open a family member's record depends on context, such as legal authority, the state's law, the person's age and the kind of information. The clinic checks identity and authority before it approves, and Medplum's access policy enforces what the access covers ([decision 0025](decisions/0025-family-care-requests-and-limited-access.md)).
 
 ### FR14: Assistant
 

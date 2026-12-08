@@ -295,7 +295,6 @@ export const CODE_SYSTEM = {
     "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
   OBSERVATION_INTERPRETATION_VERSION_TWO:
     "http://terminology.hl7.org/CodeSystem/v2-0078",
-  RESOURCE_TYPE: "http://hl7.org/fhir/resource-types",
   ROLE_CODE: "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
   SNOMED_CLINICAL_TERMS: "http://snomed.info/sct",
   TIMING_ABBREVIATION:

@@ -516,26 +516,29 @@ describe("patient access policy", () => {
     }
   });
 
-  it("lets a patient only search their own Patient, never read it, and never find another patient's", () => {
+  it("lets a patient only read and search their own Patient, and never find another patient's", () => {
     const quinnPolicy = fillPolicyFor(quinn);
 
     expect(listAllowedInteractions(quinn, quinnPolicy)).toEqual([
+      AccessPolicyInteraction.READ,
       AccessPolicyInteraction.SEARCH,
     ]);
     expect(listAllowedInteractions(harper, quinnPolicy)).toEqual([]);
   });
 
-  it("lets an account search its own Patient and the Patient of a dependent its membership names, and no one else's", () => {
+  it("lets an account read and search its own Patient, only search the Patient of a dependent its membership names, and find no one else's", () => {
     const quinnWithHarperPolicy = combinePolicies(
       fillPolicyFor(quinn),
       fillFamilyPolicyFor(harper, quinn),
     );
 
-    for (const patient of [quinn, harper]) {
-      expect(listAllowedInteractions(patient, quinnWithHarperPolicy)).toEqual([
-        AccessPolicyInteraction.SEARCH,
-      ]);
-    }
+    expect(listAllowedInteractions(quinn, quinnWithHarperPolicy)).toEqual([
+      AccessPolicyInteraction.READ,
+      AccessPolicyInteraction.SEARCH,
+    ]);
+    expect(listAllowedInteractions(harper, quinnWithHarperPolicy)).toEqual([
+      AccessPolicyInteraction.SEARCH,
+    ]);
     expect(listAllowedInteractions(rowan, quinnWithHarperPolicy)).toEqual([]);
   });
 
@@ -654,6 +657,24 @@ describe("patient access policy", () => {
         ),
       ).toEqual([]);
     }
+  });
+
+  it("lets an account read every patient its family care request refers to, so a project that checks references on write accepts the request", () => {
+    const request = buildRequest(quinn, CONSENT_STATUS.PROPOSED);
+    const quinnWithHarperPolicy = combinePolicies(
+      fillPolicyFor(quinn),
+      fillFamilyPolicyFor(harper, quinn),
+    );
+
+    expect(request.patient?.reference).toMatch(
+      new RegExp(`^${CONTAINED_REFERENCE_PREFIX}`),
+    );
+    expect(request.provision?.actor?.map(({ reference }) => reference)).toEqual(
+      [createReference(quinn)],
+    );
+    expect(listAllowedInteractions(quinn, quinnWithHarperPolicy)).toContain(
+      AccessPolicyInteraction.READ,
+    );
   });
 
   it("lets an account create a family care request only while it waits for the clinic, never one already approved", () => {

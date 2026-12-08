@@ -83,7 +83,7 @@
     {
       "resourceType": "Patient",
       "criteria": "Patient?_id=%patient.id",
-      "interaction": ["search"]
+      "interaction": ["read", "search"]
     },
     {
       "resourceType": "Procedure",
