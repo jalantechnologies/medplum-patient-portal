@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "load:example": "node scripts/load-example-data.ts",
-    "deploy:demo": "npm run build -- --mode demo && wrangler deploy",
+    "deploy:demo": "npm run build -- --mode demo && wrangler pages deploy dist --project-name patient-portal-demo",
     "prepare": "husky"
   },
   "dependencies": {

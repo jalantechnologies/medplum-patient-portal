@@ -77,7 +77,7 @@ The frontend follows the layers of Better's [frontend architecture](https://gith
 
 - Use synthetic data only: in code, tests, fixtures, screenshots, issues and demos.
 - Never log, echo or send patient data to analytics or error reporting.
-- Never commit credentials or secrets. Configuration comes from environment variables.
+- Never commit credentials or secrets. Configuration comes from environment variables. The one exception is the demo patient's email and password, which the README publishes so that anyone can try the demo ([decision 0023](docs/decisions/0023-hosting-the-demo-on-cloudflare-pages.md)).
 - Call out in the pull request any change that touches sign-in, sessions, access control or patient data, and say how it stays safe.
 
 ## Testing

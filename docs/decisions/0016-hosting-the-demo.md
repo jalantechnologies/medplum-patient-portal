@@ -1,6 +1,6 @@
 # 0016. Hosting the demo
 
-Status: Accepted
+Status: Superseded by [0023](0023-hosting-the-demo-on-cloudflare-pages.md)
 Date: 2026-11-18
 
 ## Context
