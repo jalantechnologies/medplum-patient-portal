@@ -5,11 +5,11 @@ import {
   isDateString,
 } from "@medplum/core";
 import type { HumanName, Period } from "@medplum/fhirtypes";
-import { useMedplumProfile } from "@medplum/react-hooks";
 
 import constant from "../../constants";
 import { DATE_FORMAT, PERIOD_SEPARATOR } from "../../constants/date-format";
 import { HUMAN_NAME_USE } from "../../constants/fhir";
+import { usePatientContext } from "../../contexts";
 import type { FormerName } from "../../types";
 import { isFormerName, joinDetails } from "../../utilities";
 
@@ -79,6 +79,6 @@ const listOtherNames = (names: HumanName[]): string[] => {
 };
 
 const useOtherNames = (): string[] =>
-  listOtherNames(useMedplumProfile()?.name ?? []);
+  listOtherNames(usePatientContext().selectedPatient?.name ?? []);
 
 export default useOtherNames;

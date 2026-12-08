@@ -70,6 +70,7 @@ import {
   ConditionProvider,
   ImmunizationProvider,
   ObservationProvider,
+  PatientProvider,
   ProcedureProvider,
   RecordSourceProvider,
 } from "../../providers";
@@ -137,9 +138,11 @@ const renderHealthRecords = (
   );
   const result = render(
     <TestProviders medplum={medplum}>
-      <RecordSourceProvider>
-        <RouterProvider router={router} />
-      </RecordSourceProvider>
+      <PatientProvider>
+        <RecordSourceProvider>
+          <RouterProvider router={router} />
+        </RecordSourceProvider>
+      </PatientProvider>
     </TestProviders>,
   );
   return { ...result, router };

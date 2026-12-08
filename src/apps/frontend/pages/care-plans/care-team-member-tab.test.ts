@@ -55,6 +55,7 @@ const renderMemberTab = (initialState: CareTeamTabState) => {
     isLoading: false,
     isRequesting: state.isRequesting ?? false,
     listMoreRecords,
+    recordOwnerSubject: "you",
     records: state.records,
     retry: vi.fn(),
   });

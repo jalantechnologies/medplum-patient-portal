@@ -1,3 +1,4 @@
+import { formatHumanName } from "@medplum/core";
 import type { HumanName } from "@medplum/fhirtypes";
 
 import { HUMAN_NAME_USE } from "../constants/fhir";
@@ -13,3 +14,8 @@ export const chooseNameInUse = (names: HumanName[]): HumanName | undefined =>
   findNameByUse(names, HUMAN_NAME_USE.OFFICIAL) ??
   findNameByUse(names, HUMAN_NAME_USE.USUAL) ??
   names.find((name) => !isFormerName(name));
+
+export const formatNameInUse = (names: HumanName[]): string => {
+  const name = chooseNameInUse(names);
+  return name ? formatHumanName(name) : "";
+};

@@ -12,6 +12,7 @@ import { GoalProvider } from "./goal.provider";
 import { ImmunizationProvider } from "./immunization.provider";
 import { MedicationRequestProvider } from "./medication-request.provider";
 import { ObservationProvider } from "./observation.provider";
+import { PatientProvider } from "./patient.provider";
 import { ProcedureProvider } from "./procedure.provider";
 import { RecordSourceProvider } from "./record-source.provider";
 import { ServiceRequestProvider } from "./service-request.provider";
@@ -30,6 +31,7 @@ export {
   ImmunizationProvider,
   MedicationRequestProvider,
   ObservationProvider,
+  PatientProvider,
   ProcedureProvider,
   RecordSourceProvider,
   ServiceRequestProvider,

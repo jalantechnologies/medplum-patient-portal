@@ -4,7 +4,7 @@ import { StyledDivider } from "baseui/divider";
 import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
-import { usePatientName } from "../../hooks";
+import { useRecordOwner } from "../../hooks";
 import ConnectedRecords from "./connected-records";
 import CurrentCare from "./current-care";
 import HealthProfileSection from "./health-profile-section";
@@ -12,7 +12,11 @@ import HomeOverview from "./home-overview";
 import useHomeOverview from "./home-overview.hook";
 
 const Home: FC = () => {
-  const { givenName, recordOwner } = usePatientName();
+  const {
+    accountOwner: { givenName },
+    isAccountRecord,
+    recordOwner,
+  } = useRecordOwner();
   const {
     connectedRecords,
     currentCare,
@@ -65,7 +69,7 @@ const Home: FC = () => {
       >
         <Block display="grid" gridGap="scale1000" alignContent="start">
           <CurrentCare {...currentCare} />
-          <HealthProfileSection />
+          <HealthProfileSection isAccountRecord={isAccountRecord} />
         </Block>
         <ConnectedRecords {...connectedRecords} />
       </Block>

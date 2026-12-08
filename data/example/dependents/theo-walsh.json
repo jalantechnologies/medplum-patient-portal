@@ -1,0 +1,364 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "timestamp": "2026-10-29T00:00:00-05:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:21c8967a-275f-4754-9622-8358ae7d3eb1",
+      "resource": {
+        "resourceType": "Organization",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "https://fhir.pine-family-clinic.example"
+          }
+        ],
+        "name": "Pine Family Clinic"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization?identifier=urn:ietf:rfc:3986|https://fhir.pine-family-clinic.example"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:e51d4def-3577-4356-8344-2c39091420ff",
+      "resource": {
+        "resourceType": "Practitioner",
+        "meta": {
+          "source": "https://fhir.pine-family-clinic.example"
+        },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Practitioner",
+            "value": "ruth-alvarez"
+          }
+        ],
+        "name": [
+          {
+            "prefix": ["Dr."],
+            "given": ["Ruth"],
+            "family": "Alvarez"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner?identifier=https://fhir.pine-family-clinic.example/Practitioner|ruth-alvarez"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:6b3f8e27-1a4d-4c59-a7e2-0d5c9b3f8a04",
+      "resource": {
+        "resourceType": "Location",
+        "meta": {
+          "source": "https://fhir.pine-family-clinic.example"
+        },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Location",
+            "value": "main-office"
+          }
+        ],
+        "status": "active",
+        "name": "Pine Family Clinic",
+        "address": {
+          "line": ["18 Demo Road"],
+          "city": "Austin",
+          "state": "TX"
+        },
+        "managingOrganization": {
+          "reference": "urn:uuid:21c8967a-275f-4754-9622-8358ae7d3eb1",
+          "display": "Pine Family Clinic"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Location?identifier=https://fhir.pine-family-clinic.example/Location|main-office"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:8173b4c1-84ac-4a45-973e-278ab7c4e70b",
+      "resource": {
+        "resourceType": "Patient",
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Patient",
+            "value": "P-11765"
+          }
+        ],
+        "name": [
+          {
+            "given": ["Theo"],
+            "family": "Walsh"
+          }
+        ],
+        "birthDate": "2019-04-17",
+        "contact": [
+          {
+            "relationship": [
+              {
+                "coding": [
+                  {
+                    "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+                    "code": "PRN",
+                    "display": "parent"
+                  }
+                ]
+              }
+            ],
+            "name": {
+              "given": ["Eleanor"],
+              "family": "Walsh"
+            },
+            "telecom": [
+              {
+                "system": "email",
+                "value": "eleanor.walsh@example.com"
+              }
+            ]
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient?identifier=https://fhir.pine-family-clinic.example/Patient|P-11765"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3c8905cf-c5d7-4c48-9c1e-13aa1ab562c1",
+      "resource": {
+        "resourceType": "List",
+        "identifier": [
+          {
+            "system": "urn:ietf:rfc:3986",
+            "value": "urn:uuid:5cd041cf-eab3-492e-bf0d-087a7cbe092d"
+          }
+        ],
+        "status": "current",
+        "mode": "working",
+        "title": "Record sources",
+        "subject": {
+          "reference": "urn:uuid:8173b4c1-84ac-4a45-973e-278ab7c4e70b",
+          "display": "Theo Walsh"
+        },
+        "entry": [
+          {
+            "item": {
+              "reference": "urn:uuid:21c8967a-275f-4754-9622-8358ae7d3eb1",
+              "display": "Pine Family Clinic"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "List?identifier=urn:ietf:rfc:3986|urn:uuid:5cd041cf-eab3-492e-bf0d-087a7cbe092d"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:97fd9df0-0a8d-4d0a-b455-13e7ea3732d4",
+      "resource": {
+        "resourceType": "Condition",
+        "meta": {
+          "source": "https://fhir.pine-family-clinic.example"
+        },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Condition",
+            "value": "P-11765-asthma"
+          }
+        ],
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active",
+              "display": "Active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed",
+              "display": "Confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "195967001",
+              "display": "Asthma"
+            }
+          ],
+          "text": "Asthma"
+        },
+        "subject": {
+          "reference": "urn:uuid:8173b4c1-84ac-4a45-973e-278ab7c4e70b",
+          "display": "Theo Walsh"
+        },
+        "recordedDate": "2026-09-21",
+        "recorder": {
+          "reference": "urn:uuid:e51d4def-3577-4356-8344-2c39091420ff",
+          "display": "Dr. Ruth Alvarez"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition?identifier=https://fhir.pine-family-clinic.example/Condition|P-11765-asthma"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:c9de492a-3ba4-4388-a2fa-854af11cd8b8",
+      "resource": {
+        "resourceType": "Immunization",
+        "meta": {
+          "source": "https://fhir.pine-family-clinic.example"
+        },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Immunization",
+            "value": "P-11765-influenza"
+          }
+        ],
+        "status": "completed",
+        "vaccineCode": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/cvx",
+              "code": "88",
+              "display": "influenza, unspecified formulation"
+            }
+          ],
+          "text": "Influenza vaccine"
+        },
+        "patient": {
+          "reference": "urn:uuid:8173b4c1-84ac-4a45-973e-278ab7c4e70b",
+          "display": "Theo Walsh"
+        },
+        "occurrenceDateTime": "2025-10-13",
+        "primarySource": true,
+        "performer": [
+          {
+            "actor": {
+              "reference": "urn:uuid:e51d4def-3577-4356-8344-2c39091420ff",
+              "display": "Dr. Ruth Alvarez"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Immunization?identifier=https://fhir.pine-family-clinic.example/Immunization|P-11765-influenza"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:24550c4d-3a64-4ddc-b2b3-ff99982b3934",
+      "resource": {
+        "resourceType": "Observation",
+        "meta": {
+          "source": "https://fhir.pine-family-clinic.example"
+        },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Observation",
+            "value": "P-11765-body-weight"
+          }
+        ],
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "Body weight"
+            }
+          ],
+          "text": "Body weight"
+        },
+        "subject": {
+          "reference": "urn:uuid:8173b4c1-84ac-4a45-973e-278ab7c4e70b",
+          "display": "Theo Walsh"
+        },
+        "effectiveDateTime": "2026-09-21",
+        "performer": [
+          {
+            "reference": "urn:uuid:21c8967a-275f-4754-9622-8358ae7d3eb1",
+            "display": "Pine Family Clinic"
+          }
+        ],
+        "valueQuantity": {
+          "value": 26,
+          "unit": "kg",
+          "system": "http://unitsofmeasure.org",
+          "code": "kg"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation?identifier=https://fhir.pine-family-clinic.example/Observation|P-11765-body-weight"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:f82e0dea-a3cf-46b8-a06c-138f3d21327e",
+      "resource": {
+        "resourceType": "Appointment",
+        "meta": {
+          "source": "https://fhir.pine-family-clinic.example"
+        },
+        "identifier": [
+          {
+            "system": "https://fhir.pine-family-clinic.example/Appointment",
+            "value": "P-11765-well-child-visit"
+          }
+        ],
+        "status": "booked",
+        "description": "Well-child visit",
+        "start": "2026-11-10T09:00:00-06:00",
+        "end": "2026-11-10T09:30:00-06:00",
+        "participant": [
+          {
+            "actor": {
+              "reference": "urn:uuid:8173b4c1-84ac-4a45-973e-278ab7c4e70b",
+              "display": "Theo Walsh"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:e51d4def-3577-4356-8344-2c39091420ff",
+              "display": "Dr. Ruth Alvarez"
+            },
+            "status": "accepted"
+          },
+          {
+            "actor": {
+              "reference": "urn:uuid:6b3f8e27-1a4d-4c59-a7e2-0d5c9b3f8a04",
+              "display": "Pine Family Clinic"
+            },
+            "status": "accepted"
+          }
+        ],
+        "patientInstruction": "Bring his vaccination record."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Appointment?identifier=https://fhir.pine-family-clinic.example/Appointment|P-11765-well-child-visit"
+      }
+    }
+  ]
+}

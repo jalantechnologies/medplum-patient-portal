@@ -43,6 +43,7 @@ import {
 import routes from "../../constants/routes";
 import {
   DiagnosticReportProvider,
+  PatientProvider,
   RecordSourceProvider,
 } from "../../providers";
 import {
@@ -116,9 +117,11 @@ const renderTestResults = (
   );
   const result = render(
     <TestProviders medplum={medplum}>
-      <RecordSourceProvider>
-        <RouterProvider router={router} />
-      </RecordSourceProvider>
+      <PatientProvider>
+        <RecordSourceProvider>
+          <RouterProvider router={router} />
+        </RecordSourceProvider>
+      </PatientProvider>
     </TestProviders>,
   );
   return { ...result, router };

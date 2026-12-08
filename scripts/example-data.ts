@@ -35,6 +35,7 @@ export interface ExampleBundle {
 
 const PROJECT_FOLDER = join(import.meta.dirname, "..");
 const EXAMPLE_FOLDER = "data/example";
+const DEPENDENT_FOLDER = "data/example/dependents";
 const BUNDLE_FILE_EXTENSION = ".json";
 const DATE_TYPES = new Set<string>([
   PropertyType.date,
@@ -66,18 +67,29 @@ export const parseExampleBundle = (
   }
 };
 
-const readExampleBundle = async (fileName: string): Promise<ExampleBundle> => {
-  const filePath = join(EXAMPLE_FOLDER, fileName);
+const readExampleBundle = async (
+  folder: string,
+  fileName: string,
+): Promise<ExampleBundle> => {
+  const filePath = join(folder, fileName);
   const content = await readFile(join(PROJECT_FOLDER, filePath), "utf8");
   return parseExampleBundle(filePath, content);
 };
 
-export const readExampleBundles = async (): Promise<ExampleBundle[]> => {
-  const fileNames = (await readdir(join(PROJECT_FOLDER, EXAMPLE_FOLDER)))
+const readBundlesIn = async (folder: string): Promise<ExampleBundle[]> => {
+  const fileNames = (await readdir(join(PROJECT_FOLDER, folder)))
     .filter((fileName) => extname(fileName) === BUNDLE_FILE_EXTENSION)
     .sort();
-  return Promise.all(fileNames.map(readExampleBundle));
+  return Promise.all(
+    fileNames.map((fileName) => readExampleBundle(folder, fileName)),
+  );
 };
+
+export const readExampleBundles = (): Promise<ExampleBundle[]> =>
+  readBundlesIn(EXAMPLE_FOLDER);
+
+export const readDependentBundles = (): Promise<ExampleBundle[]> =>
+  readBundlesIn(DEPENDENT_FOLDER);
 
 const moveDate = (value: string, days: number): string => {
   if (DAY_PATTERN.test(value)) {
@@ -179,6 +191,20 @@ export const readPatientEmail = (bundle: Bundle): string => {
   if (!email?.value) {
     throw new Error(
       `${describePatient(patient)} needs an email in the telecom of their record: their account signs in with it.`,
+    );
+  }
+  return email.value;
+};
+
+export const readContactEmail = (bundle: Bundle): string => {
+  const patient = findBundlePatient(bundle);
+  const emails = (patient?.contact ?? [])
+    .flatMap(({ telecom = [] }) => telecom)
+    .filter(({ system }) => system === CONTACT_POINT_SYSTEM.EMAIL);
+  const [email] = emails;
+  if (emails.length !== 1 || !email.value) {
+    throw new Error(
+      `${describePatient(patient)} needs one email among the contacts of their record: the account with that email opens their record.`,
     );
   }
   return email.value;

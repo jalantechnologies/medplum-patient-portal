@@ -16,7 +16,7 @@ import {
   buildHealthRecordsTabSearch,
   readHealthRecordsTabKey,
 } from "./health-records-address";
-import { chooseNameInUse, isFormerName } from "./human-name";
+import { chooseNameInUse, formatNameInUse, isFormerName } from "./human-name";
 import { formatMeasurementValue } from "./measurement-text";
 import { summarizeNote } from "./note-text";
 import {
@@ -26,6 +26,11 @@ import {
   nameTimeUnit,
 } from "./quantity-text";
 import { isSameRecordFilter } from "./record-filter";
+import {
+  describeRecordOwner,
+  labelRecordChoice,
+  nameAccountOwner,
+} from "./record-owner";
 import { nameRecordReference, nameReference } from "./reference-name";
 
 export {
@@ -34,10 +39,12 @@ export {
   chooseNameInUse,
   describeActiveCarePlans,
   describeCount,
+  describeRecordOwner,
   describeTiming,
   fillUnitFromCode,
   findContainedResource,
   formatMeasurementValue,
+  formatNameInUse,
   formatPeriodOnPatientCalendar,
   formatQuantityWithUnit,
   formatRecordDate,
@@ -47,6 +54,8 @@ export {
   isSameRecordFilter,
   isTimeUnit,
   joinDetails,
+  labelRecordChoice,
+  nameAccountOwner,
   nameAllergyIntolerance,
   nameCodeableConcept,
   nameRecordReference,

@@ -60,6 +60,8 @@ import {
   isDate,
   moveDatesToDay,
   parseExampleBundle,
+  readContactEmail,
+  readDependentBundles,
   readExampleBundles,
   readPatientEmail,
   readPatientName,
@@ -91,6 +93,9 @@ const NOT_RECORDED_EXTENSION = {
 
 const exampleFiles = await readExampleBundles();
 const exampleBundles = exampleFiles.map(({ bundle }) => bundle);
+const dependentFiles = await readDependentBundles();
+const dependentBundles = dependentFiles.map(({ bundle }) => bundle);
+const everyBundle = [...exampleBundles, ...dependentBundles];
 
 const formatPatientName = (bundle: Bundle): string => {
   const { firstName, lastName } = readPatientName(bundle);
@@ -473,138 +478,143 @@ describe("Eleanor Walsh's example data", () => {
   });
 });
 
-describe.each(
-  exampleBundles.map((bundle) => [formatPatientName(bundle), bundle]),
-)("%s's example data", (_patientName, bundle) => {
-  const bundleResources = listResources(bundle);
+describe.each(everyBundle.map((bundle) => [formatPatientName(bundle), bundle]))(
+  "%s's example data",
+  (_patientName, bundle) => {
+    const bundleResources = listResources(bundle);
 
-  it("should be a transaction, the bundle type whose entries FHIR lets refer to each other", () => {
-    expect(bundle.type).toBe(BUNDLE_TYPE.TRANSACTION);
-  });
+    it("should be a transaction, the bundle type whose entries FHIR lets refer to each other", () => {
+      expect(bundle.type).toBe(BUNDLE_TYPE.TRANSACTION);
+    });
 
-  it("should start from the prototype's demo day, as every other patient's does, so one load moves them all alike", () => {
-    expect(bundle.timestamp).toBe(exampleBundle.timestamp);
-  });
+    it("should start from the prototype's demo day, as every other patient's does, so one load moves them all alike", () => {
+      expect(bundle.timestamp).toBe(exampleBundle.timestamp);
+    });
 
-  it("should give the patient an email at example.com, where no one receives the mail Medplum sends their account", () => {
-    expect(readPatientEmail(bundle).endsWith(SYNTHETIC_EMAIL_DOMAIN)).toBe(
-      true,
-    );
-  });
-
-  it("should give each source a place with its street address in Austin, run by that source", () => {
-    const places = listResourcesOfType<Location>(
-      bundle,
-      RESOURCE_TYPE.LOCATION,
-    );
-
-    expect(places.map(({ meta }) => meta?.source)).toEqual(
-      listSourceAddresses(bundle),
-    );
-    for (const place of places) {
-      expect(place.address?.line).toHaveLength(1);
-      expect(place.address).toMatchObject({ city: "Austin", state: "TX" });
-      expect(
-        findByReference(place.managingOrganization?.reference, bundle),
-      ).toEqual(expect.objectContaining({ name: place.name }));
-    }
-  });
-
-  it("should give every record the address of the source it came from and its identifier there", () => {
-    const addresses = listSourceAddresses(bundle);
-    const records = bundleResources.filter(
-      (resource) =>
-        !isSource(resource) &&
-        !isResource<Patient>(resource, RESOURCE_TYPE.PATIENT) &&
-        !isResource<List>(resource, RESOURCE_TYPE.LIST),
-    );
-
-    for (const record of records) {
-      const source = record.meta?.source ?? "";
-      expect(addresses).toContain(source);
-      expect(
-        getIdentifier(record, `${source}/${record.resourceType}`),
-      ).toBeDefined();
-    }
-  });
-
-  it("should keep each source's own number for the patient on their one patient record", () => {
-    const patients = listResourcesOfType<Patient>(
-      bundle,
-      RESOURCE_TYPE.PATIENT,
-    );
-
-    expect(patients).toHaveLength(1);
-    expect((patients[0].identifier ?? []).map(({ system }) => system)).toEqual(
-      listSourceAddresses(bundle).map(
-        (address) => `${address}/${RESOURCE_TYPE.PATIENT}`,
-      ),
-    );
-  });
-
-  it("should list the patient's sources on a list of their own, which the portal reads to name each record's source", () => {
-    const patientEntry = (bundle.entry ?? []).find(({ resource }) =>
-      isResource<Patient>(resource, RESOURCE_TYPE.PATIENT),
-    );
-    const sourceEntries = (bundle.entry ?? []).filter(({ resource }) =>
-      isResource<Organization>(resource, RESOURCE_TYPE.ORGANIZATION),
-    );
-    const lists = listResourcesOfType<List>(bundle, RESOURCE_TYPE.LIST);
-
-    expect(lists).toHaveLength(1);
-    expect(lists[0].subject?.reference).toBe(patientEntry?.fullUrl);
-    expect(lists[0].entry?.map(({ item }) => item.reference)).toEqual(
-      sourceEntries.map(({ fullUrl }) => fullUrl),
-    );
-  });
-
-  it("should load every resource by an identifier that matches it alone, so loading again updates it in place", () => {
-    for (const { request, resource } of bundle.entry ?? []) {
-      const searchRequest = parseSearchRequest(request?.url ?? "");
-
-      expect(request?.method).toBe(BUNDLE_REQUEST_METHOD.PUT);
-      expect(searchRequest.filters?.map(({ code }) => code)).toEqual([
-        SEARCH_PARAMETER.IDENTIFIER,
-      ]);
-      expect(
-        bundleResources.filter((candidate) =>
-          matchesSearchRequest(candidate, searchRequest),
-        ),
-      ).toEqual([resource]);
-    }
-  });
-
-  it("should set every visit to come 5 to 14 days after the demo day, so it stays ahead of the patient for days after a load", () => {
-    for (const visit of listVisits(bundle, APPOINTMENT_STATUS.BOOKED)) {
-      const daysAhead = countDaysBetween(
-        bundle.timestamp ?? "",
-        visit.start ?? "",
+    it("should give each source a place with its street address in Austin, run by that source", () => {
+      const places = listResourcesOfType<Location>(
+        bundle,
+        RESOURCE_TYPE.LOCATION,
       );
-      expect(daysAhead).toBeGreaterThanOrEqual(FIRST_DAY_OF_VISITS_TO_COME);
-      expect(daysAhead).toBeLessThanOrEqual(LAST_DAY_OF_VISITS_TO_COME);
-    }
-  });
 
-  it("should refer only to resources in the same bundle", () => {
-    const fullUrls = (bundle.entry ?? []).map(({ fullUrl }) => fullUrl);
+      expect(places.map(({ meta }) => meta?.source)).toEqual(
+        listSourceAddresses(bundle),
+      );
+      for (const place of places) {
+        expect(place.address?.line).toHaveLength(1);
+        expect(place.address).toMatchObject({ city: "Austin", state: "TX" });
+        expect(
+          findByReference(place.managingOrganization?.reference, bundle),
+        ).toEqual(expect.objectContaining({ name: place.name }));
+      }
+    });
 
-    for (const reference of collectReferences(bundle.entry)) {
-      expect(fullUrls).toContain(reference);
-    }
-  });
+    it("should give every record the address of the source it came from and its identifier there", () => {
+      const addresses = listSourceAddresses(bundle);
+      const records = bundleResources.filter(
+        (resource) =>
+          !isSource(resource) &&
+          !isResource<Patient>(resource, RESOURCE_TYPE.PATIENT) &&
+          !isResource<List>(resource, RESOURCE_TYPE.LIST),
+      );
 
-  it("should hold only valid FHIR resources", () => {
-    for (const resource of bundleResources) {
-      expect(() => validateResource(resource)).not.toThrow();
-    }
-  });
+      for (const record of records) {
+        const source = record.meta?.source ?? "";
+        expect(addresses).toContain(source);
+        expect(
+          getIdentifier(record, `${source}/${record.resourceType}`),
+        ).toBeDefined();
+      }
+    });
 
-  it("should write every date so that a load can move it", () => {
-    expect(() => moveDatesToDay(bundle, LOAD_DAY)).not.toThrow();
-  });
-});
+    it("should keep each source's own number for the patient on their one patient record", () => {
+      const patients = listResourcesOfType<Patient>(
+        bundle,
+        RESOURCE_TYPE.PATIENT,
+      );
+
+      expect(patients).toHaveLength(1);
+      expect(
+        (patients[0].identifier ?? []).map(({ system }) => system),
+      ).toEqual(
+        listSourceAddresses(bundle).map(
+          (address) => `${address}/${RESOURCE_TYPE.PATIENT}`,
+        ),
+      );
+    });
+
+    it("should list the patient's sources on a list of their own, which the portal reads to name each record's source", () => {
+      const patientEntry = (bundle.entry ?? []).find(({ resource }) =>
+        isResource<Patient>(resource, RESOURCE_TYPE.PATIENT),
+      );
+      const sourceEntries = (bundle.entry ?? []).filter(({ resource }) =>
+        isResource<Organization>(resource, RESOURCE_TYPE.ORGANIZATION),
+      );
+      const lists = listResourcesOfType<List>(bundle, RESOURCE_TYPE.LIST);
+
+      expect(lists).toHaveLength(1);
+      expect(lists[0].subject?.reference).toBe(patientEntry?.fullUrl);
+      expect(lists[0].entry?.map(({ item }) => item.reference)).toEqual(
+        sourceEntries.map(({ fullUrl }) => fullUrl),
+      );
+    });
+
+    it("should load every resource by an identifier that matches it alone, so loading again updates it in place", () => {
+      for (const { request, resource } of bundle.entry ?? []) {
+        const searchRequest = parseSearchRequest(request?.url ?? "");
+
+        expect(request?.method).toBe(BUNDLE_REQUEST_METHOD.PUT);
+        expect(searchRequest.filters?.map(({ code }) => code)).toEqual([
+          SEARCH_PARAMETER.IDENTIFIER,
+        ]);
+        expect(
+          bundleResources.filter((candidate) =>
+            matchesSearchRequest(candidate, searchRequest),
+          ),
+        ).toEqual([resource]);
+      }
+    });
+
+    it("should set every visit to come 5 to 14 days after the demo day, so it stays ahead of the patient for days after a load", () => {
+      for (const visit of listVisits(bundle, APPOINTMENT_STATUS.BOOKED)) {
+        const daysAhead = countDaysBetween(
+          bundle.timestamp ?? "",
+          visit.start ?? "",
+        );
+        expect(daysAhead).toBeGreaterThanOrEqual(FIRST_DAY_OF_VISITS_TO_COME);
+        expect(daysAhead).toBeLessThanOrEqual(LAST_DAY_OF_VISITS_TO_COME);
+      }
+    });
+
+    it("should refer only to resources in the same bundle", () => {
+      const fullUrls = (bundle.entry ?? []).map(({ fullUrl }) => fullUrl);
+
+      for (const reference of collectReferences(bundle.entry)) {
+        expect(fullUrls).toContain(reference);
+      }
+    });
+
+    it("should hold only valid FHIR resources", () => {
+      for (const resource of bundleResources) {
+        expect(() => validateResource(resource)).not.toThrow();
+      }
+    });
+
+    it("should write every date so that a load can move it", () => {
+      expect(() => moveDatesToDay(bundle, LOAD_DAY)).not.toThrow();
+    });
+  },
+);
 
 describe("every example patient", () => {
+  it("should have an email at example.com, where no one receives the mail Medplum sends their account", () => {
+    for (const bundle of exampleBundles) {
+      expect(readPatientEmail(bundle).endsWith(SYNTHETIC_EMAIL_DOMAIN)).toBe(
+        true,
+      );
+    }
+  });
+
   it("should have an email of their own, since each email signs in to one account", () => {
     const emails = exampleBundles.map((bundle) =>
       readPatientEmail(bundle).toLowerCase(),
@@ -614,8 +624,8 @@ describe("every example patient", () => {
   });
 
   it("should have records that no other patient's bundle can match, so loading one patient never changes another's", () => {
-    for (const bundle of exampleBundles) {
-      const otherResources = exampleBundles
+    for (const bundle of everyBundle) {
+      const otherResources = everyBundle
         .filter((otherBundle) => otherBundle !== bundle)
         .flatMap(listResources);
       for (const { request } of listOwnRecordEntries(bundle)) {
@@ -630,7 +640,7 @@ describe("every example patient", () => {
   });
 
   it("should share each clinic, clinician and place with other patients as one identical copy, so every load writes the same one", () => {
-    const sharedEntries = exampleBundles.flatMap(listSharedEntries);
+    const sharedEntries = everyBundle.flatMap(listSharedEntries);
 
     for (const entry of sharedEntries) {
       const copies = sharedEntries.filter(
@@ -643,7 +653,43 @@ describe("every example patient", () => {
   });
 });
 
+describe("every example dependent", () => {
+  it("should name as their contact the email of an example patient, whose account opens their record", () => {
+    const patientEmails = exampleBundles.map((bundle) =>
+      readPatientEmail(bundle).toLowerCase(),
+    );
+
+    for (const bundle of dependentBundles) {
+      expect(patientEmails).toContain(readContactEmail(bundle).toLowerCase());
+    }
+  });
+
+  it("should have no email of their own, since they have no account", () => {
+    for (const bundle of dependentBundles) {
+      expect(() => readPatientEmail(bundle)).toThrow();
+    }
+  });
+});
+
 describe("the demo patients' journeys", () => {
+  it("should give Theo Walsh, Eleanor Walsh's dependent, his asthma and his weight from Pine Family Clinic, with his well-child visit to come", () => {
+    expect(summarizeJourney(dependentBundles[0])).toEqual({
+      sources: ["Pine Family Clinic"],
+      currentPlans: [],
+      pastPlans: [],
+      conditions: [
+        `Asthma · ${CONDITION_CLINICAL_STATUS.ACTIVE} · Pine Family Clinic`,
+      ],
+      prescriptions: [],
+      measurements: ["Body weight · 26 kg · Pine Family Clinic"],
+      visitsToCome: [
+        "Well-child visit · Pine Family Clinic · 2026-11-10T09:00:00-06:00",
+      ],
+      pastVisits: [],
+      careTeam: [],
+    });
+  });
+
   it("should give Marcus Bell two clinics with an active plan each, Oak Dermatology for psoriasis and Maple Dental for his gums, and a cleaning to come", () => {
     expect(summarizeJourney(findExampleBundle("Marcus Bell"))).toEqual({
       sources: ["Oak Dermatology", "Harbor Laboratory", "Maple Dental"],
@@ -785,6 +831,14 @@ describe("the demo patients' journeys", () => {
       pastVisits: ["Sore throat visit · Cedar Urgent Care"],
       careTeam: [],
     });
+  });
+});
+
+describe("readDependentBundles", () => {
+  it("should read each bundle in data/example/dependents with its path, apart from the patients who have an account", () => {
+    expect(dependentFiles.map(({ filePath }) => filePath)).toEqual([
+      "data/example/dependents/theo-walsh.json",
+    ]);
   });
 });
 
@@ -1028,6 +1082,82 @@ describe("readPatientEmail", () => {
 
     expect(() => readPatientEmail(bundle)).toThrow(
       "Example patient Eleanor Walsh has 2 emails in the telecom of their record, so the loader cannot tell which one their account signs in with. Keep only that one.",
+    );
+  });
+});
+
+describe("readContactEmail", () => {
+  const [dependentBundle] = dependentBundles;
+
+  const withContact = (contact: Patient["contact"]): Bundle => ({
+    ...dependentBundle,
+    entry: dependentBundle.entry?.map((entry) =>
+      isResource<Patient>(entry.resource, RESOURCE_TYPE.PATIENT)
+        ? { ...entry, resource: { ...entry.resource, contact } }
+        : entry,
+    ),
+  });
+
+  it("should read the email of the dependent's contact, whose account opens their record", () => {
+    expect(readContactEmail(dependentBundle)).toBe("eleanor.walsh@example.com");
+  });
+
+  it("should read the email after the contact's other details", () => {
+    expect(
+      readContactEmail(
+        withContact([
+          {
+            telecom: [
+              { system: CONTACT_POINT_SYSTEM.PHONE, value: "555-0100" },
+              {
+                system: CONTACT_POINT_SYSTEM.EMAIL,
+                value: "eleanor.walsh@example.com",
+              },
+            ],
+          },
+        ]),
+      ),
+    ).toBe("eleanor.walsh@example.com");
+  });
+
+  it.each<[string, Patient["contact"]]>([
+    ["no contact", undefined],
+    [
+      "a contact with only a phone number",
+      [
+        {
+          telecom: [{ system: CONTACT_POINT_SYSTEM.PHONE, value: "555-0100" }],
+        },
+      ],
+    ],
+    [
+      "a contact email with no address",
+      [{ telecom: [{ system: CONTACT_POINT_SYSTEM.EMAIL }] }],
+    ],
+    [
+      "two contacts with an email each",
+      [
+        {
+          telecom: [
+            {
+              system: CONTACT_POINT_SYSTEM.EMAIL,
+              value: "eleanor.walsh@example.com",
+            },
+          ],
+        },
+        {
+          telecom: [
+            {
+              system: CONTACT_POINT_SYSTEM.EMAIL,
+              value: "maya.thompson@example.com",
+            },
+          ],
+        },
+      ],
+    ],
+  ])("should refuse a dependent with %s, naming them", (_case, contact) => {
+    expect(() => readContactEmail(withContact(contact))).toThrow(
+      "Example patient Theo Walsh needs one email among the contacts of their record: the account with that email opens their record.",
     );
   });
 });

@@ -241,6 +241,10 @@ describe("patient access policy", () => {
     resourceType: RESOURCE_TYPE.PATIENT,
     id: "harper",
   };
+  const rowan: WithId<Patient> = {
+    resourceType: RESOURCE_TYPE.PATIENT,
+    id: "rowan",
+  };
 
   const buildRecordAbout: Record<
     string,
@@ -336,6 +340,13 @@ describe("patient access policy", () => {
     return filledPolicy;
   };
 
+  const combinePolicies = (
+    ...accessPolicies: AccessPolicy[]
+  ): AccessPolicy => ({
+    resourceType: RESOURCE_TYPE.ACCESS_POLICY,
+    resource: accessPolicies.flatMap(({ resource }) => resource ?? []),
+  });
+
   const listAllowedInteractions = (
     record: Resource,
     accessPolicy: AccessPolicy,
@@ -353,14 +364,22 @@ describe("patient access policy", () => {
     RESOURCE_TYPE.MEDICATION,
     RESOURCE_TYPE.ORGANIZATION,
   ];
+  const resourceTypesCheckedApart: string[] = [
+    ...resourceTypesAboutNoPatient,
+    RESOURCE_TYPE.PATIENT,
+  ];
   const patientRecordTypes = policyResourceTypes.filter(
-    (resourceType) => !resourceTypesAboutNoPatient.includes(resourceType),
+    (resourceType) => !resourceTypesCheckedApart.includes(resourceType),
   );
 
   it("asks when records were last received from every record type a patient may search, by the parameter the policy limits it with", () => {
     const recordCriteria = patientAccessPolicy.resource.flatMap(
       ({ criteria, resourceType }) =>
-        criteria && resourceType !== RESOURCE_TYPE.LIST ? [criteria] : [],
+        criteria &&
+        resourceType !== RESOURCE_TYPE.LIST &&
+        resourceType !== RESOURCE_TYPE.PATIENT
+          ? [criteria]
+          : [],
     );
 
     expect(
@@ -375,7 +394,7 @@ describe("patient access policy", () => {
     expect(
       [
         ...Object.keys(buildRecordAbout),
-        ...resourceTypesAboutNoPatient,
+        ...resourceTypesCheckedApart,
       ].toSorted(),
     ).toEqual(policyResourceTypes.toSorted());
   });
@@ -425,6 +444,54 @@ describe("patient access policy", () => {
       ]);
     }
   });
+
+  it("lets a patient only search their own Patient, never read it, and never find another patient's", () => {
+    const quinnPolicy = fillPolicyFor(quinn);
+
+    expect(listAllowedInteractions(quinn, quinnPolicy)).toEqual([
+      AccessPolicyInteraction.SEARCH,
+    ]);
+    expect(listAllowedInteractions(harper, quinnPolicy)).toEqual([]);
+  });
+
+  it("lets an account search its own Patient and the Patient of a dependent its membership names, and no one else's", () => {
+    const quinnWithHarperPolicy = combinePolicies(
+      fillPolicyFor(quinn),
+      fillPolicyFor(harper),
+    );
+
+    for (const patient of [quinn, harper]) {
+      expect(listAllowedInteractions(patient, quinnWithHarperPolicy)).toEqual([
+        AccessPolicyInteraction.SEARCH,
+      ]);
+    }
+    expect(listAllowedInteractions(rowan, quinnWithHarperPolicy)).toEqual([]);
+  });
+
+  it.each(patientRecordTypes)(
+    "lets an account only search the %s records of its own patient and of a dependent its membership names",
+    (resourceType) => {
+      const quinnWithHarperPolicy = combinePolicies(
+        fillPolicyFor(quinn),
+        fillPolicyFor(harper),
+      );
+
+      for (const patient of [quinn, harper]) {
+        expect(
+          listAllowedInteractions(
+            buildRecordAbout[resourceType](createReference(patient)),
+            quinnWithHarperPolicy,
+          ),
+        ).toEqual([AccessPolicyInteraction.SEARCH]);
+      }
+      expect(
+        listAllowedInteractions(
+          buildRecordAbout[resourceType](createReference(rowan)),
+          quinnWithHarperPolicy,
+        ),
+      ).toEqual([]);
+    },
+  );
 
   it.each(patientRecordTypes)(
     "lets a patient only search their own %s records",

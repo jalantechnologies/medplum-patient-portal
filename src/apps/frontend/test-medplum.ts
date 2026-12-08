@@ -98,6 +98,8 @@ export const harborLaboratory = {
   name: laboratory.display,
 };
 
+export const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
+
 export const networkFailure = () => new TypeError("Failed to fetch");
 
 export const newPatient: Patient = {
@@ -137,6 +139,7 @@ export const createAppointment = (
   medplum: MockClient,
   status: Appointment["status"],
   start: Date,
+  overrides: Partial<Appointment> = {},
 ): Promise<Appointment> =>
   medplum.createResource<Appointment>({
     resourceType: RESOURCE_TYPE.APPOINTMENT,
@@ -149,6 +152,7 @@ export const createAppointment = (
         status: APPOINTMENT_PARTICIPANT_STATUS.ACCEPTED,
       },
     ],
+    ...overrides,
   });
 
 export const createCarePlan = (

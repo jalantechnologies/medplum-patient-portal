@@ -20,6 +20,7 @@ import type {
   MedicationRequest,
   Observation,
   Procedure,
+  ProjectMembershipAccessParameter,
   Quantity,
   ResourceType,
   SearchParameter,
@@ -621,6 +622,10 @@ export const SEARCH_ENTRY_MODE = {
   INCLUDE: "include",
   MATCH: "match",
 } as const satisfies Record<string, NonNullable<BundleEntrySearch["mode"]>>;
+
+export const ACCESS_POLICY_PARAMETER = {
+  PATIENT: "patient",
+} as const satisfies Record<string, ProjectMembershipAccessParameter["name"]>;
 
 export const USER_MULTI_FACTOR_AUTHENTICATION_METHOD = {
   EMAIL: "email",

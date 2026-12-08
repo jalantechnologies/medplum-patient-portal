@@ -42,6 +42,7 @@ import {
   AllergyIntoleranceProvider,
   CarePlanProvider,
   MedicationRequestProvider,
+  PatientProvider,
 } from "../../providers";
 import { KEY_CODE } from "../../test-key-code";
 import {
@@ -95,7 +96,9 @@ const renderHealthProfile = (medplum: MockClient) => {
   );
   render(
     <TestProviders medplum={medplum}>
-      <RouterProvider router={router} />
+      <PatientProvider>
+        <RouterProvider router={router} />
+      </PatientProvider>
     </TestProviders>,
   );
 };

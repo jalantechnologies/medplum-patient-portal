@@ -6,7 +6,13 @@ import type { FC } from "react";
 import { DetailRow, RouterLink } from "../../components";
 import routes from "../../constants/routes";
 
-const HealthProfileSection: FC = () => (
+interface HealthProfileSectionProperties {
+  isAccountRecord: boolean;
+}
+
+const HealthProfileSection: FC<HealthProfileSectionProperties> = ({
+  isAccountRecord,
+}) => (
   <Block
     as="section"
     aria-labelledby="health-profile-section-heading"
@@ -25,7 +31,7 @@ const HealthProfileSection: FC = () => (
         margin="0"
         data-testid="health-profile-section-title"
       >
-        Your health profile
+        {isAccountRecord ? "Your health profile" : "Health profile"}
       </HeadingSmall>
       <Button
         href={routes.HEALTH_PROFILE}

@@ -3,12 +3,12 @@ import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
 import { RecordFilterControls, RecordListTabs } from "../../components";
-import { usePatientName } from "../../hooks";
+import { useRecordOwner } from "../../hooks";
 import MedicationList from "./medication-list";
 import useMedications from "./medications.hook";
 
 const Medications: FC = () => {
-  const { recordOwner } = usePatientName();
+  const { recordOwner } = useRecordOwner();
   const {
     activeTabKey,
     openTab,

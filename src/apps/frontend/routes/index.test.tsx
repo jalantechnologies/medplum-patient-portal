@@ -30,6 +30,7 @@ import {
   createCarePlan,
   createMedicationRequest,
   createRecordSources,
+  DAY_IN_MILLISECONDS,
   interceptBatches,
   interceptSearches,
   networkFailure,
@@ -40,8 +41,6 @@ import { TestProviders } from "../test-providers";
 import { silenceExpectedRenderError } from "../test-render-error";
 import { ApplicationRoutes } from "./index";
 import { routeObjects } from "./route-objects";
-
-const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 const renderRoutes = (medplum: MockClient, path: InitialEntry = "/") => {
   const router = createMemoryRouter(routeObjects, { initialEntries: [path] });
@@ -340,6 +339,8 @@ const HOME_FAILURE_TEST_IDENTIFIERS = [
 ];
 
 const HOME_REQUEST_COUNT_ON_ARRIVAL = 6;
+
+const PATIENT_LIST_REQUEST_COUNT = 1;
 
 const leaveHome = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
@@ -945,7 +946,9 @@ describe("ApplicationRoutes", () => {
     interceptBatches(medplum, failLater);
     renderRoutes(medplum);
     await waitFor(() =>
-      expect(pendingFailures).toHaveLength(HOME_REQUEST_COUNT_ON_ARRIVAL),
+      expect(pendingFailures).toHaveLength(
+        HOME_REQUEST_COUNT_ON_ARRIVAL + PATIENT_LIST_REQUEST_COUNT,
+      ),
     );
     isRecordReachable = true;
     await leaveHome(user);
@@ -985,7 +988,9 @@ describe("ApplicationRoutes", () => {
     interceptBatches(medplum, answerLater);
     renderRoutes(medplum);
     await waitFor(() =>
-      expect(pendingAnswers).toHaveLength(HOME_REQUEST_COUNT_ON_ARRIVAL),
+      expect(pendingAnswers).toHaveLength(
+        HOME_REQUEST_COUNT_ON_ARRIVAL + PATIENT_LIST_REQUEST_COUNT,
+      ),
     );
     isRecordReachable = true;
     await leaveHome(user);

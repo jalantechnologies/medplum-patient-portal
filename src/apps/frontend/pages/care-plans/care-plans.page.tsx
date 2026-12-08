@@ -3,7 +3,7 @@ import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import type { FC, ReactNode } from "react";
 
 import { RecordFilterControls, RecordListTabs } from "../../components";
-import { usePatientName } from "../../hooks";
+import { useRecordOwner } from "../../hooks";
 import CarePlanDialog from "./care-plan-dialog";
 import CarePlanList from "./care-plan-list";
 import useCarePlans from "./care-plans.hook";
@@ -35,7 +35,7 @@ const listTabContents = ({
 });
 
 const CarePlans: FC = () => {
-  const { fullName, recordOwner } = usePatientName();
+  const { fullName, possessive, recordOwner } = useRecordOwner();
   const carePlans = useCarePlans();
   const {
     activeTabKey,
@@ -70,9 +70,10 @@ const CarePlans: FC = () => {
         marginTop="0"
         marginBottom="scale900"
         color="contentSecondary"
+        data-testid="care-plans-description"
       >
-        What your care teams recorded, the next steps, and the status of earlier
-        care.
+        What {possessive} care teams recorded, the next steps, and the status of
+        earlier care.
       </ParagraphSmall>
       <RecordListTabs
         activeTabKey={activeTabKey}

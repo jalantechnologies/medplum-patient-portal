@@ -37,6 +37,7 @@ import {
   ObservationContext,
   useObservationContext,
 } from "./observation.context";
+import { PatientContext, usePatientContext } from "./patient.context";
 import { ProcedureContext, useProcedureContext } from "./procedure.context";
 import {
   RecordSourceContext,
@@ -61,6 +62,7 @@ export {
   ImmunizationContext,
   MedicationRequestContext,
   ObservationContext,
+  PatientContext,
   ProcedureContext,
   RecordSourceContext,
   ServiceRequestContext,
@@ -77,6 +79,7 @@ export {
   useImmunizationContext,
   useMedicationRequestContext,
   useObservationContext,
+  usePatientContext,
   useProcedureContext,
   useRecordSourceContext,
   useServiceRequestContext,

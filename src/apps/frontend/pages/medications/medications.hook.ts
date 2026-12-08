@@ -1,6 +1,5 @@
-import { getReferenceString, type WithId } from "@medplum/core";
+import type { WithId } from "@medplum/core";
 import type { MedicationRequest } from "@medplum/fhirtypes";
-import { useMedplumProfile } from "@medplum/react-hooks";
 import { useState, type Key } from "react";
 
 import {
@@ -10,23 +9,19 @@ import {
 import {
   useRecordFilter,
   useRecordListTab,
+  useRecordOwner,
   useRecordSourceNames,
 } from "../../hooks";
 import type { MedicationRequestPage } from "../../types";
 import { summarizeMedicationRequest } from "./medication-summary";
 
-const MISSING_MEDICINE_NOTICE =
-  "A missing medicine record does not confirm that you take no medicines.";
-
 const MEDICATION_TAB_TEXT = {
   ALL: {
-    emptyDescription: MISSING_MEDICINE_NOTICE,
     emptyTitle: "No medication records available",
     key: "all-medications",
     title: "All medications",
   },
   PAST: {
-    emptyDescription: MISSING_MEDICINE_NOTICE,
     emptyTitle: "No past medicines available",
     key: "past-medications",
     title: "Past medications",
@@ -34,8 +29,8 @@ const MEDICATION_TAB_TEXT = {
 } as const;
 
 const useMedications = () => {
-  const profile = useMedplumProfile();
-  const patientReference = profile && getReferenceString(profile);
+  const { patientReference, subject } = useRecordOwner();
+  const emptyDescription = `A missing medicine record does not confirm that ${subject} take no medicines.`;
   const { allMedicationRequests, pastMedicationRequests } =
     useMedicationRequestContext();
   const [activeTabKey, setActiveTabKey] = useState<Key>(
@@ -62,7 +57,7 @@ const useMedications = () => {
       activeTabKey,
       patientReference,
       summarize,
-      text: MEDICATION_TAB_TEXT.ALL,
+      text: { ...MEDICATION_TAB_TEXT.ALL, emptyDescription },
     }),
     useRecordListTab({
       ...pastMedicationRequests,
@@ -70,7 +65,7 @@ const useMedications = () => {
       activeTabKey,
       patientReference,
       summarize,
-      text: MEDICATION_TAB_TEXT.PAST,
+      text: { ...MEDICATION_TAB_TEXT.PAST, emptyDescription },
     }),
   ];
 

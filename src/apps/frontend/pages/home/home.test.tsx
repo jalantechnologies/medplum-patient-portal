@@ -40,6 +40,7 @@ import routes, { CARE_PLANS_TAB } from "../../constants/routes";
 import {
   AppointmentProvider,
   CarePlanProvider,
+  PatientProvider,
   RecordSourceProvider,
 } from "../../providers";
 import {
@@ -63,15 +64,17 @@ import Home from "./home.page";
 
 const homeInsideProviders = (medplum: MockClient, isHomeShown = true) => (
   <TestProviders medplum={medplum}>
-    <MemoryRouter>
-      <CarePlanProvider>
-        <AppointmentProvider>
-          <RecordSourceProvider>
-            {isHomeShown ? <Home /> : null}
-          </RecordSourceProvider>
-        </AppointmentProvider>
-      </CarePlanProvider>
-    </MemoryRouter>
+    <PatientProvider>
+      <MemoryRouter>
+        <CarePlanProvider>
+          <AppointmentProvider>
+            <RecordSourceProvider>
+              {isHomeShown ? <Home /> : null}
+            </RecordSourceProvider>
+          </AppointmentProvider>
+        </CarePlanProvider>
+      </MemoryRouter>
+    </PatientProvider>
   </TestProviders>
 );
 

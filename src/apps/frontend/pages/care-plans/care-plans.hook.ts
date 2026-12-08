@@ -1,11 +1,10 @@
-import { getReferenceString, type WithId } from "@medplum/core";
+import type { WithId } from "@medplum/core";
 import type {
   CarePlan,
   CareTeam,
   Goal,
   ServiceRequest,
 } from "@medplum/fhirtypes";
-import { useMedplumProfile } from "@medplum/react-hooks";
 import type { Key } from "react";
 
 import { CARE_PLANS_TAB, ROUTE_SEARCH_PARAMETER } from "../../constants/routes";
@@ -20,6 +19,7 @@ import {
   useRecordFilter,
   useRecordListAddress,
   useRecordListTab,
+  useRecordOwner,
   useRecordSourceNames,
 } from "../../hooks";
 import type {
@@ -176,8 +176,7 @@ const useCarePlansPageTabs = (tabsSource: CarePlanTabsSource) => {
 };
 
 const useCarePlans = () => {
-  const profile = useMedplumProfile();
-  const patientReference = profile && getReferenceString(profile);
+  const { patientReference } = useRecordOwner();
   const { activeTabKey, closeRecord, findOpenedRecord, openRecord, openTab } =
     useRecordListAddress({
       defaultTabKey: CARE_PLANS_TAB.CURRENT.key,

@@ -4,7 +4,7 @@ import { useState, type FC } from "react";
 
 import { RecordFilterControls, RecordListTabs } from "../../components";
 import { ALL_HEALTH_RECORDS_TAB } from "../../constants/routes";
-import { usePatientName } from "../../hooks";
+import { useRecordOwner } from "../../hooks";
 import type { Nullable } from "../../types";
 import HealthRecordDialog from "./health-record-dialog";
 import HealthRecordList from "./health-record-list";
@@ -13,7 +13,7 @@ import useHealthRecords from "./health-records.hook";
 import UnreadKindsNotice from "./unread-kinds-notice";
 
 const HealthRecords: FC = () => {
-  const { fullName, recordOwner } = usePatientName();
+  const { fullName, possessive, recordOwner } = useRecordOwner();
   const {
     activeTabKey,
     openTab,
@@ -52,8 +52,9 @@ const HealthRecords: FC = () => {
         marginTop="0"
         marginBottom="scale900"
         color="contentSecondary"
+        data-testid="health-records-description"
       >
-        Browse your available history by type.
+        Browse {possessive} available history by type.
       </ParagraphSmall>
       <RecordListTabs
         activeTabKey={activeTabKey}

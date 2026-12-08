@@ -33,7 +33,11 @@ import {
   SEARCH_PARAMETER,
 } from "../../constants/fhir";
 import routes from "../../constants/routes";
-import { AppointmentListProvider, RecordSourceProvider } from "../../providers";
+import {
+  AppointmentListProvider,
+  PatientProvider,
+  RecordSourceProvider,
+} from "../../providers";
 import {
   addListedOrganizations,
   createRecordSources,
@@ -247,9 +251,11 @@ const renderAppointments = (
   );
   render(
     <TestProviders medplum={medplum}>
-      <RecordSourceProvider>
-        <RouterProvider router={router} />
-      </RecordSourceProvider>
+      <PatientProvider>
+        <RecordSourceProvider>
+          <RouterProvider router={router} />
+        </RecordSourceProvider>
+      </PatientProvider>
     </TestProviders>,
   );
   return router;

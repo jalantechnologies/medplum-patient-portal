@@ -3,10 +3,12 @@ import { Block } from "baseui/block";
 import { ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
+import { useRecordOwner } from "../../hooks";
 import useOtherNames from "./other-names.hook";
 
 const OtherNames: FC = () => {
   const otherNames = useOtherNames();
+  const { object, possessive } = useRecordOwner();
 
   if (otherNames.length === 0) {
     return null;
@@ -15,14 +17,14 @@ const OtherNames: FC = () => {
     <Block marginTop="scale600">
       <Accordion>
         <Panel
-          title="Other names on your record"
+          title={`Other names on ${possessive} record`}
           overrides={{
             Header: { props: { "data-testid": "other-names-toggle" } },
             Content: { props: { "data-testid": "other-names" } },
           }}
         >
           <ParagraphSmall marginTop="0" color="contentSecondary">
-            Some of your clinics recorded you under these names.
+            Some of {possessive} clinics recorded {object} under these names.
           </ParagraphSmall>
           <Block as="ul" marginTop="scale300" marginBottom="0">
             {otherNames.map((otherName) => (

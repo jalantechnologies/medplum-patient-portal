@@ -1,4 +1,4 @@
-import { getReferenceString, type WithId } from "@medplum/core";
+import type { WithId } from "@medplum/core";
 import type {
   AllergyIntolerance,
   Condition,
@@ -6,7 +6,6 @@ import type {
   Observation,
   Procedure,
 } from "@medplum/fhirtypes";
-import { useMedplumProfile } from "@medplum/react-hooks";
 import type { Key } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
@@ -25,6 +24,7 @@ import {
 import {
   useRecordFilter,
   useRecordListTab,
+  useRecordOwner,
   useRecordSourceNames,
 } from "../../hooks";
 import type {
@@ -206,11 +206,13 @@ const useHealthRecordTabs = (tabSource: HealthRecordTabSource) => {
   const [rememberedPlace, rememberPlace] = useSearchMemory<
     Nullable<RecordPlace>
   >(recordListFilter.recordFilter, null);
+  const { subject } = useRecordOwner();
   const { oldestListedPlace, tab, unreadKindTitles } = buildAllRecordsTab({
     failedKindKeys,
     kindTabs,
     oldestListedPlace: rememberedPlace,
     recordListFilter,
+    recordOwnerSubject: subject,
     text: HEALTH_RECORD_TAB_TEXT.ALL_RECORDS,
   });
   if (
@@ -223,8 +225,7 @@ const useHealthRecordTabs = (tabSource: HealthRecordTabSource) => {
 };
 
 const useHealthRecords = () => {
-  const profile = useMedplumProfile();
-  const patientReference = profile && getReferenceString(profile);
+  const { patientReference } = useRecordOwner();
   const { hash, state } = useLocation();
   const navigate = useNavigate();
   const [searchParameters] = useSearchParams();

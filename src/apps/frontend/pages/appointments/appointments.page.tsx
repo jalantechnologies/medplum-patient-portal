@@ -3,13 +3,13 @@ import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
 import { RecordFilterControls, RecordListTabs } from "../../components";
-import { usePatientName } from "../../hooks";
+import { useRecordOwner } from "../../hooks";
 import AppointmentDialog from "./appointment-dialog";
 import AppointmentList from "./appointment-list";
 import useAppointments from "./appointments.hook";
 
 const Appointments: FC = () => {
-  const { fullName, recordOwner } = usePatientName();
+  const { fullName, recordOwner } = useRecordOwner();
   const {
     activeTabKey,
     closeVisit,

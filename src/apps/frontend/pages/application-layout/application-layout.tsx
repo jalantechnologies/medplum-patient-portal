@@ -1,9 +1,10 @@
-import type { FC, PropsWithChildren } from "react";
+import { Fragment, type FC, type PropsWithChildren } from "react";
 
 import { ApplicationShell } from "../../components";
 import routes from "../../constants/routes";
-import { useAuthenticationContext } from "../../contexts";
-import { usePatientName } from "../../hooks";
+import { useAuthenticationContext, usePatientContext } from "../../contexts";
+import { nameAccountOwner } from "../../utilities";
+import PatientSwitcher from "./patient-switcher";
 
 const navigationItems = [
   { title: "Home", itemId: routes.HOME },
@@ -16,7 +17,8 @@ const navigationItems = [
 ];
 
 const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
-  const { fullName } = usePatientName();
+  const { accountPatient, selectedPatient } = usePatientContext();
+  const { fullName } = nameAccountOwner(accountPatient);
   const { isSignOutLoading, signOut } = useAuthenticationContext();
 
   return (
@@ -24,10 +26,11 @@ const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
       brand="Patient portal"
       navigationItems={navigationItems}
       patientName={fullName}
+      patientSwitcher={<PatientSwitcher />}
       isSignOutLoading={isSignOutLoading}
       onSignOut={() => signOut()}
     >
-      {children}
+      <Fragment key={selectedPatient?.id}>{children}</Fragment>
     </ApplicationShell>
   );
 };

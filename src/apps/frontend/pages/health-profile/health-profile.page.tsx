@@ -2,7 +2,7 @@ import { Block } from "baseui/block";
 import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
-import { usePatientName } from "../../hooks";
+import { useRecordOwner } from "../../hooks";
 import AboutYou from "./about-you";
 import AtAGlance from "./at-a-glance";
 import HealthHistory from "./health-history";
@@ -10,7 +10,7 @@ import HealthProfileError from "./health-profile-error";
 import useHealthProfile from "./health-profile.hook";
 
 const HealthProfile: FC = () => {
-  const { recordOwner } = usePatientName();
+  const { possessive, recordOwner } = useRecordOwner();
   const {
     activeAllergies,
     activeCarePlans,
@@ -41,9 +41,10 @@ const HealthProfile: FC = () => {
         marginTop="0"
         marginBottom="scale900"
         color="contentSecondary"
+        data-testid="health-profile-description"
       >
-        A summary for understanding your health. Open each section to see
-        individual records.
+        A summary for understanding {possessive} health. Open each section to
+        see individual records.
       </ParagraphSmall>
       {healthProfileErrorMessage ? (
         <HealthProfileError

@@ -30,6 +30,7 @@ interface AllRecordsSource {
   kindTabs: HealthRecordTab[];
   oldestListedPlace: Nullable<RecordPlace>;
   recordListFilter: RecordListFilter;
+  recordOwnerSubject: string;
   text: RecordListTabText;
 }
 
@@ -147,6 +148,7 @@ const buildAllRecordsTab = ({
   kindTabs,
   oldestListedPlace,
   recordListFilter: { clearRecordFilter, isFiltered },
+  recordOwnerSubject,
   text,
 }: AllRecordsSource): AllRecords => {
   const isAwaitingFirstAnswer = kindTabs.some(
@@ -179,6 +181,7 @@ const buildAllRecordsTab = ({
       listMoreRecords: () => {
         kindTabsWithMore.forEach(({ listMoreRecords }) => listMoreRecords());
       },
+      recordOwnerSubject,
       records,
       retry: () => Promise.resolve(),
     },

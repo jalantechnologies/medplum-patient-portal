@@ -4,6 +4,7 @@ import { ParagraphXSmall } from "baseui/typography";
 import type { FC } from "react";
 
 import { RecordListTabContent } from "../../components";
+import { useRecordOwner } from "../../hooks";
 import type { RecordListTab } from "../../types";
 import { joinDetails } from "../../utilities";
 import type { CareTeamMemberSummary } from "./care-team-member";
@@ -15,6 +16,7 @@ interface CareTeamListProperties {
 
 interface CareTeamMemberCardProperties {
   member: CareTeamMemberSummary;
+  recordBasis: string;
   testIdentifier: string;
 }
 
@@ -22,6 +24,7 @@ const ROLE_SEPARATOR = ", ";
 
 const CareTeamMemberCard: FC<CareTeamMemberCardProperties> = ({
   member,
+  recordBasis,
   testIdentifier,
 }) => (
   <Block as="li" display="block" data-testid={testIdentifier}>
@@ -37,34 +40,41 @@ const CareTeamMemberCard: FC<CareTeamMemberCardProperties> = ({
         marginTop="scale100"
         marginBottom="0"
         color="contentTertiary"
+        data-testid={`${testIdentifier}-basis`}
       >
-        Based on your available clinical records
+        {recordBasis}
       </ParagraphXSmall>
     </Card>
   </Block>
 );
 
-const CareTeamList: FC<CareTeamListProperties> = ({ tab }) => (
-  <RecordListTabContent tab={tab}>
-    {(members) => (
-      <Block
-        as="ul"
-        display="grid"
-        gridGap="scale600"
-        margin="0"
-        padding="0"
-        data-testid={`${tab.key}-list`}
-      >
-        {members.map((member) => (
-          <CareTeamMemberCard
-            key={member.identifier}
-            member={member}
-            testIdentifier={`${tab.key}-record`}
-          />
-        ))}
-      </Block>
-    )}
-  </RecordListTabContent>
-);
+const CareTeamList: FC<CareTeamListProperties> = ({ tab }) => {
+  const { possessive } = useRecordOwner();
+  const recordBasis = `Based on ${possessive} available clinical records`;
+
+  return (
+    <RecordListTabContent tab={tab}>
+      {(members) => (
+        <Block
+          as="ul"
+          display="grid"
+          gridGap="scale600"
+          margin="0"
+          padding="0"
+          data-testid={`${tab.key}-list`}
+        >
+          {members.map((member) => (
+            <CareTeamMemberCard
+              key={member.identifier}
+              member={member}
+              recordBasis={recordBasis}
+              testIdentifier={`${tab.key}-record`}
+            />
+          ))}
+        </Block>
+      )}
+    </RecordListTabContent>
+  );
+};
 
 export default CareTeamList;

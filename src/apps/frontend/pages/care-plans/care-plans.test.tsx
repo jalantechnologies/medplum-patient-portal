@@ -48,6 +48,7 @@ import {
   CarePlanListProvider,
   CareTeamProvider,
   GoalProvider,
+  PatientProvider,
   RecordSourceProvider,
   ServiceRequestProvider,
 } from "../../providers";
@@ -108,9 +109,11 @@ const renderCarePlans = (
   render(
     <Mode>
       <TestProviders medplum={medplum}>
-        <RecordSourceProvider>
-          <RouterProvider router={router} />
-        </RecordSourceProvider>
+        <PatientProvider>
+          <RecordSourceProvider>
+            <RouterProvider router={router} />
+          </RecordSourceProvider>
+        </PatientProvider>
       </TestProviders>
     </Mode>,
   );

@@ -16,12 +16,14 @@ import type {
   Patient,
   Project,
   ProjectMembership,
+  ProjectMembershipAccess,
   User,
 } from "@medplum/fhirtypes";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
+  ACCESS_POLICY_PARAMETER,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   USER_MULTI_FACTOR_AUTHENTICATION_METHOD,
@@ -32,6 +34,7 @@ import {
   findPatient,
   moveDatesToDay,
   type PatientName,
+  readContactEmail,
   readPatientEmail,
   readPatientName,
 } from "./example-data.ts";
@@ -46,6 +49,7 @@ export interface ExampleSettings {
 
 export interface LoadExampleDataParameters {
   day: Temporal.PlainDate;
+  dependentBundles: ExampleBundle[];
   exampleBundles: ExampleBundle[];
   medplumClient: MedplumClient;
   report: (message: string) => void;
@@ -64,9 +68,32 @@ interface ExamplePatient {
   name: PatientName;
 }
 
+interface ExampleDependent {
+  accountPatient: ExamplePatient;
+  bundle: Bundle;
+  filePath: string;
+  name: PatientName;
+}
+
 interface PortalProject {
   accessPolicy: WithId<AccessPolicy>;
   project: WithId<Project>;
+}
+
+interface Account {
+  membership: WithId<ProjectMembership>;
+  message: string;
+}
+
+interface DependentAccount {
+  accessPolicy: WithId<AccessPolicy>;
+  membership: WithId<ProjectMembership>;
+  name: PatientName;
+}
+
+interface DependentGrantParameters extends DependentAccount {
+  dependent: WithId<Patient>;
+  medplumClient: MedplumClient;
 }
 
 interface AccountParameters extends PortalProject {
@@ -139,7 +166,10 @@ export const readSettings = ({
 const formatPatientName = ({ firstName, lastName }: PatientName): string =>
   `${firstName} ${lastName}`;
 
-const describeExamplePatient = ({ filePath, name }: ExamplePatient): string =>
+const describeExamplePatient = ({
+  filePath,
+  name,
+}: ExamplePatient | ExampleDependent): string =>
   `${formatPatientName(name)} in ${filePath}`;
 
 const readExamplePatient = (
@@ -185,6 +215,45 @@ const readExamplePatients = (
   );
   assertEveryEmailIsOwn(examplePatients);
   return examplePatients;
+};
+
+const findAccountPatient = (
+  examplePatients: ExamplePatient[],
+  email: string,
+): ExamplePatient => {
+  const accountPatient = examplePatients.find(
+    (examplePatient) =>
+      examplePatient.email.toLowerCase() === email.toLowerCase(),
+  );
+  if (!accountPatient) {
+    throw new Error(
+      `their contact's email, ${email}, belongs to no example patient, so no account would open their record. Give them the email of the example patient who looks after them.`,
+    );
+  }
+  return accountPatient;
+};
+
+const readExampleDependent = (
+  { bundle, filePath }: ExampleBundle,
+  day: Temporal.PlainDate,
+  examplePatients: ExamplePatient[],
+): ExampleDependent => {
+  try {
+    return {
+      accountPatient: findAccountPatient(
+        examplePatients,
+        readContactEmail(bundle),
+      ),
+      bundle: moveDatesToDay(bundle, day),
+      filePath,
+      name: readPatientName(bundle),
+    };
+  } catch (error) {
+    throw new Error(
+      `Loading stopped before writing anything, at ${filePath}: ${normalizeErrorString(error)}`,
+      { cause: error },
+    );
+  }
 };
 
 const readPortalProject = async (
@@ -439,7 +508,7 @@ const invitePatient = async ({
 
 const createOrRestoreAccount = async (
   parameters: AccountParameters,
-): Promise<string> => {
+): Promise<Account> => {
   const existingMembership = await findMembership(
     parameters.medplumClient,
     parameters.patient,
@@ -451,35 +520,149 @@ const createOrRestoreAccount = async (
   const accountMessage = existingMembership
     ? `${formatPatientName(name)} already has an account, ${email}.`
     : `Invited ${formatPatientName(name)}, ${email}.`;
-  return [accountMessage, ...signInMessages].join(" ");
+  return {
+    membership,
+    message: [accountMessage, ...signInMessages].join(" "),
+  };
 };
 
 const loadExamplePatient = async (
   examplePatient: ExamplePatient,
   { medplumClient, report, settings }: LoadExampleDataParameters,
   portalProject: PortalProject,
-): Promise<void> => {
+): Promise<WithId<ProjectMembership>> => {
   const response = await medplumClient.executeBatch(examplePatient.bundle);
   assertEveryEntrySucceeded(response);
   report(
     `Loaded ${response.entry?.length ?? 0} example resources for ${formatPatientName(examplePatient.name)} into project ${portalProject.project.name}.`,
   );
-  report(
-    await createOrRestoreAccount({
-      ...portalProject,
-      examplePatient,
-      medplumClient,
-      patient: findPatient(response),
-      settings,
-    }),
+  const { membership, message } = await createOrRestoreAccount({
+    ...portalProject,
+    examplePatient,
+    medplumClient,
+    patient: findPatient(response),
+    settings,
+  });
+  report(message);
+  return membership;
+};
+
+const namesDependent = (
+  { parameter }: ProjectMembershipAccess,
+  dependent: WithId<Patient>,
+): boolean =>
+  Boolean(
+    parameter?.some(
+      ({ name, valueReference }) =>
+        name === ACCESS_POLICY_PARAMETER.PATIENT &&
+        valueReference?.reference === getReferenceString(dependent),
+    ),
   );
+
+const grantDependent = async ({
+  accessPolicy,
+  dependent,
+  medplumClient,
+  membership,
+}: DependentGrantParameters): Promise<boolean> => {
+  const currentMembership = await medplumClient.readResource(
+    RESOURCE_TYPE.PROJECT_MEMBERSHIP,
+    membership.id,
+  );
+  const access = currentMembership.access ?? [];
+  if (access.some((entry) => namesDependent(entry, dependent))) {
+    return false;
+  }
+  await medplumClient.updateResource({
+    ...currentMembership,
+    access: [
+      ...access,
+      {
+        policy: createReference(accessPolicy),
+        parameter: [
+          {
+            name: ACCESS_POLICY_PARAMETER.PATIENT,
+            valueReference: createReference(dependent),
+          },
+        ],
+      },
+    ],
+  });
+  return true;
+};
+
+const loadExampleDependent = async (
+  exampleDependent: ExampleDependent,
+  { medplumClient, report }: LoadExampleDataParameters,
+  account: DependentAccount,
+): Promise<void> => {
+  const response = await medplumClient.executeBatch(exampleDependent.bundle);
+  assertEveryEntrySucceeded(response);
+  const dependentName = formatPatientName(exampleDependent.name);
+  const accountName = formatPatientName(account.name);
+  report(
+    `Loaded ${response.entry?.length ?? 0} example resources for ${dependentName}, a dependent of ${accountName}.`,
+  );
+  const wasGranted = await grantDependent({
+    ...account,
+    dependent: findPatient(response),
+    medplumClient,
+  });
+  report(
+    wasGranted
+      ? `Gave ${accountName}'s account access to ${dependentName}'s record.`
+      : `${accountName}'s account already has access to ${dependentName}'s record.`,
+  );
+};
+
+const stopAt = (
+  exampleRecord: ExamplePatient | ExampleDependent,
+  error: unknown,
+): Error =>
+  new Error(
+    `Loading stopped at ${describeExamplePatient(exampleRecord)}: ${normalizeErrorString(error)}`,
+    { cause: error },
+  );
+
+const loadExamplePatientOrStop = async (
+  examplePatient: ExamplePatient,
+  parameters: LoadExampleDataParameters,
+  portalProject: PortalProject,
+): Promise<WithId<ProjectMembership>> => {
+  try {
+    return await loadExamplePatient(examplePatient, parameters, portalProject);
+  } catch (error) {
+    throw stopAt(examplePatient, error);
+  }
+};
+
+const loadExampleDependentOrStop = async (
+  exampleDependent: ExampleDependent,
+  parameters: LoadExampleDataParameters,
+  account: DependentAccount,
+): Promise<void> => {
+  try {
+    await loadExampleDependent(exampleDependent, parameters, account);
+  } catch (error) {
+    throw stopAt(exampleDependent, error);
+  }
 };
 
 export const loadExampleData = async (
   parameters: LoadExampleDataParameters,
 ): Promise<void> => {
-  const { day, exampleBundles, medplumClient, report, settings } = parameters;
+  const {
+    day,
+    dependentBundles,
+    exampleBundles,
+    medplumClient,
+    report,
+    settings,
+  } = parameters;
   const examplePatients = readExamplePatients(exampleBundles, day);
+  const exampleDependents = dependentBundles.map((dependentBundle) =>
+    readExampleDependent(dependentBundle, day, examplePatients),
+  );
   const project = await readPortalProject(
     medplumClient,
     settings.portalProjectIdentifier,
@@ -487,16 +670,20 @@ export const loadExampleData = async (
   const accessPolicy = await findPortalAccessPolicy(medplumClient, project);
   // A failure must stop the load before the next patient is written, and each patient's report lines must stay together.
   for (const examplePatient of examplePatients) {
-    try {
-      await loadExamplePatient(examplePatient, parameters, {
+    const membership = await loadExamplePatientOrStop(
+      examplePatient,
+      parameters,
+      { accessPolicy, project },
+    );
+    const ownDependents = exampleDependents.filter(
+      ({ accountPatient }) => accountPatient === examplePatient,
+    );
+    for (const exampleDependent of ownDependents) {
+      await loadExampleDependentOrStop(exampleDependent, parameters, {
         accessPolicy,
-        project,
+        membership,
+        name: examplePatient.name,
       });
-    } catch (error) {
-      throw new Error(
-        `Loading stopped at ${describeExamplePatient(examplePatient)}: ${normalizeErrorString(error)}`,
-        { cause: error },
-      );
     }
   }
   report(SIGN_IN_INSTRUCTION);

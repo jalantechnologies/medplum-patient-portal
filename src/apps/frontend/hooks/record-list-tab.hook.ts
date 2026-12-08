@@ -10,6 +10,7 @@ import type {
   SearchPage,
 } from "../types";
 import { isSameRecordFilter } from "../utilities";
+import useRecordOwner from "./record-owner.hook";
 
 interface RecordListTabSource<
   Resource,
@@ -77,6 +78,7 @@ const useRecordListTab = <
 }: RecordListTabSource<Resource, Page, Summary>): RecordListTab<Summary> => {
   const { currentError, currentPage, hasFailed, isCurrentRequest } =
     readCurrentRecordSearch({ ...recordSearchState, recordFilter });
+  const { subject } = useRecordOwner();
   const listPage = useCallback(
     async (previousPage: Nullable<Page>) => {
       if (patientReference && recordFilter) {
@@ -106,6 +108,7 @@ const useRecordListTab = <
     isLoading: currentPage === null && !hasFailed,
     isRequesting: isCurrentRequest && isRequesting,
     listMoreRecords: () => void listPage(currentPage),
+    recordOwnerSubject: subject,
     records: currentPage
       ? currentPage.resources.map((resource) =>
           summarize(resource, currentPage),

@@ -52,6 +52,7 @@ import {
 import routes from "../../constants/routes";
 import {
   MedicationRequestProvider,
+  PatientProvider,
   RecordSourceProvider,
 } from "../../providers";
 import { removeArrayMethodsFirefox114Lacks } from "../../test-browser-support";
@@ -104,9 +105,11 @@ const renderMedications = (
   );
   const result = render(
     <TestProviders medplum={medplum}>
-      <RecordSourceProvider>
-        <RouterProvider router={router} />
-      </RecordSourceProvider>
+      <PatientProvider>
+        <RecordSourceProvider>
+          <RouterProvider router={router} />
+        </RecordSourceProvider>
+      </PatientProvider>
     </TestProviders>,
   );
   return { ...result, router };

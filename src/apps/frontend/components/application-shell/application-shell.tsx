@@ -2,7 +2,7 @@ import { Block } from "baseui/block";
 import { StyledDivider } from "baseui/divider";
 import { ANCHOR, Drawer, SIZE } from "baseui/drawer";
 import { Navigation, type Item } from "baseui/side-navigation";
-import type { FC, PropsWithChildren } from "react";
+import type { FC, PropsWithChildren, ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import AccountSummary from "./account-summary";
@@ -14,6 +14,7 @@ interface ApplicationShellProperties {
   brand: string;
   navigationItems: Item[];
   patientName: string;
+  patientSwitcher: ReactNode;
   isSignOutLoading: boolean;
   onSignOut: () => void;
 }
@@ -25,6 +26,7 @@ const ApplicationShell: FC<PropsWithChildren<ApplicationShellProperties>> = ({
   navigationItems,
   onSignOut,
   patientName,
+  patientSwitcher,
 }) => {
   const location = useLocation();
   const { closeNavigation, isNavigationOpen, openNavigation } =
@@ -54,6 +56,7 @@ const ApplicationShell: FC<PropsWithChildren<ApplicationShellProperties>> = ({
         brand={brand}
         isNavigationOpen={isNavigationOpen}
         onOpenNavigation={openNavigation}
+        patientSwitcher={patientSwitcher}
       />
       <Block as={StyledDivider} margin="0" />
       <Block display="flex" flex="1">

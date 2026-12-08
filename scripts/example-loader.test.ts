@@ -15,6 +15,7 @@ import type {
   Patient,
   Project,
   ProjectMembership,
+  ProjectMembershipAccess,
   Reference,
   User,
 } from "@medplum/fhirtypes";
@@ -32,6 +33,7 @@ import {
 } from "vitest";
 
 import {
+  ACCESS_POLICY_PARAMETER,
   BUNDLE_TYPE,
   CONTACT_POINT_SYSTEM,
   RESOURCE_TYPE,
@@ -42,6 +44,7 @@ import {
   type ExampleBundle,
   findPatient,
   indexFhirDefinitions,
+  readDependentBundles,
   readExampleBundles,
   readPatientName,
 } from "./example-data.ts";
@@ -111,6 +114,13 @@ const findExampleBundle = (firstName: string): ExampleBundle => {
   }
   return foundBundle;
 };
+
+const [dependentBundle] = await readDependentBundles();
+const DEPENDENT_LOADED_MESSAGE = `Loaded ${dependentBundle.bundle.entry?.length} example resources for Theo Walsh, a dependent of Eleanor Walsh.`;
+const DEPENDENT_GRANTED_MESSAGE =
+  "Gave Eleanor Walsh's account access to Theo Walsh's record.";
+const DEPENDENT_FOUND_MESSAGE =
+  "Eleanor Walsh's account already has access to Theo Walsh's record.";
 
 const exampleBundle = findExampleBundle("Eleanor");
 const secondBundle = findExampleBundle("Maya");
@@ -252,9 +262,13 @@ const enrollInMultiFactorAuthentication = async (
   await medplumClient.updateResource({ ...user, ...changes });
 };
 
-const load = (bundlesToLoad = [exampleBundle]): Promise<void> =>
+const load = (
+  bundlesToLoad = [exampleBundle],
+  dependentsToLoad: ExampleBundle[] = [],
+): Promise<void> =>
   loadExampleData({
     day: LOAD_DAY,
+    dependentBundles: dependentsToLoad,
     exampleBundles: bundlesToLoad,
     medplumClient,
     report: (message) => messages.push(message),
@@ -908,4 +922,218 @@ describe("loadExampleData", () => {
       await expect(load()).rejects.toThrow(REQUEST_FAILURE.message);
     },
   );
+});
+
+describe("loadExampleData with a dependent", () => {
+  const loadWithDependent = (
+    bundlesToLoad = [exampleBundle, secondBundle],
+  ): Promise<void> => load(bundlesToLoad, [dependentBundle]);
+
+  const readMembership = (
+    membership: WithId<ProjectMembership>,
+  ): Promise<WithId<ProjectMembership>> =>
+    medplumClient.readResource(RESOURCE_TYPE.PROJECT_MEMBERSHIP, membership.id);
+
+  const loadAccountWithDependent = async (): Promise<
+    WithId<ProjectMembership>
+  > => {
+    const invite = fakeInvite();
+    await loadWithDependent();
+    messages = [];
+    return (await invite.mock.results[0].value) as WithId<ProjectMembership>;
+  };
+
+  it("should load the dependent's records, moved to the load day, right after the account of the patient their contact names, and report it", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+    fakeInvite();
+
+    await loadWithDependent();
+
+    expect(
+      executeBatch.mock.calls.map(([bundle]) => readPatientName(bundle)),
+    ).toEqual([
+      { firstName: "Eleanor", lastName: "Walsh" },
+      { firstName: "Theo", lastName: "Walsh" },
+      { firstName: "Maya", lastName: "Thompson" },
+    ]);
+    expect(executeBatch.mock.calls[1][0].timestamp).toBe(
+      "2026-11-17T00:00:00-06:00",
+    );
+    expect(messages).toEqual([
+      `Loaded ${exampleBundle.bundle.entry?.length} example resources for Eleanor Walsh into project ${project.name}.`,
+      INVITED_MESSAGE,
+      DEPENDENT_LOADED_MESSAGE,
+      DEPENDENT_GRANTED_MESSAGE,
+      `Loaded ${secondBundle.bundle.entry?.length} example resources for Maya Thompson into project ${project.name}.`,
+      `Invited Maya Thompson, maya.thompson@example.com. ${PASSWORD_SET_MESSAGE}`,
+      SIGN_IN_INSTRUCTION,
+    ]);
+  });
+
+  it("should give that account the portal's access policy once more, with the dependent as its patient, and give no other account the dependent", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+    const invite = fakeInvite();
+
+    await loadWithDependent();
+
+    const dependent = findPatient(await executeBatch.mock.results[1].value);
+    const [eleanorMembership, mayaMembership] = (await Promise.all(
+      invite.mock.results.map(({ value }) => value),
+    )) as WithId<ProjectMembership>[];
+    const grantedMembership = await readMembership(eleanorMembership);
+    expect(grantedMembership.accessPolicy).toEqual(
+      createReference(portalAccessPolicy),
+    );
+    expect(grantedMembership.access).toEqual([
+      {
+        policy: createReference(portalAccessPolicy),
+        parameter: [
+          {
+            name: ACCESS_POLICY_PARAMETER.PATIENT,
+            valueReference: createReference(dependent),
+          },
+        ],
+      },
+    ]);
+    expect((await readMembership(mayaMembership)).access).toBeUndefined();
+  });
+
+  it("should give the account the dependent once, however often it loads, and keep restoring its sign-in", async () => {
+    const membership = await loadAccountWithDependent();
+
+    await loadWithDependent();
+
+    expect((await readMembership(membership)).access).toHaveLength(1);
+    expect(messages).toContain(RESTORED_MESSAGE);
+    expect(messages).toContain(DEPENDENT_FOUND_MESSAGE);
+  });
+
+  it("should keep the access entries the account already had when it gives the dependent", async () => {
+    const membership = await loadAccountWithDependent();
+    const otherDependentAccess: ProjectMembershipAccess = {
+      policy: createReference(portalAccessPolicy),
+      parameter: [
+        {
+          name: ACCESS_POLICY_PARAMETER.PATIENT,
+          valueReference: {
+            reference: `${RESOURCE_TYPE.PATIENT}/another-dependent`,
+          },
+        },
+      ],
+    };
+    await medplumClient.updateResource({
+      ...(await readMembership(membership)),
+      access: [otherDependentAccess],
+    });
+
+    await loadWithDependent();
+
+    const grantedMembership = await readMembership(membership);
+    expect(grantedMembership.access?.[0]).toEqual(otherDependentAccess);
+    expect(grantedMembership.access).toHaveLength(2);
+    expect(messages).toContain(DEPENDENT_GRANTED_MESSAGE);
+  });
+
+  it("should give no access to the dependent, and load no later patient, when Medplum refuses one of the dependent's records", async () => {
+    const executeBatch = medplumClient.executeBatch.bind(medplumClient);
+    const failingBatch = vi
+      .spyOn(medplumClient, "executeBatch")
+      .mockImplementationOnce(executeBatch)
+      .mockResolvedValueOnce({
+        resourceType: RESOURCE_TYPE.BUNDLE,
+        type: BUNDLE_TYPE.TRANSACTION_RESPONSE,
+        entry: [
+          {
+            response: {
+              status: String(getStatus(REQUEST_FAILURE.outcome)),
+              outcome: REQUEST_FAILURE.outcome,
+            },
+          },
+        ],
+      });
+    const invite = fakeInvite();
+
+    await expect(loadWithDependent()).rejects.toThrow(
+      "Loading stopped at Theo Walsh in data/example/dependents/theo-walsh.json: Medplum refused part of the example data: Example failure",
+    );
+    const membership = (await invite.mock.results[0]
+      .value) as WithId<ProjectMembership>;
+    expect((await readMembership(membership)).access).toBeUndefined();
+    expect(failingBatch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each<[string, Partial<Patient>]>([
+    ["no contact", { contact: undefined }],
+    [
+      "two contact emails",
+      {
+        contact: [
+          {
+            telecom: [
+              {
+                system: CONTACT_POINT_SYSTEM.EMAIL,
+                value: "eleanor.walsh@example.com",
+              },
+            ],
+          },
+          {
+            telecom: [
+              {
+                system: CONTACT_POINT_SYSTEM.EMAIL,
+                value: "maya.thompson@example.com",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  ])(
+    "should refuse a dependent with %s before loading anything",
+    async (_case, changes) => {
+      const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+
+      await expect(
+        load(
+          [exampleBundle],
+          [copyWithPatientChanges(dependentBundle, changes)],
+        ),
+      ).rejects.toThrow(
+        "Loading stopped before writing anything, at data/example/dependents/theo-walsh.json: Example patient Theo Walsh needs one email among the contacts of their record",
+      );
+      expect(executeBatch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should refuse a dependent whose contact is no example patient before loading anything", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+
+    await expect(load([secondBundle], [dependentBundle])).rejects.toThrow(
+      "Loading stopped before writing anything, at data/example/dependents/theo-walsh.json: their contact's email, eleanor.walsh@example.com, belongs to no example patient",
+    );
+    expect(executeBatch).not.toHaveBeenCalled();
+  });
+
+  it("should find the account by the contact's email whatever its case", async () => {
+    fakeInvite();
+
+    await load(
+      [exampleBundle],
+      [
+        copyWithPatientChanges(dependentBundle, {
+          contact: [
+            {
+              telecom: [
+                {
+                  system: CONTACT_POINT_SYSTEM.EMAIL,
+                  value: "Eleanor.Walsh@Example.com",
+                },
+              ],
+            },
+          ],
+        }),
+      ],
+    );
+
+    expect(messages).toContain(DEPENDENT_GRANTED_MESSAGE);
+  });
 });

@@ -1,6 +1,4 @@
-import { getReferenceString } from "@medplum/core";
 import type { Appointment } from "@medplum/fhirtypes";
-import { useMedplumProfile } from "@medplum/react-hooks";
 import { useCallback, useEffect } from "react";
 
 import constant from "../../constants";
@@ -13,6 +11,7 @@ import {
   useCarePlanContext,
   useRecordSourceContext,
 } from "../../contexts";
+import { useRecordOwner } from "../../hooks";
 import type { Fact, Nullable } from "../../types";
 import {
   describeActiveCarePlans,
@@ -123,8 +122,7 @@ const findOverviewError = ({
   recordSource.lastReceivedError;
 
 const useHomeOverview = () => {
-  const profile = useMedplumProfile();
-  const patientReference = profile && getReferenceString(profile);
+  const { patientReference } = useRecordOwner();
   const appointment = useAppointmentContext();
   const carePlan = useCarePlanContext();
   const recordSource = useRecordSourceContext();

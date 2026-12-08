@@ -1,5 +1,3 @@
-import { getReferenceString } from "@medplum/core";
-import { useMedplumProfile } from "@medplum/react-hooks";
 import { useState, type Key } from "react";
 
 import { DIAGNOSTIC_REPORT_KIND } from "../../constants/fhir";
@@ -10,6 +8,7 @@ import {
 import {
   useRecordFilter,
   useRecordListTab,
+  useRecordOwner,
   useRecordSourceNames,
 } from "../../hooks";
 import { summarizeDiagnosticReport } from "./test-report-summary";
@@ -39,8 +38,7 @@ const TEST_RESULTS_TAB_TEXT = {
 } as const;
 
 const useTestResults = () => {
-  const profile = useMedplumProfile();
-  const patientReference = profile && getReferenceString(profile);
+  const { patientReference } = useRecordOwner();
   const { imagingReports, laboratoryReports, otherReports } =
     useDiagnosticReportContext();
   const [activeTabKey, setActiveTabKey] = useState<Key>(
