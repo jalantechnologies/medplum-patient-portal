@@ -12,24 +12,8 @@ import {
 import { useSearchParams } from "react-router";
 
 import constant from "../../constants";
-import { ROUTE_SEARCH_PARAMETER } from "../../constants/routes";
 import { usePatientContext } from "../../contexts";
-import { useReader, useRecordOwner } from "../../hooks";
-
-const RECORD_CHOICE_SEARCH_PARAMETERS = [
-  ROUTE_SEARCH_PARAMETER.PLAN,
-  ROUTE_SEARCH_PARAMETER.SEARCH,
-  ROUTE_SEARCH_PARAMETER.SOURCE,
-  ROUTE_SEARCH_PARAMETER.VISIT,
-];
-
-const removeRecordChoices = (searchParameters: URLSearchParams) => {
-  const remainingParameters = new URLSearchParams(searchParameters);
-  for (const name of RECORD_CHOICE_SEARCH_PARAMETERS) {
-    remainingParameters.delete(name);
-  }
-  return remainingParameters;
-};
+import { useReader, useRecordAddress, useRecordOwner } from "../../hooks";
 
 interface PatientOption {
   id: string;
@@ -60,12 +44,14 @@ const listDependentOptions = (
 const usePatientListRetry = (listPatients: () => Promise<unknown>) => {
   const [isRetrying, setIsRetrying] = useState(false);
   const isSwitcherFocusDue = useRef(false);
-  const switcherControlRef = useRef<ImperativeMethods>(null);
+  const switcherControlReference = useRef<ImperativeMethods>(null);
 
   useEffect(() => {
     if (!isRetrying && isSwitcherFocusDue.current) {
       isSwitcherFocusDue.current = false;
-      switcherControlRef.current?.focus();
+      if (document.activeElement === document.body) {
+        switcherControlReference.current?.focus();
+      }
     }
   }, [isRetrying]);
 
@@ -76,12 +62,12 @@ const usePatientListRetry = (listPatients: () => Promise<unknown>) => {
     setIsRetrying(false);
   };
 
-  return { isRetrying, retryPatientList, switcherControlRef };
+  return { isRetrying, retryPatientList, switcherControlReference };
 };
 
 const useFocusOnListError = (isListErrorShown: boolean) => {
   const hasSwitcherFocus = useRef(false);
-  const retryButtonRef = useRef<HTMLButtonElement>(null);
+  const retryButtonReference = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (
@@ -90,7 +76,7 @@ const useFocusOnListError = (isListErrorShown: boolean) => {
       document.activeElement === document.body
     ) {
       hasSwitcherFocus.current = false;
-      retryButtonRef.current?.focus();
+      retryButtonReference.current?.focus();
     }
   }, [isListErrorShown]);
 
@@ -107,7 +93,7 @@ const useFocusOnListError = (isListErrorShown: boolean) => {
     }
   };
 
-  return { retryButtonRef, trackSwitcherBlur, trackSwitcherFocus };
+  return { retryButtonReference, trackSwitcherBlur, trackSwitcherFocus };
 };
 
 const usePatientSwitcher = () => {
@@ -120,6 +106,7 @@ const usePatientSwitcher = () => {
   } = usePatientContext();
   const { labelRecordChoice } = useRecordOwner();
   const [, setSearchParameters] = useSearchParams();
+  const { removeRecordChoices } = useRecordAddress();
   const { error, isLoading, result: patients } = useReader(patientListState);
 
   const loadPatients = useCallback(async () => {
@@ -130,10 +117,10 @@ const usePatientSwitcher = () => {
     void loadPatients();
   }, [loadPatients]);
 
-  const { isRetrying, retryPatientList, switcherControlRef } =
+  const { isRetrying, retryPatientList, switcherControlReference } =
     usePatientListRetry(listPatients);
   const hasPatientListFailed = error !== null;
-  const { retryButtonRef, trackSwitcherBlur, trackSwitcherFocus } =
+  const { retryButtonReference, trackSwitcherBlur, trackSwitcherFocus } =
     useFocusOnListError(hasPatientListFailed || isRetrying);
 
   const options = accountPatient
@@ -161,9 +148,9 @@ const usePatientSwitcher = () => {
     choosePatient,
     isRetrying,
     options,
-    retryButtonRef,
+    retryButtonReference,
     retryPatientList,
-    switcherControlRef,
+    switcherControlReference,
     trackSwitcherBlur,
     trackSwitcherFocus,
     hasPatientListFailed,

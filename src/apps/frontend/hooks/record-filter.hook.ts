@@ -11,6 +11,7 @@ import type {
   RecordListFilter,
   RecordSource,
 } from "../types";
+import useRecordAddress from "./record-address.hook";
 
 interface RecordFilterSource {
   hasRecordSourcesFailed: boolean;
@@ -38,9 +39,10 @@ const setOrDelete = (
 };
 
 const useRecordFilterAddress = (isSearchable: boolean) => {
-  const { hash, state } = useLocation();
+  const { hash } = useLocation();
   const navigate = useNavigate();
   const [searchParameters] = useSearchParams();
+  const { entryState } = useRecordAddress();
 
   const changeAddress = useCallback(
     ({ searchText, sourceIdentifier }: AddressChange) => {
@@ -53,10 +55,10 @@ const useRecordFilterAddress = (isSearchable: boolean) => {
       }
       void navigate(
         { hash, search: search.toString() },
-        { replace: true, state },
+        { replace: true, state: entryState },
       );
     },
-    [hash, navigate, searchParameters, state],
+    [entryState, hash, navigate, searchParameters],
   );
 
   return {

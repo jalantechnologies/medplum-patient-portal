@@ -2,6 +2,7 @@ import useAsynchronousResultState from "./asynchronous-result-state.hook";
 import useAsynchronousResult from "./asynchronous-result.hook";
 import useAsynchronous from "./asynchronous.hook";
 import useReader from "./reader.hook";
+import useRecordAddress from "./record-address.hook";
 import useRecordDetailColumns from "./record-detail-columns.hook";
 import useRecordFilter from "./record-filter.hook";
 import useRecordListAddress from "./record-list-address.hook";
@@ -15,6 +16,7 @@ export {
   useAsynchronousResult,
   useAsynchronousResultState,
   useReader,
+  useRecordAddress,
   useRecordDetailColumns,
   useRecordFilter,
   useRecordListAddress,

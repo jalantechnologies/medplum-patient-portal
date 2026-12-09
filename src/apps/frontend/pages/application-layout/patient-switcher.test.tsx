@@ -21,7 +21,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter } from "react-router";
+import { createMemoryRouter, type InitialEntry } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApplicationErrorBoundary } from "../../components";
@@ -93,9 +93,12 @@ const patientWithEmptyName = createPatient("synthetic-empty-name", [
   { use: HUMAN_NAME_USE.OFFICIAL },
 ]);
 
-const renderRoutes = (medplum: MockClient) => {
+const renderRoutes = (
+  medplum: MockClient,
+  initialEntry: InitialEntry = routes.HOME,
+) => {
   const router = createMemoryRouter(routeObjects, {
-    initialEntries: [routes.HOME],
+    initialEntries: [initialEntry],
   });
   render(
     <TestProviders medplum={medplum}>
@@ -162,6 +165,28 @@ const countPatientSearches = (search: ReturnType<typeof interceptSearches>) =>
   search.mock.calls.filter(
     ([resourceType]) => resourceType === RESOURCE_TYPE.PATIENT,
   ).length;
+
+const listQueriesFor = (
+  calls: ReturnType<typeof interceptSearches>["mock"]["calls"],
+  patient: WithId<Patient>,
+) =>
+  calls
+    .map(([, query]) => decodeURIComponent(String(query)))
+    .filter((query) => query.includes(getReferenceString(patient)));
+
+const readAddressSearch = (router: ReturnType<typeof renderRoutes>) =>
+  new URLSearchParams(router.state.location.search).get(
+    ROUTE_SEARCH_PARAMETER.SEARCH,
+  );
+
+const searchHealthRecords = async (
+  user: User,
+  router: ReturnType<typeof renderRoutes>,
+) => {
+  await act(() => router.navigate(routes.HEALTH_RECORDS));
+  await searchRecords(user, "asthma");
+  await waitFor(() => expect(readAddressSearch(router)).toBe("asthma"));
+};
 
 const listPatientSearchRequests = (
   medplum: MockClient,
@@ -929,6 +954,134 @@ describe("PatientSwitcher", () => {
     );
   });
 
+  it("clears a search made on the record before when Back opens its page on the next record, and keeps the data every page shares", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const search = answerPatientSearches(medplum, [accountPatient, theo]);
+    const router = renderRoutes(medplum);
+    await screen.findByTestId("patient-switcher");
+    await searchHealthRecords(user, router);
+    await act(() => router.navigate(routes.MEDICATIONS));
+    await choosePatient(user, "Theo Synthetic · Record you manage");
+    expect(
+      await screen.findByTestId("medications-record-owner"),
+    ).toHaveTextContent(/^Record you manage · Theo Synthetic$/);
+    await act(() => router.navigate(routes.HOME));
+    await screen.findByTestId("active-care-plans");
+    await act(() => router.navigate(-1));
+    await screen.findByTestId("medications-record-owner");
+
+    await act(() => router.navigate(-1));
+
+    expect(
+      await screen.findByTestId("health-records-record-owner"),
+    ).toHaveTextContent(/^Record you manage · Theo Synthetic$/);
+    expect(getSearchBox()).toHaveValue("");
+    expect(readAddressSearch(router)).toBeNull();
+    expect(
+      listQueriesFor(search.mock.calls, theo).filter((query) =>
+        query.includes("asthma"),
+      ),
+    ).toEqual([]);
+    await act(() => router.navigate(routes.HOME));
+    expect(screen.getByTestId("active-care-plans")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("active-care-plans-loading"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the account's own record with an empty search box when a page searched on another record is reloaded", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const search = answerPatientSearches(medplum, [accountPatient, theo]);
+    const router = renderRoutes(medplum);
+    await screen.findByTestId("patient-switcher");
+    await choosePatient(user, "Theo Synthetic · Record you manage");
+    await searchHealthRecords(user, router);
+    const { pathname, search: addressSearch, state } = router.state.location;
+    const searchCountBeforeReload = search.mock.calls.length;
+
+    cleanup();
+    const reloadedRouter = renderRoutes(medplum, {
+      pathname,
+      search: addressSearch,
+      state,
+    });
+
+    expect(
+      await screen.findByTestId("health-records-record-owner"),
+    ).toHaveTextContent(/^Your record · Homer Simpson$/);
+    expect(getSearchBox()).toHaveValue("");
+    expect(readAddressSearch(reloadedRouter)).toBeNull();
+    expect(
+      search.mock.calls
+        .slice(searchCountBeforeReload)
+        .map(([, query]) => decodeURIComponent(String(query)))
+        .filter((query) => query.includes("asthma")),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["the account's own record", null, /^Your record · Homer Simpson$/],
+    [
+      "a dependent's record",
+      "Theo Synthetic · Record you manage",
+      /^Record you manage · Theo Synthetic$/,
+    ],
+  ])(
+    "brings a search on %s back with Back and Forward while that record stays open",
+    async (_, patientName, recordOwner) => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      answerPatientSearches(medplum, [accountPatient, theo]);
+      const router = renderRoutes(medplum);
+      await screen.findByTestId("patient-switcher");
+      if (patientName) {
+        await choosePatient(user, patientName);
+      }
+      await searchHealthRecords(user, router);
+      await act(() => router.navigate(routes.MEDICATIONS));
+      await screen.findByTestId("medications-record-owner");
+
+      await act(() => router.navigate(-1));
+      expect(
+        await screen.findByTestId("health-records-record-owner"),
+      ).toHaveTextContent(recordOwner);
+      expect(getSearchBox()).toHaveValue("asthma");
+
+      await act(() => router.navigate(1));
+      await screen.findByTestId("medications-record-owner");
+      await act(() => router.navigate(-1));
+      expect(
+        await screen.findByTestId("health-records-record-owner"),
+      ).toHaveTextContent(recordOwner);
+      expect(getSearchBox()).toHaveValue("asthma");
+      expect(readAddressSearch(router)).toBe("asthma");
+    },
+  );
+
+  it("applies a search in a link to Health records that notes no record", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const search = answerPatientSearches(medplum, [accountPatient, theo]);
+    const router = renderRoutes(
+      medplum,
+      `${routes.HEALTH_RECORDS}?${ROUTE_SEARCH_PARAMETER.SEARCH}=asthma`,
+    );
+
+    expect(
+      await screen.findByTestId("health-records-record-owner"),
+    ).toHaveTextContent(/^Your record · Homer Simpson$/);
+    expect(getSearchBox()).toHaveValue("asthma");
+    expect(readAddressSearch(router)).toBe("asthma");
+    await waitFor(() =>
+      expect(
+        listQueriesFor(search.mock.calls, accountPatient).filter((query) =>
+          query.includes("asthma"),
+        ),
+      ).not.toEqual([]),
+    );
+  });
+
   it("keeps the chosen record while the account moves between pages", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
@@ -1092,6 +1245,45 @@ describe("PatientSwitcher", () => {
     expect(
       screen.queryAllByTestId(PATIENT_OPTION_TEST_IDENTIFIER),
     ).toHaveLength(0);
+  });
+
+  it("leaves focus where the account moved it while Try again asked again, once the records arrive", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let patientSearchCount = 0;
+    interceptSearches(medplum, async (search, resourceType, query) => {
+      if (resourceType !== RESOURCE_TYPE.PATIENT) {
+        return search();
+      }
+      patientSearchCount += 1;
+      if (patientSearchCount === 1) {
+        throw networkFailure();
+      }
+      await released;
+      return answerPatientPage(medplum, query, [accountPatient, theo], 2);
+    });
+    renderRoutes(medplum);
+
+    await user.click(await screen.findByTestId("patient-switcher-retry"));
+    await waitFor(() => expect(patientSearchCount).toBe(2));
+    const openNavigation = screen.getByRole("button", {
+      name: "Open navigation",
+    });
+    act(() => openNavigation.focus());
+
+    act(() => release());
+
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("patient-switcher-error"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(getSwitcher()).toBeInTheDocument();
+    expect(openNavigation).toHaveFocus();
   });
 
   it("tells the account when a later page of the records it can open fails", async () => {

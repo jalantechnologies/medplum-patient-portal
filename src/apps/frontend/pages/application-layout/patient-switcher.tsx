@@ -21,10 +21,10 @@ const PatientSwitcher: FC = () => {
     isPatientListLoading,
     isRetrying,
     options,
-    retryButtonRef,
+    retryButtonReference,
     retryPatientList,
     selectedOption,
-    switcherControlRef,
+    switcherControlReference,
     trackSwitcherBlur,
     trackSwitcherFocus,
   } = usePatientSwitcher();
@@ -42,7 +42,7 @@ const PatientSwitcher: FC = () => {
           Could not load the records you can open.
         </ParagraphSmall>
         <Button
-          ref={retryButtonRef}
+          ref={retryButtonReference}
           kind={KIND.tertiary}
           size={BUTTON_SIZE.compact}
           isLoading={isRetrying}
@@ -70,7 +70,7 @@ const PatientSwitcher: FC = () => {
         getOptionLabel={labelPatientOption}
         size={SELECT_SIZE.compact}
         clearable={false}
-        controlRef={switcherControlRef}
+        controlRef={switcherControlReference}
         isLoading={isPatientListLoading}
         onChange={({ option }) => option && choosePatient(String(option.id))}
         overrides={{

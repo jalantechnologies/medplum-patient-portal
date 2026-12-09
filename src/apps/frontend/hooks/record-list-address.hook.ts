@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { ROUTE_SEARCH_PARAMETER } from "../constants/routes";
 import type { Nullable, RecordListTab, RecordSummary } from "../types";
+import useRecordAddress from "./record-address.hook";
 
 type RouteSearchParameter =
   (typeof ROUTE_SEARCH_PARAMETER)[keyof typeof ROUTE_SEARCH_PARAMETER];
@@ -18,9 +19,10 @@ const useRecordListAddress = <TabKey extends string>({
   recordParameter,
   tabKeys,
 }: RecordListAddressSource<TabKey>) => {
-  const { hash, state } = useLocation();
+  const { hash } = useLocation();
   const navigate = useNavigate();
   const [searchParameters] = useSearchParams();
+  const { entryState } = useRecordAddress();
   const requestedTabKey = searchParameters.get(ROUTE_SEARCH_PARAMETER.TAB);
   const activeTabKey =
     tabKeys.find((tabKey) => tabKey === requestedTabKey) ?? defaultTabKey;
@@ -37,7 +39,7 @@ const useRecordListAddress = <TabKey extends string>({
     }
     void navigate(
       { hash, search: search.toString() },
-      { replace: true, state },
+      { replace: true, state: entryState },
     );
   };
 
