@@ -1,4 +1,9 @@
-import { createReference, formatSearchQuery, type WithId } from "@medplum/core";
+import {
+  createReference,
+  formatSearchQuery,
+  getReferenceString,
+  type WithId,
+} from "@medplum/core";
 import type {
   Bundle,
   CareTeam,
@@ -892,10 +897,10 @@ describe("PatientSwitcher", () => {
     },
   );
 
-  it("shows an empty search box on the next record after a search on the record before", async () => {
+  it("shows an empty search box on the next record after a search on the record before, and sends no search for the next record with it", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
-    answerPatientSearches(medplum, [accountPatient, theo]);
+    const search = answerPatientSearches(medplum, [accountPatient, theo]);
     const router = renderRoutes(medplum);
     await screen.findByTestId("patient-switcher");
     await act(() => router.navigate(routes.HEALTH_RECORDS));
@@ -915,6 +920,13 @@ describe("PatientSwitcher", () => {
     ).toHaveTextContent(/^Record you manage · Theo Synthetic$/);
     expect(getSearchBox()).toHaveValue("");
     expect(router.state.location.search).toBe("");
+    const searchesForTheo = search.mock.calls
+      .map(([, query]) => decodeURIComponent(String(query)))
+      .filter((query) => query.includes(getReferenceString(theo)));
+    expect(searchesForTheo).not.toEqual([]);
+    expect(searchesForTheo.filter((query) => query.includes("asthma"))).toEqual(
+      [],
+    );
   });
 
   it("keeps the chosen record while the account moves between pages", async () => {
@@ -974,6 +986,9 @@ describe("PatientSwitcher", () => {
     const error = await screen.findByTestId("patient-switcher-error");
     expect(error).toHaveAttribute("role", "alert");
     expect(error).toHaveTextContent("Could not load the records you can open.");
+    expect(
+      within(error).getByTestId("patient-switcher-retry"),
+    ).not.toHaveFocus();
     expect(screen.getByTestId("home-record-owner")).toHaveTextContent(
       /^Your record · Homer Simpson$/,
     );
@@ -1007,6 +1022,32 @@ describe("PatientSwitcher", () => {
     );
     expect(screen.getByTestId("patient-switcher-error")).toBeInTheDocument();
     expect(screen.getByTestId("patient-switcher-retry")).toHaveFocus();
+    expect(screen.queryByTestId("patient-switcher")).not.toBeInTheDocument();
+  });
+
+  it("moves focus to Try again when the error replaces the switcher the account was on, so a keyboard user is not left on no control", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    let failPatientSearch: () => void = () => undefined;
+    const patientSearchFailure = new Promise<void>((resolve) => {
+      failPatientSearch = resolve;
+    });
+    interceptSearches(medplum, async (search, resourceType) => {
+      if (resourceType !== RESOURCE_TYPE.PATIENT) {
+        return search();
+      }
+      await patientSearchFailure;
+      throw networkFailure();
+    });
+    renderRoutes(medplum);
+    await screen.findByTestId("patient-switcher-loading");
+
+    act(() => getSwitcher().focus());
+    expect(getSwitcher()).toHaveFocus();
+    act(() => failPatientSearch());
+
+    await waitFor(() =>
+      expect(screen.getByTestId("patient-switcher-retry")).toHaveFocus(),
+    );
     expect(screen.queryByTestId("patient-switcher")).not.toBeInTheDocument();
   });
 

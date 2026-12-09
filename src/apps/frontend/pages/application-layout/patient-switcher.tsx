@@ -21,9 +21,12 @@ const PatientSwitcher: FC = () => {
     isPatientListLoading,
     isRetrying,
     options,
+    retryButtonRef,
     retryPatientList,
     selectedOption,
     switcherControlRef,
+    trackSwitcherBlur,
+    trackSwitcherFocus,
   } = usePatientSwitcher();
 
   if (hasPatientListFailed || isRetrying) {
@@ -39,6 +42,7 @@ const PatientSwitcher: FC = () => {
           Could not load the records you can open.
         </ParagraphSmall>
         <Button
+          ref={retryButtonRef}
           kind={KIND.tertiary}
           size={BUTTON_SIZE.compact}
           isLoading={isRetrying}
@@ -54,7 +58,11 @@ const PatientSwitcher: FC = () => {
     return null;
   }
   return (
-    <Block width={SWITCHER_WIDTH}>
+    <Block
+      width={SWITCHER_WIDTH}
+      onFocus={trackSwitcherFocus}
+      onBlur={trackSwitcherBlur}
+    >
       <Select
         aria-label="Patient record"
         options={options}

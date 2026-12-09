@@ -1,7 +1,14 @@
 import type { WithId } from "@medplum/core";
 import type { Patient } from "@medplum/fhirtypes";
 import type { ImperativeMethods } from "baseui/select";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+} from "react";
 import { useSearchParams } from "react-router";
 
 import constant from "../../constants";
@@ -72,6 +79,37 @@ const usePatientListRetry = (listPatients: () => Promise<unknown>) => {
   return { isRetrying, retryPatientList, switcherControlRef };
 };
 
+const useFocusOnListError = (isListErrorShown: boolean) => {
+  const hasSwitcherFocus = useRef(false);
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (
+      isListErrorShown &&
+      hasSwitcherFocus.current &&
+      document.activeElement === document.body
+    ) {
+      hasSwitcherFocus.current = false;
+      retryButtonRef.current?.focus();
+    }
+  }, [isListErrorShown]);
+
+  const trackSwitcherFocus = () => {
+    hasSwitcherFocus.current = true;
+  };
+
+  const trackSwitcherBlur = ({
+    currentTarget,
+    relatedTarget,
+  }: FocusEvent<HTMLElement>) => {
+    if (relatedTarget) {
+      hasSwitcherFocus.current = currentTarget.contains(relatedTarget);
+    }
+  };
+
+  return { retryButtonRef, trackSwitcherBlur, trackSwitcherFocus };
+};
+
 const usePatientSwitcher = () => {
   const {
     accountPatient,
@@ -94,6 +132,9 @@ const usePatientSwitcher = () => {
 
   const { isRetrying, retryPatientList, switcherControlRef } =
     usePatientListRetry(listPatients);
+  const hasPatientListFailed = error !== null;
+  const { retryButtonRef, trackSwitcherBlur, trackSwitcherFocus } =
+    useFocusOnListError(hasPatientListFailed || isRetrying);
 
   const options = accountPatient
     ? [
@@ -111,8 +152,8 @@ const usePatientSwitcher = () => {
       (patient) => patient?.id === identifier,
     );
     if (chosenPatient && chosenPatient.id !== selectedPatient?.id) {
-      selectPatient(chosenPatient);
       setSearchParameters(removeRecordChoices, { replace: true });
+      startTransition(() => selectPatient(chosenPatient));
     }
   };
 
@@ -120,9 +161,12 @@ const usePatientSwitcher = () => {
     choosePatient,
     isRetrying,
     options,
+    retryButtonRef,
     retryPatientList,
     switcherControlRef,
-    hasPatientListFailed: error !== null,
+    trackSwitcherBlur,
+    trackSwitcherFocus,
+    hasPatientListFailed,
     isPatientListLoading: isLoading,
     selectedOption: options.find(({ id }) => id === selectedPatient?.id),
   };
