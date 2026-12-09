@@ -7,8 +7,6 @@ import {
   ModalButton,
   ModalFooter,
   ModalHeader,
-  ROLE,
-  SIZE as MODAL_SIZE,
 } from "baseui/modal";
 import { ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
@@ -48,8 +46,6 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
       isOpen={isOpen}
       onClose={closeDialog}
       closeable={!isSendingRequest}
-      role={ROLE.dialog}
-      size={MODAL_SIZE.default}
       overrides={{
         Dialog: {
           props: {
@@ -86,7 +82,7 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
           ) : null}
           <RelationshipField
             control={control}
-            inputRef={inputReferences.relationship}
+            inputReference={inputReferences.relationship}
             isDisabled={isSendingRequest}
           />
           <PersonNameFields
@@ -96,7 +92,7 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
           />
           <BirthDateField
             control={control}
-            inputRef={inputReferences.birthDate}
+            inputReference={inputReferences.birthDate}
             isDisabled={isSendingRequest}
           />
         </ModalBody>

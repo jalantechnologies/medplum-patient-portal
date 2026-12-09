@@ -29,6 +29,7 @@ import {
   CONSENT_STATUS,
   FAMILY_ACCESS_POLICY,
   FAMILY_ROLE,
+  formatSearchToken,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   USER_MULTI_FACTOR_AUTHENTICATION_METHOD,
@@ -179,6 +180,8 @@ const PASSWORD_SET_MESSAGE = `Set their password to ${VARIABLE_NAME.PATIENT_PASS
 const SIGN_IN_INSTRUCTION = `Sign in to the portal with any of these emails and ${VARIABLE_NAME.PATIENT_PASSWORD}.`;
 
 const DEPENDENT_APPROVAL_BASIS = "Parent of a minor";
+const DEPENDENT_APPROVAL_IDENTIFIER_SYSTEM =
+  "https://github.com/jalantechnologies/medplum-patient-portal/blob/main/data/example/dependents";
 const AGE_OF_MAJORITY_IN_YEARS = 18;
 
 const nameSettingsFile = (mode: string): string =>
@@ -696,6 +699,12 @@ const buildDependentApproval = ({
   dependent,
 }: DependentApprovalParameters): Consent => ({
   resourceType: RESOURCE_TYPE.CONSENT,
+  identifier: [
+    {
+      system: DEPENDENT_APPROVAL_IDENTIFIER_SYSTEM,
+      value: getReferenceString(dependent),
+    },
+  ],
   status: CONSENT_STATUS.ACTIVE,
   scope: { coding: [CONSENT_CODING.PRIVACY_CONSENT] },
   category: [{ coding: [CONSENT_CODING.PATIENT_CONSENT] }],
@@ -725,14 +734,12 @@ const recordDependentApproval = async (
     resourceType: RESOURCE_TYPE.CONSENT,
     filters: [
       {
-        code: SEARCH_PARAMETER.PATIENT,
+        code: SEARCH_PARAMETER.IDENTIFIER,
         operator: Operator.EQUALS,
-        value: getReferenceString(parameters.dependent),
-      },
-      {
-        code: SEARCH_PARAMETER.ACTOR,
-        operator: Operator.EQUALS,
-        value: getReferenceString(parameters.accountPatient),
+        value: formatSearchToken(
+          DEPENDENT_APPROVAL_IDENTIFIER_SYSTEM,
+          getReferenceString(parameters.dependent),
+        ),
       },
     ],
   };

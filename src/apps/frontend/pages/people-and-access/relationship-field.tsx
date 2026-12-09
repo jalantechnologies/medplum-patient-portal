@@ -10,13 +10,13 @@ import {
 
 interface RelationshipFieldProperties {
   control: FamilyCareRequestControl;
-  inputRef: RefObject<HTMLInputElement>;
+  inputReference: RefObject<HTMLInputElement>;
   isDisabled: boolean;
 }
 
 const RelationshipField: FC<RelationshipFieldProperties> = ({
   control,
-  inputRef,
+  inputReference,
   isDisabled,
 }) => {
   const labelIdentifier = useId();
@@ -53,7 +53,7 @@ const RelationshipField: FC<RelationshipFieldProperties> = ({
               <Radio
                 key={value}
                 value={value}
-                inputRef={index === 0 ? inputRef : undefined}
+                inputRef={index === 0 ? inputReference : undefined}
                 overrides={{
                   Input: {
                     props: {

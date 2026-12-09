@@ -24,6 +24,7 @@ import {
   APPOINTMENT_STATUS,
   BUNDLE_LINK_RELATION,
   BUNDLE_TYPE,
+  CODE_SYSTEM,
   CONSENT_CODING,
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
@@ -975,6 +976,34 @@ describe("People & access", () => {
     ]);
   });
 
+  it("reads only privacy consents, so a newer consent of another kind about a family member changes nothing on the page", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    await createApproval(medplum, theo, {
+      scope: {
+        coding: [{ system: CODE_SYSTEM.CONSENT_SCOPE, code: "treatment" }],
+      },
+      policy: undefined,
+      policyRule: { coding: [CONSENT_CODING.OPT_IN] },
+      sourceAttachment: { title: "Consent to treatment" },
+    });
+    await createApproval(medplum, robert, {
+      scope: { coding: [{ system: CODE_SYSTEM.CONSENT_SCOPE, code: "adr" }] },
+      sourceAttachment: { title: "Advance directive" },
+    });
+    answerSearches(medplum, { openPatients: [accountPatient, theo] });
+    renderRoutes(medplum);
+
+    const theoCard = await findFamilyMember("Theo Synthetic");
+    expect(
+      within(theoCard).getByTestId("family-member-status"),
+    ).toHaveTextContent(/^Full access$/);
+    expect(
+      within(theoCard).getByTestId("family-member-basis"),
+    ).toHaveTextContent(/^Basis: Parent of a minor$/);
+    expect(screen.queryByTestId("family-care-request")).not.toBeInTheDocument();
+  });
+
   it("keeps an approval on the page as a request waiting for review until the person's record opens", async () => {
     const medplum = new MockClient({ profile: HomerSimpson });
     await createApproval(medplum, theo);
@@ -1068,7 +1097,7 @@ describe("People & access", () => {
     ["the records it can open", { failingPatientSearchCount: 2 }],
     ["what the clinic approved", { failingConsentSearchCount: 1 }],
   ])(
-    "says when %s cannot be loaded, and loads them when the patient tries again",
+    "says when %s cannot be loaded, loads them when the patient tries again, and moves focus to the Family members heading",
     async (_, failures) => {
       const user = userEvent.setup();
       const medplum = new MockClient({ profile: HomerSimpson });
@@ -1093,6 +1122,9 @@ describe("People & access", () => {
       expect(
         screen.queryByTestId("family-members-error"),
       ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Family members" }),
+      ).toHaveFocus();
     },
   );
 

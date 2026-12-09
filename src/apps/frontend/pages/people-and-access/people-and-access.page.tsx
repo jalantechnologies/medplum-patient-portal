@@ -1,6 +1,6 @@
 import { Banner, KIND as BANNER_KIND } from "baseui/banner";
 import { Block } from "baseui/block";
-import { Button, KIND as BUTTON_KIND, SIZE } from "baseui/button";
+import { Button, SIZE } from "baseui/button";
 import { StyledDivider } from "baseui/divider";
 import { HeadingMedium, HeadingSmall, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
@@ -23,11 +23,12 @@ const PeopleAndAccess: FC = () => {
     hasAnswers,
     hasSentRequest,
     isRequestDialogOpen,
-    loadAccess,
+    familyMembersHeadingReference,
     openRecord,
     openRecordIdentifier,
     openRequestDialog,
     requests,
+    retryAccess,
   } = usePeopleAndAccess();
 
   return (
@@ -63,7 +64,6 @@ const PeopleAndAccess: FC = () => {
       <Block as={StyledDivider} margin="0" />
       <Block marginTop="scale600">
         <Button
-          kind={BUTTON_KIND.primary}
           size={SIZE.compact}
           onClick={openRequestDialog}
           data-testid="manage-family-care"
@@ -88,6 +88,8 @@ const PeopleAndAccess: FC = () => {
         marginTop="scale1000"
       >
         <HeadingSmall
+          ref={familyMembersHeadingReference}
+          tabIndex={-1}
           as="h2"
           id="family-members-heading"
           marginTop="0"
@@ -99,7 +101,7 @@ const PeopleAndAccess: FC = () => {
           <Block role="alert" data-testid="family-members-error">
             <Banner
               kind={BANNER_KIND.negative}
-              action={{ label: "Try again", onClick: () => void loadAccess() }}
+              action={{ label: "Try again", onClick: () => void retryAccess() }}
               overrides={{
                 Root: { props: { "aria-label": "Family members error" } },
               }}

@@ -1,5 +1,5 @@
 import { Block } from "baseui/block";
-import { Tag, KIND as TAG_KIND, SIZE as TAG_SIZE } from "baseui/tag";
+import { Tag, KIND as TAG_KIND } from "baseui/tag";
 import { LabelLarge, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
@@ -32,7 +32,6 @@ const AccountOwnerCard: FC<AccountOwnerCardProperties> = ({ fullName }) => (
     <Tag
       closeable={false}
       kind={TAG_KIND.neutral}
-      size={TAG_SIZE.small}
       overrides={{
         Root: { props: { "data-testid": "account-owner-access-level" } },
       }}

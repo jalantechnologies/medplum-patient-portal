@@ -13,6 +13,7 @@ import {
 } from "@medplum/core";
 import type {
   AccessPolicy,
+  Consent,
   Patient,
   Project,
   ProjectMembership,
@@ -1099,6 +1100,38 @@ describe("loadExampleData with a dependent", () => {
     expect(
       await medplumClient.searchResources(RESOURCE_TYPE.CONSENT, {}),
     ).toHaveLength(1);
+    expect(messages).toContain(DEPENDENT_APPROVAL_MESSAGE);
+  });
+
+  it("should update only its own approval when another consent about the dependent names the account, such as a request the clinic approved", async () => {
+    const executeBatch = vi.spyOn(medplumClient, "executeBatch");
+    await loadAccountWithDependent();
+    const accountPatient = findPatient(
+      await executeBatch.mock.results[0].value,
+    );
+    const dependent = findPatient(await executeBatch.mock.results[1].value);
+    await medplumClient.createResource<Consent>({
+      resourceType: RESOURCE_TYPE.CONSENT,
+      status: CONSENT_STATUS.ACTIVE,
+      scope: { coding: [CONSENT_CODING.PRIVACY_CONSENT] },
+      category: [{ coding: [CONSENT_CODING.PATIENT_CONSENT] }],
+      policyRule: { coding: [CONSENT_CODING.OPT_IN] },
+      patient: createReference(dependent),
+      provision: {
+        actor: [
+          {
+            role: { coding: [FAMILY_ROLE.PARENT] },
+            reference: createReference(accountPatient),
+          },
+        ],
+      },
+    });
+
+    await loadWithDependent();
+
+    expect(
+      await medplumClient.searchResources(RESOURCE_TYPE.CONSENT, {}),
+    ).toHaveLength(2);
     expect(messages).toContain(DEPENDENT_APPROVAL_MESSAGE);
   });
 

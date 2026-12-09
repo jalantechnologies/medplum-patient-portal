@@ -7,13 +7,13 @@ import type { FamilyCareRequestControl } from "./family-care-request-form.hook";
 
 interface BirthDateFieldProperties {
   control: FamilyCareRequestControl;
-  inputRef: RefObject<HTMLInputElement>;
+  inputReference: RefObject<HTMLInputElement>;
   isDisabled: boolean;
 }
 
 const BirthDateField: FC<BirthDateFieldProperties> = ({
   control,
-  inputRef,
+  inputReference,
   isDisabled,
 }) => {
   const inputIdentifier = useId();
@@ -42,7 +42,7 @@ const BirthDateField: FC<BirthDateFieldProperties> = ({
             onChange={field.onChange}
             onBlur={field.onBlur}
             disabled={isDisabled}
-            inputRef={inputRef}
+            inputRef={inputReference}
             overrides={{
               Input: { props: { "data-testid": "family-care-birth-date" } },
             }}

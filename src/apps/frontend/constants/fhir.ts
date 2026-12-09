@@ -487,8 +487,11 @@ export const DIAGNOSTIC_REPORT_NOTE_CATEGORY = {
 
 const SEARCH_TOKEN_SEPARATOR = "|";
 
+export const formatSearchToken = (system: string, code: string): string =>
+  `${system}${SEARCH_TOKEN_SEPARATOR}${code}`;
+
 const formatSearchTokens = (system: string, codes: string[]): string[] =>
-  codes.map((code) => `${system}${SEARCH_TOKEN_SEPARATOR}${code}`);
+  codes.map((code) => formatSearchToken(system, code));
 
 export const DIAGNOSTIC_REPORT_CATEGORY = {
   IMAGING: [
@@ -580,6 +583,7 @@ export const SEARCH_PARAMETER = {
   PROFILE: "profile",
   PROJECT: "project",
   RECORDED_DATE: "recorded-date",
+  SCOPE: "scope",
   SOURCE: "_source",
   START_DATE: "start-date",
   STATUS: "status",

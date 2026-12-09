@@ -13,6 +13,7 @@ import {
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
   FAMILY_ROLE,
+  formatSearchToken,
   RESOURCE_TYPE,
   SEARCH_PARAMETER,
   SEARCH_VALUE_SEPARATOR,
@@ -73,6 +74,14 @@ export default class FamilyCareService extends MedplumService {
         code: SEARCH_PARAMETER.STATUS,
         operator: Operator.EQUALS,
         value: LISTED_STATUSES.join(SEARCH_VALUE_SEPARATOR),
+      },
+      {
+        code: SEARCH_PARAMETER.SCOPE,
+        operator: Operator.EQUALS,
+        value: formatSearchToken(
+          CONSENT_CODING.PRIVACY_CONSENT.system,
+          CONSENT_CODING.PRIVACY_CONSENT.code,
+        ),
       },
     ];
   }
