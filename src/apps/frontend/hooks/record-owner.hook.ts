@@ -6,18 +6,18 @@ import { formatNameInUse, nameAccountOwner } from "../utilities";
 
 const ACCOUNT_RECORD_WORDING = {
   choiceLabel: "My record",
-  object: "you",
+  objectPronoun: "you",
   ownerLabel: "Your record",
-  possessive: "your",
-  subject: "you",
+  possessivePronoun: "your",
+  subjectPronoun: "you",
 } as const;
 
 const MANAGED_RECORD_WORDING = {
   choiceLabel: "Record you manage",
-  object: "them",
+  objectPronoun: "them",
   ownerLabel: "Record you manage",
-  possessive: "their",
-  subject: "they",
+  possessivePronoun: "their",
+  subjectPronoun: "they",
 } as const;
 
 const UNNAMED_PATIENT_LABEL = "Unnamed patient";
@@ -36,16 +36,15 @@ const describeRecordOwner = (
 ) => {
   const fullName = formatNameInUse(selectedPatient?.name ?? []);
   const isAccountRecord = isAccountPatient(accountPatient, selectedPatient);
-  const { object, ownerLabel, possessive, subject } = isAccountRecord
-    ? ACCOUNT_RECORD_WORDING
-    : MANAGED_RECORD_WORDING;
+  const { objectPronoun, ownerLabel, possessivePronoun, subjectPronoun } =
+    isAccountRecord ? ACCOUNT_RECORD_WORDING : MANAGED_RECORD_WORDING;
   return {
     fullName,
     isAccountRecord,
-    object,
-    possessive,
+    objectPronoun,
+    possessivePronoun,
     recordOwner: fullName ? `${ownerLabel} · ${fullName}` : ownerLabel,
-    subject,
+    subjectPronoun,
   };
 };
 

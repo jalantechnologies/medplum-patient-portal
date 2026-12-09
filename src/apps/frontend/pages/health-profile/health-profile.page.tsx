@@ -10,7 +10,7 @@ import HealthProfileError from "./health-profile-error";
 import useHealthProfile from "./health-profile.hook";
 
 const HealthProfile: FC = () => {
-  const { possessive, recordOwner } = useRecordOwner();
+  const { possessivePronoun, recordOwner } = useRecordOwner();
   const {
     activeAllergies,
     activeCarePlans,
@@ -43,8 +43,8 @@ const HealthProfile: FC = () => {
         color="contentSecondary"
         data-testid="health-profile-description"
       >
-        A summary for understanding {possessive} health. Open each section to
-        see individual records.
+        A summary for understanding {possessivePronoun} health. Open each
+        section to see individual records.
       </ParagraphSmall>
       {healthProfileErrorMessage ? (
         <HealthProfileError

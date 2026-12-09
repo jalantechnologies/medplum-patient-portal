@@ -13,7 +13,7 @@ import useHealthRecords from "./health-records.hook";
 import UnreadKindsNotice from "./unread-kinds-notice";
 
 const HealthRecords: FC = () => {
-  const { fullName, possessive, recordOwner } = useRecordOwner();
+  const { fullName, possessivePronoun, recordOwner } = useRecordOwner();
   const {
     activeTabKey,
     openTab,
@@ -54,7 +54,7 @@ const HealthRecords: FC = () => {
         color="contentSecondary"
         data-testid="health-records-description"
       >
-        Browse {possessive} available history by type.
+        Browse {possessivePronoun} available history by type.
       </ParagraphSmall>
       <RecordListTabs
         activeTabKey={activeTabKey}

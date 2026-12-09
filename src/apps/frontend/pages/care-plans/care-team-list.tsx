@@ -49,8 +49,8 @@ const CareTeamMemberCard: FC<CareTeamMemberCardProperties> = ({
 );
 
 const CareTeamList: FC<CareTeamListProperties> = ({ tab }) => {
-  const { possessive } = useRecordOwner();
-  const recordBasis = `Based on ${possessive} available clinical records`;
+  const { possessivePronoun } = useRecordOwner();
+  const recordBasis = `Based on ${possessivePronoun} available clinical records`;
 
   return (
     <RecordListTabContent tab={tab}>

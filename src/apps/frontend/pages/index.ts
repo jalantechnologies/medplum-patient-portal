@@ -1,5 +1,6 @@
 import ApplicationError from "./application-error/application-error.page";
 import ApplicationLayout from "./application-layout/application-layout";
+import RecordChoiceOutlet from "./application-layout/record-choice-outlet";
 import Appointments from "./appointments/appointments.page";
 import CarePlans from "./care-plans/care-plans.page";
 import HealthProfile from "./health-profile/health-profile.page";
@@ -24,6 +25,7 @@ export {
   Medications,
   NotFound,
   PageError,
+  RecordChoiceOutlet,
   SessionLoading,
   SignIn,
   SignUp,

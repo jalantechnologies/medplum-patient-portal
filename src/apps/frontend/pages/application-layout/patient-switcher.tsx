@@ -1,9 +1,8 @@
 import { Block } from "baseui/block";
-import { Button, KIND, SIZE as BUTTON_SIZE } from "baseui/button";
 import { Select, SIZE as SELECT_SIZE, type Option } from "baseui/select";
-import { ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
+import PatientListError from "./patient-list-error";
 import usePatientSwitcher from "./patient-switcher.hook";
 
 const SWITCHER_WIDTH = ["100%", "100%", "17.5rem"];
@@ -31,27 +30,11 @@ const PatientSwitcher: FC = () => {
 
   if (hasPatientListFailed || isRetrying) {
     return (
-      <Block
-        role="alert"
-        display="flex"
-        alignItems="center"
-        gridColumnGap="scale300"
-        data-testid="patient-switcher-error"
-      >
-        <ParagraphSmall margin="0" color="contentSecondary">
-          Could not load the records you can open.
-        </ParagraphSmall>
-        <Button
-          ref={retryButtonReference}
-          kind={KIND.tertiary}
-          size={BUTTON_SIZE.compact}
-          isLoading={isRetrying}
-          onClick={() => void retryPatientList()}
-          data-testid="patient-switcher-retry"
-        >
-          Try again
-        </Button>
-      </Block>
+      <PatientListError
+        isRetrying={isRetrying}
+        onRetry={() => void retryPatientList()}
+        retryButtonReference={retryButtonReference}
+      />
     );
   }
   if (options.length === 0) {

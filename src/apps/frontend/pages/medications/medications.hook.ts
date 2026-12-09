@@ -28,8 +28,8 @@ const MEDICATION_TAB_TEXT = {
 } as const;
 
 const useMedications = () => {
-  const { patientReference, subject } = useRecordOwner();
-  const emptyDescription = `A missing medicine record does not confirm that ${subject} take no medicines.`;
+  const { patientReference, subjectPronoun } = useRecordOwner();
+  const emptyDescription = `A missing medicine record does not confirm that ${subjectPronoun} take no medicines.`;
   const { allMedicationRequests, pastMedicationRequests } =
     useMedicationRequestContext();
   const [activeTabKey, setActiveTabKey] = useState<Key>(

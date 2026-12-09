@@ -8,7 +8,7 @@ import useOtherNames from "./other-names.hook";
 
 const OtherNames: FC = () => {
   const otherNames = useOtherNames();
-  const { object, possessive } = useRecordOwner();
+  const { objectPronoun, possessivePronoun } = useRecordOwner();
 
   if (otherNames.length === 0) {
     return null;
@@ -17,14 +17,15 @@ const OtherNames: FC = () => {
     <Block marginTop="scale600">
       <Accordion>
         <Panel
-          title={`Other names on ${possessive} record`}
+          title={`Other names on ${possessivePronoun} record`}
           overrides={{
             Header: { props: { "data-testid": "other-names-toggle" } },
             Content: { props: { "data-testid": "other-names" } },
           }}
         >
           <ParagraphSmall marginTop="0" color="contentSecondary">
-            Some of {possessive} clinics recorded {object} under these names.
+            Some of {possessivePronoun} clinics recorded {objectPronoun} under
+            these names.
           </ParagraphSmall>
           <Block as="ul" marginTop="scale300" marginBottom="0">
             {otherNames.map((otherName) => (

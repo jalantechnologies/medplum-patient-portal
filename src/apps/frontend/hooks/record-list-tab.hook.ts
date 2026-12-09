@@ -78,7 +78,7 @@ const useRecordListTab = <
 }: RecordListTabSource<Resource, Page, Summary>): RecordListTab<Summary> => {
   const { currentError, currentPage, hasFailed, isCurrentRequest } =
     readCurrentRecordSearch({ ...recordSearchState, recordFilter });
-  const { subject } = useRecordOwner();
+  const { subjectPronoun } = useRecordOwner();
   const listPage = useCallback(
     async (previousPage: Nullable<Page>) => {
       if (patientReference && recordFilter) {
@@ -108,7 +108,7 @@ const useRecordListTab = <
     isLoading: currentPage === null && !hasFailed,
     isRequesting: isCurrentRequest && isRequesting,
     listMoreRecords: () => void listPage(currentPage),
-    recordOwnerSubject: subject,
+    recordOwnerSubjectPronoun: subjectPronoun,
     records: currentPage
       ? currentPage.resources.map((resource) =>
           summarize(resource, currentPage),

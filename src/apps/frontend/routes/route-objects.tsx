@@ -1,5 +1,3 @@
-import { Outlet } from "react-router";
-
 import { configuration } from "../configuration";
 import routes from "../constants/routes";
 import {
@@ -13,6 +11,7 @@ import {
   Medications,
   NotFound,
   PageError,
+  RecordChoiceOutlet,
   SignIn,
   SignUp,
   TestResults,
@@ -61,7 +60,7 @@ export const routeObjects = [
                   <CarePlanProvider>
                     <AppointmentProvider>
                       <RecordSourceProvider>
-                        <Outlet />
+                        <RecordChoiceOutlet />
                       </RecordSourceProvider>
                     </AppointmentProvider>
                   </CarePlanProvider>

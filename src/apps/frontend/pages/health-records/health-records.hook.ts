@@ -206,13 +206,13 @@ const useHealthRecordTabs = (tabSource: HealthRecordTabSource) => {
   const [rememberedPlace, rememberPlace] = useSearchMemory<
     Nullable<RecordPlace>
   >(recordListFilter.recordFilter, null);
-  const { subject } = useRecordOwner();
+  const { subjectPronoun } = useRecordOwner();
   const { oldestListedPlace, tab, unreadKindTitles } = buildAllRecordsTab({
     failedKindKeys,
     kindTabs,
     oldestListedPlace: rememberedPlace,
     recordListFilter,
-    recordOwnerSubject: subject,
+    recordOwnerSubjectPronoun: subjectPronoun,
     text: HEALTH_RECORD_TAB_TEXT.ALL_RECORDS,
   });
   if (

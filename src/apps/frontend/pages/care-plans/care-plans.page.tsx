@@ -35,7 +35,7 @@ const listTabContents = ({
 });
 
 const CarePlans: FC = () => {
-  const { fullName, possessive, recordOwner } = useRecordOwner();
+  const { fullName, possessivePronoun, recordOwner } = useRecordOwner();
   const carePlans = useCarePlans();
   const {
     activeTabKey,
@@ -72,8 +72,8 @@ const CarePlans: FC = () => {
         color="contentSecondary"
         data-testid="care-plans-description"
       >
-        What {possessive} care teams recorded, the next steps, and the status of
-        earlier care.
+        What {possessivePronoun} care teams recorded, the next steps, and the
+        status of earlier care.
       </ParagraphSmall>
       <RecordListTabs
         activeTabKey={activeTabKey}

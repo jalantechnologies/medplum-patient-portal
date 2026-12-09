@@ -5,7 +5,6 @@ import routes from "../../constants/routes";
 import { useAuthenticationContext, usePatientContext } from "../../contexts";
 import { nameAccountOwner } from "../../utilities";
 import PatientSwitcher from "./patient-switcher";
-import useRecordChoiceCleanup from "./record-choice-cleanup.hook";
 
 const navigationItems = [
   { title: "Home", itemId: routes.HOME },
@@ -21,7 +20,6 @@ const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
   const { accountPatient, selectedPatient } = usePatientContext();
   const { fullName } = nameAccountOwner(accountPatient);
   const { isSignOutLoading, signOut } = useAuthenticationContext();
-  const { isAddressForAnotherRecord } = useRecordChoiceCleanup();
 
   return (
     <ApplicationShell
@@ -32,9 +30,7 @@ const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
       isSignOutLoading={isSignOutLoading}
       onSignOut={() => signOut()}
     >
-      <Fragment key={selectedPatient?.id}>
-        {isAddressForAnotherRecord ? null : children}
-      </Fragment>
+      <Fragment key={selectedPatient?.id}>{children}</Fragment>
     </ApplicationShell>
   );
 };

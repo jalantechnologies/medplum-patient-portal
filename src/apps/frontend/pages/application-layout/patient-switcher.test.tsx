@@ -954,7 +954,7 @@ describe("PatientSwitcher", () => {
     );
   });
 
-  it("clears a search made on the record before when Back opens its page on the next record, and keeps the data every page shares", async () => {
+  it("clears a search made on the record before when Back opens its page on the next record", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
     const search = answerPatientSearches(medplum, [accountPatient, theo]);
@@ -983,11 +983,47 @@ describe("PatientSwitcher", () => {
         query.includes("asthma"),
       ),
     ).toEqual([]);
+  });
+
+  it("keeps the answers every page shares when Back drops a search made on the record before", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createCarePlan(medplum, CARE_PLAN_STATUS.ACTIVE, {
+      subject: createReference(theo),
+    });
+    let isAnswerHeld = false;
+    interceptSearches(medplum, async (search, resourceType, query) => {
+      if (resourceType === RESOURCE_TYPE.PATIENT) {
+        return answerPatientPage(medplum, query, [accountPatient, theo], 2);
+      }
+      return isAnswerHeld ? new Promise<Bundle>(() => {}) : search();
+    });
+    const router = renderRoutes(medplum);
+    await screen.findByTestId("patient-switcher");
+    await searchHealthRecords(user, router);
+    await act(() => router.navigate(routes.MEDICATIONS));
+    await choosePatient(user, "Theo Synthetic · Record you manage");
     await act(() => router.navigate(routes.HOME));
-    expect(screen.getByTestId("active-care-plans")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("active-care-plans")).toHaveTextContent(
+        "1 ongoing plan",
+      ),
+    );
+    await act(() => router.navigate(-1));
+    await screen.findByTestId("medications-record-owner");
+    await act(() => router.navigate(-1));
+    await screen.findByTestId("health-records-record-owner");
+    await waitFor(() => expect(readAddressSearch(router)).toBeNull());
+    isAnswerHeld = true;
+
+    await act(() => router.navigate(routes.HOME));
+
     expect(
       screen.queryByTestId("active-care-plans-loading"),
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("active-care-plans")).toHaveTextContent(
+      "1 ongoing plan",
+    );
   });
 
   it("opens the account's own record with an empty search box when a page searched on another record is reloaded", async () => {

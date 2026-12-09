@@ -61,7 +61,7 @@ const RecordListTabNotice = <Summary extends RecordSummary>({
         <LabelMedium>No records available</LabelMedium>
         <ParagraphSmall margin="0" color="contentSecondary">
           No matching records are available. This does not establish that{" "}
-          {tab.recordOwnerSubject} have no relevant history.
+          {tab.recordOwnerSubjectPronoun} have no relevant history.
         </ParagraphSmall>
       </Block>
     );
