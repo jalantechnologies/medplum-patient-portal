@@ -25,7 +25,6 @@ import {
   BUNDLE_LINK_RELATION,
   BUNDLE_TYPE,
   CONSENT_CODING,
-  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
   FAMILY_ACCESS_POLICY,
@@ -174,7 +173,6 @@ const createApproval = (
       dateTime: "2026-10-20T09:00:00-05:00",
       sourceAttachment: { title: "Parent of a minor" },
       provision: {
-        type: CONSENT_PROVISION_TYPE.PERMIT,
         period: { start: "2026-10-20", end: "2037-04-17" },
         actor: [
           {
@@ -193,7 +191,6 @@ const limitedApproval = (
 ): Partial<Consent> => ({
   policy: [{ uri: FAMILY_ACCESS_POLICY.LIMITED }],
   provision: {
-    type: CONSENT_PROVISION_TYPE.PERMIT,
     period: { end },
     actor: [
       {
@@ -492,7 +489,6 @@ describe("People & access", () => {
         ],
         patient: requestedPersonReference,
         provision: {
-          type: CONSENT_PROVISION_TYPE.PERMIT,
           actor: [
             {
               role: { text: "Another adult" },
@@ -705,7 +701,6 @@ describe("People & access", () => {
             },
           ],
           provision: {
-            type: CONSENT_PROVISION_TYPE.PERMIT,
             actor: [
               {
                 role: { coding: [role] },
@@ -953,7 +948,7 @@ describe("People & access", () => {
       await screen.findByTestId("family-members-empty"),
     ).toBeInTheDocument();
 
-    await createApproval(medplum, theo);
+    const approval = await createApproval(medplum, theo);
     answers.openPatients = [accountPatient, theo];
     await act(() => router.navigate(routes.HOME));
     await act(() => router.navigate(routes.PEOPLE_AND_ACCESS));
@@ -965,6 +960,10 @@ describe("People & access", () => {
     ]);
 
     answers.openPatients = [accountPatient];
+    await medplum.updateResource({
+      ...approval,
+      status: CONSENT_STATUS.INACTIVE,
+    });
     await act(() => router.navigate(routes.HOME));
     await act(() => router.navigate(routes.PEOPLE_AND_ACCESS));
 
@@ -976,16 +975,36 @@ describe("People & access", () => {
     ]);
   });
 
+  it("keeps an approval on the page as a request waiting for review until the person's record opens", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    answerSearches(medplum, { openPatients: [accountPatient] });
+    renderRoutes(medplum);
+
+    expect(
+      within(await screen.findByTestId("family-care-request")).getByTestId(
+        "family-care-request-title",
+      ),
+    ).toHaveTextContent("Theo Synthetic");
+    expect(
+      screen.queryByTestId("family-members-empty"),
+    ).not.toBeInTheDocument();
+  });
+
   it("opens the account's own record again when the clinic ends access while a family member's record is open", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
-    await createApproval(medplum, theo);
+    const approval = await createApproval(medplum, theo);
     const answers: SearchAnswers = { openPatients: [accountPatient, theo] };
     answerSearches(medplum, answers);
     const router = renderRoutes(medplum);
     await openFamilyMemberRecord(user, "Theo Synthetic");
 
     answers.openPatients = [accountPatient];
+    await medplum.updateResource({
+      ...approval,
+      status: CONSENT_STATUS.INACTIVE,
+    });
     await act(() => router.navigate(routes.PEOPLE_AND_ACCESS));
 
     expect(
@@ -1206,7 +1225,7 @@ describe("People & access", () => {
       );
     });
 
-    it("says when what the access covers cannot be loaded", async () => {
+    it("keeps what the access covers on screen when a later request for it fails", async () => {
       const user = userEvent.setup();
       const medplum = new MockClient({ profile: HomerSimpson });
       await createApproval(medplum, robert, {
@@ -1214,17 +1233,52 @@ describe("People & access", () => {
       });
       const answers: SearchAnswers = { openPatients: [accountPatient, robert] };
       answerSearches(medplum, answers);
-      renderRoutes(medplum);
+      const router = renderRoutes(medplum);
       await findFamilyMember("Robert Synthetic");
       answers.failingConsentSearchCount = Number.POSITIVE_INFINITY;
 
       await openRecordFromPage(user, "Robert Synthetic");
+      await act(() => router.navigate(routes.APPOINTMENTS));
 
       expect(
         await screen.findByTestId("limited-access-notice"),
       ).toHaveTextContent(
+        "Your access to Robert Synthetic's record covers appointments",
+      );
+    });
+
+    it("says when what the access covers cannot be loaded before any answer, and loads it again on Try again", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createApproval(medplum, robert, {
+        ...limitedApproval("2030-01-01"),
+      });
+      const answers: SearchAnswers = {
+        openPatients: [accountPatient, robert],
+        failingConsentSearchCount: Number.POSITIVE_INFINITY,
+      };
+      answerSearches(medplum, answers);
+      renderRoutes(medplum);
+      await user.click(await screen.findByTestId("patient-switcher"));
+      await user.click(
+        await screen.findByTestId(`patient-option-${robert.id}`),
+      );
+
+      const notice = await screen.findByTestId("limited-access-notice");
+      expect(notice).toHaveTextContent(
         "Could not load what your access to Robert Synthetic's record covers.",
       );
+      answers.failingConsentSearchCount = 0;
+      await user.click(
+        within(notice).getByRole("button", { name: "Try again" }),
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId("limited-access-notice")).toHaveTextContent(
+          "Your access to Robert Synthetic's record covers appointments",
+        ),
+      );
+      expect(screen.getByTestId("limited-access-notice")).toHaveFocus();
     });
   });
 });

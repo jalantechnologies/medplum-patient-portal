@@ -5,16 +5,27 @@ import type { FC } from "react";
 import useLimitedAccessNotice from "./limited-access-notice.hook";
 
 const LimitedAccessNotice: FC = () => {
-  const { hasFailed, isUnrecorded, notice } = useLimitedAccessNotice();
+  const { hasFailed, isUnrecorded, notice, noticeReference, retryConsentList } =
+    useLimitedAccessNotice();
 
   if (!notice) {
     return null;
   }
   return (
-    <Block marginBottom="scale600" data-testid="limited-access-notice">
+    <Block
+      ref={noticeReference}
+      tabIndex={-1}
+      marginBottom="scale600"
+      data-testid="limited-access-notice"
+    >
       <Banner
         kind={
           hasFailed ? KIND.negative : isUnrecorded ? KIND.warning : KIND.info
+        }
+        action={
+          hasFailed
+            ? { label: "Try again", onClick: () => void retryConsentList() }
+            : undefined
         }
         overrides={{ Root: { props: { "aria-label": "Your access" } } }}
       >

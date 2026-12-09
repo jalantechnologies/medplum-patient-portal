@@ -75,7 +75,7 @@ const usePeopleAndAccess = () => {
     openRequestDialog,
     requests:
       accountPatient && hasAnswers
-        ? summarizeRequests(accountPatient, consents)
+        ? summarizeRequests(accountPatient, patientList.result ?? [], consents)
         : [],
   };
 };

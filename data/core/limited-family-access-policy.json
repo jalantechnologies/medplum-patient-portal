@@ -4,12 +4,12 @@
   "resource": [
     {
       "resourceType": "Appointment",
-      "criteria": "Appointment?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Appointment?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "List",
-      "criteria": "List?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "List?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {

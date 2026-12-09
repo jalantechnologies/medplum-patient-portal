@@ -10,6 +10,7 @@ import AccessRules from "./access-rules";
 import AccountOwnerCard from "./account-owner-card";
 import FamilyCareRequestDialog from "./family-care-request-dialog";
 import FamilyMemberList from "./family-member-list";
+import { UNNAMED_PERSON } from "./family-member-summary";
 import usePeopleAndAccess from "./people-and-access.hook";
 
 const PeopleAndAccess: FC = () => {
@@ -58,7 +59,7 @@ const PeopleAndAccess: FC = () => {
         The account owner, the patient, and the people helping with care are
         kept separate.
       </ParagraphSmall>
-      <AccountOwnerCard fullName={accountOwner.fullName} />
+      <AccountOwnerCard fullName={accountOwner.fullName || UNNAMED_PERSON} />
       <Block as={StyledDivider} margin="0" />
       <Block marginTop="scale600">
         <Button

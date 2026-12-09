@@ -1,18 +1,15 @@
 import {
   createReference,
-  formatSearchQuery,
   getReferenceString,
   Operator,
   type Filter,
-  type SearchRequest,
   type WithId,
 } from "@medplum/core";
 import type { CodeableConcept, Consent } from "@medplum/fhirtypes";
 
-import constant from "../../constants";
 import {
+  ANOTHER_ADULT_ROLE,
   CONSENT_CODING,
-  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
   FAMILY_ROLE,
@@ -37,7 +34,7 @@ const LISTED_STATUSES = [
 ];
 
 const ACCOUNT_OWNER_ROLE: Record<FamilyRelationship, CodeableConcept> = {
-  "another-adult": { text: "Another adult" },
+  "another-adult": ANOTHER_ADULT_ROLE,
   child: { coding: [FAMILY_ROLE.PARENT] },
   parent: { coding: [FAMILY_ROLE.CHILD] },
   "spouse-or-partner": { coding: [FAMILY_ROLE.SIGNIFICANT_OTHER] },
@@ -46,24 +43,13 @@ const ACCOUNT_OWNER_ROLE: Record<FamilyRelationship, CodeableConcept> = {
 export default class FamilyCareService extends MedplumService {
   listConsents = async (
     parameters: ListFamilyCareConsentsParameters,
-  ): Promise<ServiceResponse<WithId<Consent>[]>> => {
-    const searchRequest: SearchRequest<Consent> = {
-      resourceType: RESOURCE_TYPE.CONSENT,
-      filters: FamilyCareService.toFilters(parameters),
-      count: constant.SEARCH_PAGE_SIZE,
-    };
-    const consentsByIdentifier = new Map<string, WithId<Consent>>();
-    for await (const page of this.medplumClient.searchResourcePages(
-      searchRequest.resourceType,
-      formatSearchQuery(searchRequest),
-      MedplumService.freshRequestOptions,
-    )) {
-      for (const consent of page) {
-        consentsByIdentifier.set(consent.id, consent);
-      }
-    }
-    return new ServiceResponse([...consentsByIdentifier.values()]);
-  };
+  ): Promise<ServiceResponse<WithId<Consent>[]>> =>
+    new ServiceResponse(
+      await this.searchAllPages(
+        RESOURCE_TYPE.CONSENT,
+        FamilyCareService.toFilters(parameters),
+      ),
+    );
 
   createRequest = async (
     parameters: CreateFamilyCareRequestParameters,
@@ -117,7 +103,6 @@ export default class FamilyCareService extends MedplumService {
       dateTime: new Date().toISOString(),
       policyRule: { coding: [CONSENT_CODING.OPT_IN] },
       provision: {
-        type: CONSENT_PROVISION_TYPE.PERMIT,
         actor: [
           {
             role: ACCOUNT_OWNER_ROLE[relationship],

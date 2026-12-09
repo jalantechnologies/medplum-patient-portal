@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import {
   CODE_SYSTEM,
   CONSENT_CODING,
-  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
   FAMILY_ACCESS_POLICY,
@@ -68,7 +67,6 @@ const createConsent = (
     patient,
     dateTime: "2026-10-20T09:00:00-05:00",
     provision: {
-      type: CONSENT_PROVISION_TYPE.PERMIT,
       actor: [
         {
           role: { coding: [FAMILY_ROLE.PARENT] },
@@ -115,7 +113,6 @@ describe("summarizeFamilyMembers", () => {
           policy: [{ uri: FAMILY_ACCESS_POLICY.FULL }],
           sourceAttachment: { title: "Parent of a minor" },
           provision: {
-            type: CONSENT_PROVISION_TYPE.PERMIT,
             period: { start: "2026-10-20", end: "2037-04-17" },
             actor: [
               {
@@ -296,6 +293,29 @@ describe("summarizeFamilyMembers", () => {
   });
 
   it.each([
+    {
+      shape: "an attachment with only an address and a content type",
+      source: {
+        sourceAttachment: {
+          url: "https://example.org/forms/synthetic-form.pdf",
+          contentType: "application/pdf",
+        },
+      },
+    },
+    {
+      shape: "a reference to a document with no display",
+      source: { sourceReference: { reference: "DocumentReference/synthetic" } },
+    },
+  ])(
+    "says a document is on file with the clinic when the basis is $shape",
+    ({ source }) => {
+      expect(
+        summarizeOne([createConsent(createReference(theo), source)]).basis,
+      ).toBe("Document on file with the clinic");
+    },
+  );
+
+  it.each([
     [FAMILY_ROLE.PARENT, "Your child"],
     [FAMILY_ROLE.CHILD, "Your parent"],
     [FAMILY_ROLE.SIGNIFICANT_OTHER, "Your spouse or partner"],
@@ -306,7 +326,6 @@ describe("summarizeFamilyMembers", () => {
         summarizeOne([
           createConsent(createReference(theo), {
             provision: {
-              type: CONSENT_PROVISION_TYPE.PERMIT,
               actor: [
                 {
                   role: { coding: [role] },
@@ -320,14 +339,13 @@ describe("summarizeFamilyMembers", () => {
     },
   );
 
-  it("names the relationship in the clinic's words when the role has another code, or no code", () => {
+  it("names the account owner's own role in the clinic's words when the role has another code, or no code, and keeps the portal's own Another adult", () => {
     const withRole = (role: Consent["provision"]) =>
       summarizeOne([createConsent(createReference(theo), { provision: role })])
         .relationship;
 
     expect(
       withRole({
-        type: CONSENT_PROVISION_TYPE.PERMIT,
         actor: [
           {
             role: {
@@ -343,10 +361,19 @@ describe("summarizeFamilyMembers", () => {
           },
         ],
       }),
-    ).toBe("guardian");
+    ).toBe("Your role: guardian");
     expect(
       withRole({
-        type: CONSENT_PROVISION_TYPE.PERMIT,
+        actor: [
+          {
+            role: { text: "Legal guardian" },
+            reference: createReference(account),
+          },
+        ],
+      }),
+    ).toBe("Your role: Legal guardian");
+    expect(
+      withRole({
         actor: [
           {
             role: { text: "Another adult" },
@@ -362,7 +389,6 @@ describe("summarizeFamilyMembers", () => {
       summarizeOne([
         createConsent(createReference(theo), {
           provision: {
-            type: CONSENT_PROVISION_TYPE.PERMIT,
             actor: [
               {
                 role: { coding: [FAMILY_ROLE.SIGNIFICANT_OTHER] },
@@ -382,7 +408,7 @@ describe("summarizeFamilyMembers", () => {
   const withEnd = (end: string) =>
     summarizeOne([
       createConsent(createReference(theo), {
-        provision: { type: CONSENT_PROVISION_TYPE.PERMIT, period: { end } },
+        provision: { period: { end } },
       }),
     ]).accessEnd;
 
@@ -466,7 +492,6 @@ describe("summarizeRequests", () => {
         },
       ],
       provision: {
-        type: CONSENT_PROVISION_TYPE.PERMIT,
         actor: [
           {
             role: { coding: [FAMILY_ROLE.CHILD] },
@@ -477,11 +502,13 @@ describe("summarizeRequests", () => {
       ...overrides,
     });
 
+  const listedPatients = [account, theo];
+
   it("lists each request still waiting for the clinic, with the person as the account described them and the day it was sent", () => {
     showDatesInTimeZone("America/Chicago");
     const request = createRequest({ dateTime: "2026-12-08T03:30:00Z" });
 
-    expect(summarizeRequests(account, [request])).toEqual([
+    expect(summarizeRequests(account, listedPatients, [request])).toEqual([
       {
         identifier: request.id,
         isDeclined: false,
@@ -494,24 +521,52 @@ describe("summarizeRequests", () => {
 
   it("lists a request the clinic declined as declined, so the account is told", () => {
     expect(
-      summarizeRequests(account, [
+      summarizeRequests(account, listedPatients, [
         createRequest({ status: CONSENT_STATUS.REJECTED }),
       ]).map(({ isDeclined, name }) => ({ isDeclined, name })),
     ).toEqual([{ isDeclined: true, name: "Robert Synthetic" }]);
   });
 
+  it("keeps an approval on the page as waiting until the person's record opens, and leaves it out once it does", () => {
+    const approval = createRequest({
+      status: CONSENT_STATUS.ACTIVE,
+      contained: undefined,
+      patient: createReference(robert),
+    });
+
+    expect(
+      summarizeRequests(account, listedPatients, [approval]).map(
+        ({ isDeclined, name, relationship }) => ({
+          isDeclined,
+          name,
+          relationship,
+        }),
+      ),
+    ).toEqual([
+      {
+        isDeclined: false,
+        name: "Robert Synthetic",
+        relationship: "Your parent",
+      },
+    ]);
+    expect(
+      summarizeRequests(account, [...listedPatients, robert], [approval]),
+    ).toEqual([]);
+  });
+
   it.each([
-    CONSENT_STATUS.ACTIVE,
     CONSENT_STATUS.DRAFT,
     CONSENT_STATUS.ENTERED_IN_ERROR,
     CONSENT_STATUS.INACTIVE,
   ])("leaves out a request whose status is %s", (status) => {
-    expect(summarizeRequests(account, [createRequest({ status })])).toEqual([]);
+    expect(
+      summarizeRequests(account, listedPatients, [createRequest({ status })]),
+    ).toEqual([]);
   });
 
   it("names the person from the reference when the request holds no description of them, and says nothing of a day it does not have", () => {
     expect(
-      summarizeRequests(account, [
+      summarizeRequests(account, listedPatients, [
         createRequest({
           contained: undefined,
           patient: { ...createReference(theo), display: "Theo Synthetic" },
@@ -541,7 +596,7 @@ describe("summarizeRequests", () => {
       });
 
     expect(
-      summarizeRequests(account, [
+      summarizeRequests(account, listedPatients, [
         named("Robert"),
         named("Ada"),
         named("Milo"),

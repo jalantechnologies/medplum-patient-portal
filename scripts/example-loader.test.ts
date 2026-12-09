@@ -37,7 +37,6 @@ import {
   ACCESS_POLICY_PARAMETER,
   BUNDLE_TYPE,
   CONSENT_CODING,
-  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   CONTACT_POINT_SYSTEM,
   FAMILY_ACCESS_POLICY,
@@ -1076,7 +1075,6 @@ describe("loadExampleData with a dependent", () => {
       dateTime: "2026-11-17",
       sourceAttachment: { title: "Parent of a minor" },
       provision: {
-        type: CONSENT_PROVISION_TYPE.PERMIT,
         period: {
           start: "2026-11-17",
           end: Temporal.PlainDate.from(dependent.birthDate ?? "")

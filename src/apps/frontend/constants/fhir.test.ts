@@ -19,6 +19,7 @@ import type {
   CareTeam,
   CodeSystem,
   CodeSystemConcept,
+  Coding,
   Condition,
   Consent,
   DiagnosticReport,
@@ -59,6 +60,7 @@ import {
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
   DIAGNOSTIC_REPORT_STATUS,
+  FAMILY_ACCESS_POLICY,
   FAMILY_ROLE,
   GOAL_ACHIEVEMENT_STATUS,
   GOAL_LIFECYCLE_STATUS,
@@ -214,7 +216,7 @@ describe("CODE_SYSTEM", () => {
     expect(namedReasons).toEqual(expect.arrayContaining(definedReasons));
   });
 
-  it("names family roles, the restricted label and opting in as HL7 version 3 names them", () => {
+  it("names family roles, the restricted labels and opting in as HL7 version 3 names them", () => {
     expect(
       listHl7CodesAndNames(
         "fhir/r4/v3-codesystems.json",
@@ -233,10 +235,14 @@ describe("CODE_SYSTEM", () => {
         "fhir/r4/v3-codesystems.json",
         CODE_SYSTEM.CONFIDENTIALITY,
       ),
-    ).toContainEqual({
-      code: CONFIDENTIALITY.RESTRICTED.code,
-      display: CONFIDENTIALITY.RESTRICTED.display,
-    });
+    ).toEqual(
+      expect.arrayContaining(
+        Object.values(CONFIDENTIALITY).map(({ code, display }) => ({
+          code,
+          display,
+        })),
+      ),
+    );
     expect(
       listHl7CodesAndNames("fhir/r4/v3-codesystems.json", CODE_SYSTEM.ACT_CODE),
     ).toContainEqual({
@@ -605,7 +611,6 @@ describe("patient access policy", () => {
     ],
     patient: { reference: `${CONTAINED_REFERENCE_PREFIX}${REQUESTED_PERSON}` },
     provision: {
-      type: CONSENT_PROVISION_TYPE.PERMIT,
       actor: [
         {
           role: { coding: [FAMILY_ROLE.PARENT] },
@@ -692,6 +697,42 @@ describe("patient access policy", () => {
     }
   });
 
+  it.each([
+    {
+      field: "policy",
+      fields: { policy: [{ uri: FAMILY_ACCESS_POLICY.FULL }] },
+    },
+    {
+      field: "sourceAttachment",
+      fields: { sourceAttachment: { title: "Birth certificate" } },
+    },
+    {
+      field: "sourceReference",
+      fields: { sourceReference: { display: "Court order" } },
+    },
+  ])(
+    "refuses a family care request that already records the clinic's $field",
+    ({ fields }) => {
+      expect(
+        meetsWriteConstraints({
+          ...buildRequest(quinn, CONSENT_STATUS.PROPOSED),
+          ...fields,
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it("refuses a family care request that already sets when access ends", () => {
+    const request = buildRequest(quinn, CONSENT_STATUS.PROPOSED);
+
+    expect(
+      meetsWriteConstraints({
+        ...request,
+        provision: { ...request.provision, period: { end: "2027-01-01" } },
+      }),
+    ).toBe(false);
+  });
+
   it("refuses a family care request that names a second actor, so no account can put a request on another patient's page", () => {
     const request = buildRequest(quinn, CONSENT_STATUS.PROPOSED);
 
@@ -745,9 +786,14 @@ describe("patient access policy", () => {
     ).toBe(false);
   });
 
-  const labelRestricted = <Record extends Resource>(record: Record) => ({
+  const restrictedLabels = Object.values(CONFIDENTIALITY);
+
+  const labelRestricted = <Record extends Resource>(
+    record: Record,
+    label: Coding,
+  ) => ({
     ...record,
-    meta: { security: [CONFIDENTIALITY.RESTRICTED] },
+    meta: { security: [label] },
   });
 
   describe("with full family access", () => {
@@ -770,13 +816,18 @@ describe("patient access policy", () => {
       );
     });
 
-    it.each(patientRecordTypes)(
-      "gives no access to the dependent's restricted %s records, and still gives the account its own",
-      (resourceType) => {
+    it.each(
+      patientRecordTypes.flatMap((resourceType) =>
+        restrictedLabels.map((label) => ({ resourceType, label })),
+      ),
+    )(
+      "gives no access to the dependent's $resourceType records labeled $label.code, and still gives the account its own",
+      ({ resourceType, label }) => {
         expect(
           listAllowedInteractions(
             labelRestricted(
               buildRecordAbout[resourceType](createReference(harper)),
+              label,
             ),
             quinnWithHarperPolicy,
           ),
@@ -785,6 +836,7 @@ describe("patient access policy", () => {
           listAllowedInteractions(
             labelRestricted(
               buildRecordAbout[resourceType](createReference(quinn)),
+              label,
             ),
             quinnWithHarperPolicy,
           ),
@@ -815,25 +867,33 @@ describe("patient access policy", () => {
         expect(
           listAllowedInteractions(record, quinnWithLimitedHarperPolicy),
         ).toEqual([AccessPolicyInteraction.SEARCH]);
-        expect(
-          listAllowedInteractions(
-            labelRestricted(record),
-            quinnWithLimitedHarperPolicy,
-          ),
-        ).toEqual([]);
+        for (const label of restrictedLabels) {
+          expect(
+            listAllowedInteractions(
+              labelRestricted(record, label),
+              quinnWithLimitedHarperPolicy,
+            ),
+          ).toEqual([]);
+        }
       },
     );
 
-    it("still gives the account its own restricted appointments", () => {
-      expect(
-        listAllowedInteractions(
-          labelRestricted(
-            buildRecordAbout[RESOURCE_TYPE.APPOINTMENT](createReference(quinn)),
+    it.each(restrictedLabels)(
+      "still gives the account its own appointments labeled $code",
+      (label) => {
+        expect(
+          listAllowedInteractions(
+            labelRestricted(
+              buildRecordAbout[RESOURCE_TYPE.APPOINTMENT](
+                createReference(quinn),
+              ),
+              label,
+            ),
+            quinnWithLimitedHarperPolicy,
           ),
-          quinnWithLimitedHarperPolicy,
-        ),
-      ).toEqual([AccessPolicyInteraction.SEARCH]);
-    });
+        ).toEqual([AccessPolicyInteraction.SEARCH]);
+      },
+    );
 
     it.each(
       patientRecordTypes.filter(

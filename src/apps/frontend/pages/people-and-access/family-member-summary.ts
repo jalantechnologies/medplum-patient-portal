@@ -3,6 +3,7 @@ import type { Consent, Patient } from "@medplum/fhirtypes";
 
 import constant from "../../constants";
 import {
+  ANOTHER_ADULT_ROLE,
   CODE_SYSTEM,
   CONSENT_STATUS,
   FAMILY_ROLE,
@@ -37,13 +38,15 @@ export interface FamilyCareRequestSummary {
   sent: string;
 }
 
-const UNNAMED_PERSON = "Unnamed person";
+export const UNNAMED_PERSON = "Unnamed person";
 
-const RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE: Record<string, string> = {
-  [FAMILY_ROLE.CHILD.code]: "Your parent",
-  [FAMILY_ROLE.PARENT.code]: "Your child",
-  [FAMILY_ROLE.SIGNIFICANT_OTHER.code]: "Your spouse or partner",
-};
+const RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE: ReadonlyMap<string, string> = new Map(
+  [
+    [FAMILY_ROLE.CHILD.code, "Your parent"],
+    [FAMILY_ROLE.PARENT.code, "Your child"],
+    [FAMILY_ROLE.SIGNIFICANT_OTHER.code, "Your spouse or partner"],
+  ],
+);
 
 const LISTED_REQUEST_STATUSES: readonly string[] = [
   CONSENT_STATUS.PROPOSED,
@@ -57,23 +60,34 @@ const describeRelationship = (
   const role = consent?.provision?.actor?.find(({ reference }) =>
     isReferenceToPatient(reference, accountPatient),
   )?.role;
-  const roleCode = role?.coding?.find(
+  const [mappedRelationship] = (role?.coding ?? []).flatMap(
     ({ code, system }) =>
-      system === CODE_SYSTEM.ROLE_CODE &&
-      code &&
-      RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE[code],
-  )?.code;
-  return (
-    (roleCode && RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE[roleCode]) ||
-    nameCodeableConcept(role) ||
-    "Relationship not recorded"
+      system === CODE_SYSTEM.ROLE_CODE && code
+        ? (RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE.get(code) ?? [])
+        : [],
   );
+  const roleName = nameCodeableConcept(role);
+  if (mappedRelationship) {
+    return mappedRelationship;
+  }
+  if (!roleName) {
+    return "Relationship not recorded";
+  }
+  return roleName === ANOTHER_ADULT_ROLE.text
+    ? roleName
+    : `Your role: ${roleName}`;
 };
 
-const describeBasis = (consent: Consent | undefined): string =>
-  consent?.sourceAttachment?.title ||
-  consent?.sourceReference?.display ||
-  "Not recorded by the clinic";
+const describeBasis = (consent: Consent | undefined): string => {
+  const { sourceAttachment, sourceReference } = consent ?? {};
+  const basis = sourceAttachment?.title || sourceReference?.display;
+  if (basis) {
+    return basis;
+  }
+  return sourceAttachment || sourceReference
+    ? "Document on file with the clinic"
+    : "Not recorded by the clinic";
+};
 
 const describeAccessEnd = (consent: Consent | undefined, now: Date): string => {
   const end = consent?.provision?.period?.end;
@@ -120,12 +134,24 @@ const namePerson = (consent: Consent): string => {
   return name || consent.patient?.display || UNNAMED_PERSON;
 };
 
+const isAwaitingRecord = (
+  consent: Consent,
+  patients: WithId<Patient>[],
+): boolean =>
+  consent.status === CONSENT_STATUS.ACTIVE &&
+  !patients.some((patient) => isReferenceToPatient(consent.patient, patient));
+
 export const summarizeRequests = (
   accountPatient: WithId<Patient>,
+  patients: WithId<Patient>[],
   consents: WithId<Consent>[],
 ): FamilyCareRequestSummary[] =>
   consents
-    .filter(({ status }) => status && LISTED_REQUEST_STATUSES.includes(status))
+    .filter(
+      (consent) =>
+        LISTED_REQUEST_STATUSES.includes(consent.status) ||
+        isAwaitingRecord(consent, patients),
+    )
     .map((consent) => ({
       identifier: consent.id,
       isDeclined: consent.status === CONSENT_STATUS.REJECTED,

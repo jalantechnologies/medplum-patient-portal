@@ -221,6 +221,31 @@ export default class MedplumService {
     };
   }
 
+  protected async searchAllPages<SearchedResourceType extends ResourceType>(
+    resourceType: SearchedResourceType,
+    filters: Filter[],
+  ): Promise<WithId<ExtractResource<SearchedResourceType>>[]> {
+    const resourcesByIdentifier = new Map<
+      string,
+      WithId<ExtractResource<SearchedResourceType>>
+    >();
+    for await (const page of this.medplumClient.searchResourcePages(
+      resourceType,
+      formatSearchQuery({
+        resourceType,
+        filters,
+        sortRules: [{ code: SEARCH_PARAMETER.ID }],
+        count: constant.SEARCH_PAGE_SIZE,
+      }),
+      MedplumService.freshRequestOptions,
+    )) {
+      for (const resource of page) {
+        resourcesByIdentifier.set(resource.id, resource);
+      }
+    }
+    return [...resourcesByIdentifier.values()];
+  }
+
   protected async searchByIdentifiers<
     SearchedResourceType extends ResourceType,
   >(

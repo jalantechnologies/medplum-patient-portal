@@ -9,6 +9,7 @@ import type {
   CarePlan,
   CarePlanActivityDetail,
   CareTeam,
+  CodeableConcept,
   Coding,
   Consent,
   ConsentPolicy,
@@ -326,11 +327,20 @@ export const FAMILY_ROLE = {
   },
 } as const satisfies Record<string, Coding>;
 
+export const ANOTHER_ADULT_ROLE = {
+  text: "Another adult",
+} as const satisfies CodeableConcept;
+
 export const CONFIDENTIALITY = {
   RESTRICTED: {
     system: CODE_SYSTEM.CONFIDENTIALITY,
     code: "R",
     display: "restricted",
+  },
+  VERY_RESTRICTED: {
+    system: CODE_SYSTEM.CONFIDENTIALITY,
+    code: "V",
+    display: "very restricted",
   },
 } as const satisfies Record<string, Coding>;
 

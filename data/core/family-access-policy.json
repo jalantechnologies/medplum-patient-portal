@@ -4,42 +4,42 @@
   "resource": [
     {
       "resourceType": "AllergyIntolerance",
-      "criteria": "AllergyIntolerance?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "AllergyIntolerance?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "Appointment",
-      "criteria": "Appointment?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Appointment?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "CarePlan",
-      "criteria": "CarePlan?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "CarePlan?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "CareTeam",
-      "criteria": "CareTeam?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "CareTeam?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "Condition",
-      "criteria": "Condition?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Condition?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "DiagnosticReport",
-      "criteria": "DiagnosticReport?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "DiagnosticReport?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "Goal",
-      "criteria": "Goal?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Goal?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "List",
-      "criteria": "List?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "List?subject=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
@@ -52,12 +52,12 @@
     },
     {
       "resourceType": "MedicationRequest",
-      "criteria": "MedicationRequest?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "MedicationRequest?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "Observation",
-      "criteria": "Observation?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Observation?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
@@ -71,17 +71,17 @@
     },
     {
       "resourceType": "Procedure",
-      "criteria": "Procedure?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Procedure?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "ServiceRequest",
-      "criteria": "ServiceRequest?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "ServiceRequest?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     },
     {
       "resourceType": "Immunization",
-      "criteria": "Immunization?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R",
+      "criteria": "Immunization?patient=%patient&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|R&_security:not=http://terminology.hl7.org/CodeSystem/v3-Confidentiality|V",
       "interaction": ["search"]
     }
   ]

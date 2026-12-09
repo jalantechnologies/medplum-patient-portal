@@ -10,20 +10,26 @@ import {
 } from "../constants/fhir";
 import type { FamilyAccess } from "../types";
 
-const ACCESS_BY_POLICY: Record<string, FamilyAccess> = {
-  [FAMILY_ACCESS_POLICY.FULL]: {
-    coverage:
-      "Covers their whole record, apart from records the clinic marks restricted.",
-    level: "full",
-    status: "Full access",
-  },
-  [FAMILY_ACCESS_POLICY.LIMITED]: {
-    coverage:
-      "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted. Leaves out every other kind of record.",
-    level: "limited",
-    status: "Limited access",
-  },
-};
+const ACCESS_BY_POLICY: ReadonlyMap<string, FamilyAccess> = new Map([
+  [
+    FAMILY_ACCESS_POLICY.FULL,
+    {
+      coverage:
+        "Covers their whole record, apart from records the clinic marks restricted.",
+      level: "full",
+      status: "Full access",
+    },
+  ],
+  [
+    FAMILY_ACCESS_POLICY.LIMITED,
+    {
+      coverage:
+        "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted. Leaves out every other kind of record.",
+      level: "limited",
+      status: "Limited access",
+    },
+  ],
+]);
 
 const UNRECORDED_ACCESS: FamilyAccess = {
   coverage:
@@ -69,10 +75,8 @@ export const findAccessConsent = (
     );
 
 export const describeAccess = (consent: Consent | undefined): FamilyAccess => {
-  const recordedPolicies = [
+  const recordedAccess = [
     ...new Set((consent?.policy ?? []).flatMap(({ uri }) => uri ?? [])),
-  ].filter((uri) => uri in ACCESS_BY_POLICY);
-  return recordedPolicies.length === 1
-    ? ACCESS_BY_POLICY[recordedPolicies[0]]
-    : UNRECORDED_ACCESS;
+  ].flatMap((uri) => ACCESS_BY_POLICY.get(uri) ?? []);
+  return recordedAccess.length === 1 ? recordedAccess[0] : UNRECORDED_ACCESS;
 };

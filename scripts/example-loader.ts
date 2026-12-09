@@ -26,7 +26,6 @@ import { join } from "node:path";
 import {
   ACCESS_POLICY_PARAMETER,
   CONSENT_CODING,
-  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   FAMILY_ACCESS_POLICY,
   FAMILY_ROLE,
@@ -706,7 +705,6 @@ const buildDependentApproval = ({
   policyRule: { coding: [CONSENT_CODING.OPT_IN] },
   policy: [{ uri: FAMILY_ACCESS_POLICY.FULL }],
   provision: {
-    type: CONSENT_PROVISION_TYPE.PERMIT,
     period: {
       start: day.toString(),
       end: findAgeOfMajority(dependent.birthDate),
