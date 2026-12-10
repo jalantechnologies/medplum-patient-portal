@@ -17,6 +17,7 @@ import {
   formatNameInUse,
   formatRecordDate,
   hasEnded,
+  isActiveApproval,
   isReferenceToPatient,
   nameCodeableConcept,
 } from "../../utilities";
@@ -138,7 +139,7 @@ const isAwaitingRecord = (
   consent: Consent,
   patients: WithId<Patient>[],
 ): boolean =>
-  consent.status === CONSENT_STATUS.ACTIVE &&
+  isActiveApproval(consent) &&
   !patients.some((patient) => isReferenceToPatient(consent.patient, patient));
 
 export const summarizeRequests = (

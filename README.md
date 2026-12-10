@@ -37,13 +37,68 @@ Then open the address the development server prints, and sign in with a patient 
 
 ## Patient access
 
-Each patient may see only their own care plans, goals, referrals and orders, care teams, conditions, allergies, procedures, immunizations, test reports, observations and prescriptions, the appointments they take part in, and the lists about them, such as the list of the sources their records came from. Observations cover every kind: Health records shows the measurements, and Test results the results in each report. Medplum enforces this with an [access policy](https://www.medplum.com/docs/access/access-policies) on the patient's project membership, not the portal: a patient can call Medplum's API directly, so what the portal's screens leave out is not hidden from them. The portal's policy is [`data/core/patient-access-policy.json`](data/core/patient-access-policy.json). It lets a patient search those resource types, and no others, and change nothing apart from sending a family care request. It also lets a patient read any medicine (`Medication`) in the project by its identifier, including an earlier version of it, so a prescription that points to a medicine, or to the version prescribed, shows the drug's name. A medicine describes a drug, not a patient. Patients cannot search medicines, so none can look up which medicines another patient takes. In the same way, it lets a patient read any clinic (`Organization`) by its identifier, so that each record can name the clinic it came from, and never search clinics, so that no patient can look up which clinics another patient visits. Likewise it lets a patient read any place (`Location`) by its identifier, so that a visit can show its clinic's address, and never search places. An account can also open the records of a dependent, such as a parent opening a child's. Each entry under "Access" on the account's project membership that has one of the two family policies in [Family care requests](#family-care-requests) and sets the `patient` parameter to a dependent's `Patient` opens that dependent's record, and the portal's header then lets the account switch between the records it can open. Only a project admin can add such an entry: a patient cannot change their own membership. So that the portal can list those records, the policy lets an account search `Patient`, limited to its own record and its dependents' records, and never find any other patient ([decision 0024](docs/decisions/0024-one-account-several-patient-records.md)). It also lets an account read its own `Patient` by its identifier, and no other: a project that turns on `checkReferencesOnWrite` has Medplum read the account's own `Patient` when the account sends a family care request, which names it ([decision 0025](docs/decisions/0025-family-care-requests-and-limited-access.md)). The policy also lets an account ask the clinic for access to a family member's record, from People & access: it may create a `Consent` with the status `proposed` that names the account's own patient as its only actor and describes the family member inside the request, and search the `Consent`s that name it, so it sees its requests and the clinic's answers. A request cannot name a second actor, or a patient already in the project, so no account can put a request on anyone else's page. Nor can it record a policy, a basis or an end of access, which only the clinic sets when it approves. It cannot change or approve one, and a request opens no record ([decision 0025](docs/decisions/0025-family-care-requests-and-limited-access.md)). An appointment shared by several patients, such as a group visit, shows each of them every participant.
+Each patient may see only their own care plans, goals, referrals and orders, care teams, conditions, allergies, procedures, immunizations, test reports, observations and prescriptions, the appointments they take part in, and the lists about them, such as the list of the sources their records came from. Observations cover every kind: Health records shows the measurements, and Test results the results in each report. Medplum enforces this with an [access policy](https://www.medplum.com/docs/access/access-policies) on the patient's project membership, not the portal: a patient can call Medplum's API directly, so what the portal's screens leave out is not hidden from them. The portal's policy is [`data/core/patient-access-policy.json`](data/core/patient-access-policy.json). It lets a patient search those resource types, and no others, and change nothing apart from sending a family care request. It also lets a patient read any medicine (`Medication`) in the project by its identifier, including an earlier version of it, so a prescription that points to a medicine, or to the version prescribed, shows the drug's name. A medicine describes a drug, not a patient. Patients cannot search medicines, so none can look up which medicines another patient takes. In the same way, it lets a patient read any clinic (`Organization`) by its identifier, so that each record can name the clinic it came from, and never search clinics, so that no patient can look up which clinics another patient visits. Likewise it lets a patient read any place (`Location`) by its identifier, so that a visit can show its clinic's address, and never search places. An account can also open the records of a dependent, such as a parent opening a child's. Each entry under "Access" on the account's project membership that has one of the two family policies in [Family care requests](#family-care-requests) and sets the `patient` parameter to a dependent's `Patient` opens that dependent's record, and the portal's header then lets the account switch between the records it can open. Only a project admin can add such an entry: a patient cannot change their own membership. So that the portal can list those records, the policy lets an account search `Patient`, limited to its own record and its dependents' records, and never find any other patient ([decision 0024](docs/decisions/0024-one-account-several-patient-records.md)). It also lets an account read its own `Patient` by its identifier, and no other: a project that turns on `checkReferencesOnWrite` has Medplum read the account's own `Patient` when the account sends a family care request, which names it ([decision 0025](docs/decisions/0025-family-care-requests-and-limited-access.md)). The policy also lets an account ask the clinic for access to a family member's record, from People & access: it may create a `Consent` with the status `proposed` that names the account's own patient as its only actor and describes the family member inside the request, and search the `Consent`s that name it, so it sees its requests and the clinic's answers. A request cannot name a second actor, or a patient already in the project, so no account can put a request on anyone else's page. Nor can it record a policy, a basis, an end of access or an identifier, which only the clinic sets. It cannot change or approve one, and a request opens no record ([decision 0025](docs/decisions/0025-family-care-requests-and-limited-access.md)). An appointment shared by several patients, such as a group visit, shows each of them every participant.
 
 As a project admin in Medplum's app:
 
 1. **Create the policy.** Open `/AccessPolicy/new/json`, paste the contents of the file and save.
 2. **Make it the default for invited patients.** Open `/Project/<project identifier>/json`. In `defaultAccessPolicies`, set the `Patient` entry, or add it, to `{ "profileType": "Patient", "accessPolicy": { "reference": "AccessPolicy/<policy identifier>" } }`, and save. Patients you then [invite](https://www.medplum.com/docs/app/invite) without choosing a policy get it.
 3. **Move patients invited earlier.** In `/admin/users`, open each patient, choose "Go to ProjectMembership", and on its Edit tab set the access policy to the new policy and remove every entry under "Access" except those that give the patient a dependent's record, which set `patient` to the dependent's `Patient`: set their policy to the family policy or the limited family policy, as in [Family care requests](#family-care-requests). Medplum adds those entries to the access policy, so an entry left in place keeps everything it granted.
+
+   Then record the clinic's approval of each such entry, since no request comes before it: until then, People & access lists the record with "Access not recorded by the clinic", and every page of it shows that warning. Open `/Consent/new/json` and save the following, with the dependent's and the account's `Patient` identifiers, the dependent's name, the basis, the end of access, or no `period` if it has none, and the policy you gave the entry, as in step 3 of [Family care requests](#family-care-requests). The role is the account owner's relationship to the dependent: `PRN` for a parent, as here, `CHILD` for a child, or `SIGOTHR` for a spouse or partner, with the `display` "parent", "child" or "significant other".
+
+   ```json
+   {
+     "resourceType": "Consent",
+     "status": "active",
+     "scope": {
+       "coding": [
+         {
+           "system": "http://terminology.hl7.org/CodeSystem/consentscope",
+           "code": "patient-privacy"
+         }
+       ]
+     },
+     "category": [
+       { "coding": [{ "system": "http://loinc.org", "code": "59284-0" }] }
+     ],
+     "policyRule": {
+       "coding": [
+         {
+           "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+           "code": "OPTIN"
+         }
+       ]
+     },
+     "patient": {
+       "reference": "Patient/<dependent's identifier>",
+       "display": "<dependent's name>"
+     },
+     "sourceAttachment": { "title": "Parent of a minor" },
+     "policy": [
+       {
+         "uri": "https://github.com/jalantechnologies/medplum-patient-portal/blob/main/data/core/family-access-policy.json"
+       }
+     ],
+     "provision": {
+       "period": { "end": "<last day of access, as YYYY-MM-DD>" },
+       "actor": [
+         {
+           "role": {
+             "coding": [
+               {
+                 "system": "http://terminology.hl7.org/CodeSystem/v3-RoleCode",
+                 "code": "PRN",
+                 "display": "parent"
+               }
+             ]
+           },
+           "reference": { "reference": "Patient/<account's identifier>" }
+         }
+       ]
+     }
+   }
+   ```
 
 A patient membership with no access policy and no "Access" entries can read and change every record in the project, so make sure none is left that way.
 

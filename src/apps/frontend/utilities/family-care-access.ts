@@ -2,6 +2,7 @@ import type { WithId } from "@medplum/core";
 import type { Consent, Patient, Reference } from "@medplum/fhirtypes";
 
 import {
+  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   FAMILY_ACCESS_POLICY,
   REFERENCE_HISTORY_SEGMENT,
@@ -54,6 +55,10 @@ export const isReferenceToPatient = (
   return resourceType === RESOURCE_TYPE.PATIENT && identifier === patient.id;
 };
 
+export const isActiveApproval = (consent: Consent): boolean =>
+  consent.status === CONSENT_STATUS.ACTIVE &&
+  consent.provision?.type !== CONSENT_PROVISION_TYPE.DENY;
+
 const isNewer = (consent: Consent, other: Consent): boolean =>
   Date.parse(consent.meta?.lastUpdated ?? "") >
   Date.parse(other.meta?.lastUpdated ?? "");
@@ -65,7 +70,7 @@ export const findAccessConsent = (
   consents
     .filter(
       (consent) =>
-        consent.status === CONSENT_STATUS.ACTIVE &&
+        isActiveApproval(consent) &&
         isReferenceToPatient(consent.patient, patient),
     )
     .reduce<WithId<Consent> | undefined>(

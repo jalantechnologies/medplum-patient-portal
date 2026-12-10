@@ -1,6 +1,7 @@
 import useAsynchronousResultState from "./asynchronous-result-state.hook";
 import useAsynchronousResult from "./asynchronous-result.hook";
 import useAsynchronous from "./asynchronous.hook";
+import useFocusAfterRetry from "./focus-after-retry.hook";
 import useReader from "./reader.hook";
 import useRecordAddress from "./record-address.hook";
 import useRecordDetailColumns from "./record-detail-columns.hook";
@@ -15,6 +16,7 @@ export {
   useAsynchronous,
   useAsynchronousResult,
   useAsynchronousResultState,
+  useFocusAfterRetry,
   useReader,
   useRecordAddress,
   useRecordDetailColumns,

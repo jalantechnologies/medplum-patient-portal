@@ -39,7 +39,7 @@
       "writeConstraint": [
         {
           "language": "text/fhirpath",
-          "expression": "%after.status = 'proposed' and %after.provision.actor.count() = 1 and %after.provision.provision.exists().not() and %after.patient.reference.startsWith('#') and %after.policy.exists().not() and %after.source.exists().not() and %after.provision.period.exists().not()"
+          "expression": "%after.status = 'proposed' and %after.provision.actor.count() = 1 and %after.provision.provision.exists().not() and %after.patient.reference.startsWith('#') and %after.policy.exists().not() and %after.source.exists().not() and %after.provision.period.exists().not() and %after.identifier.exists().not()"
         }
       ]
     },

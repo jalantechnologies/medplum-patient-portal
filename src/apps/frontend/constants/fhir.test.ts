@@ -710,6 +710,17 @@ describe("patient access policy", () => {
       field: "sourceReference",
       fields: { sourceReference: { display: "Court order" } },
     },
+    {
+      field: "identifier",
+      fields: {
+        identifier: [
+          {
+            system: "https://clinic.example-medplum.test/consents",
+            value: "synthetic-approval",
+          },
+        ],
+      },
+    },
   ])(
     "refuses a family care request that already records the clinic's $field",
     ({ fields }) => {

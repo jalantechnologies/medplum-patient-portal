@@ -20,6 +20,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApplicationErrorBoundary } from "../../components";
 import {
+  ANOTHER_ADULT_ROLE,
   APPOINTMENT_PARTICIPANT_STATUS,
   APPOINTMENT_STATUS,
   BUNDLE_LINK_RELATION,
@@ -492,7 +493,7 @@ describe("People & access", () => {
         provision: {
           actor: [
             {
-              role: { text: "Another adult" },
+              role: ANOTHER_ADULT_ROLE,
               reference: createReference(accountPatient),
             },
           ],
@@ -759,9 +760,7 @@ describe("People & access", () => {
         ),
       ).toHaveTextContent("Ada Synthetic · Another adult");
       const [request] = await listConsents(medplum);
-      expect(request.provision?.actor?.[0].role).toEqual({
-        text: "Another adult",
-      });
+      expect(request.provision?.actor?.[0].role).toEqual(ANOTHER_ADULT_ROLE);
       expect(await getSwitcherOptionNames(user)).toEqual([
         "Homer Simpson · My record",
       ]);
@@ -1128,6 +1127,65 @@ describe("People & access", () => {
     },
   );
 
+  it("keeps the message and focus on Try again while it asks again, and after it fails again", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    const answers: SearchAnswers = {
+      openPatients: [accountPatient, theo],
+      failingConsentSearchCount: 2,
+    };
+    answerSearches(medplum, answers);
+    renderRoutes(medplum);
+    const error = await screen.findByTestId("family-members-error");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    answers.heldConsentSearch = held;
+
+    const retry = within(error).getByRole("button", { name: "Try again" });
+    await user.click(retry);
+
+    expect(screen.getByTestId("family-members-error")).toBe(error);
+    expect(retry).toHaveFocus();
+    await act(async () => {
+      release();
+      await held;
+    });
+    await act(async () => {});
+    expect(screen.getByTestId("family-members-error")).toBe(error);
+    expect(retry).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+  });
+
+  it("leaves focus where the account moved it while Try again asked again, once the records arrive", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    const answers: SearchAnswers = {
+      openPatients: [accountPatient, theo],
+      failingConsentSearchCount: 1,
+    };
+    answerSearches(medplum, answers);
+    renderRoutes(medplum);
+    const error = await screen.findByTestId("family-members-error");
+    let release = () => {};
+    answers.heldConsentSearch = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await user.click(within(error).getByRole("button", { name: "Try again" }));
+    await user.tab();
+    await user.tab();
+    const movedTo = document.activeElement;
+    expect(movedTo).not.toBe(document.body);
+    act(() => release());
+
+    expect(await findFamilyMember("Theo Synthetic")).toBeInTheDocument();
+    expect(movedTo).toHaveFocus();
+  });
+
   it("explains the three access rules, each opening by keyboard", async () => {
     const medplum = new MockClient({ profile: HomerSimpson });
     answerSearches(medplum, { openPatients: [accountPatient] });
@@ -1310,7 +1368,76 @@ describe("People & access", () => {
           "Your access to Robert Synthetic's record covers appointments",
         ),
       );
-      expect(screen.getByTestId("limited-access-notice")).toHaveFocus();
+      expect(screen.getByTestId("limited-access-notice-region")).toHaveFocus();
+    });
+
+    it("keeps the notice and focus on its Try again while it asks again, and after it fails again", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createApproval(medplum, robert, {
+        ...limitedApproval("2030-01-01"),
+      });
+      const answers: SearchAnswers = {
+        openPatients: [accountPatient, robert],
+        failingConsentSearchCount: Number.POSITIVE_INFINITY,
+      };
+      answerSearches(medplum, answers);
+      renderRoutes(medplum);
+      await user.click(await screen.findByTestId("patient-switcher"));
+      await user.click(
+        await screen.findByTestId(`patient-option-${robert.id}`),
+      );
+      const notice = await screen.findByTestId("limited-access-notice");
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      answers.heldConsentSearch = held;
+
+      const retry = within(notice).getByRole("button", { name: "Try again" });
+      await user.click(retry);
+
+      expect(screen.getByTestId("limited-access-notice")).toBe(notice);
+      expect(retry).toHaveFocus();
+      await act(async () => {
+        release();
+        await held;
+      });
+      await act(async () => {});
+      expect(screen.getByTestId("limited-access-notice")).toHaveTextContent(
+        "Could not load what your access to Robert Synthetic's record covers.",
+      );
+      expect(retry).toBeInTheDocument();
+      expect(retry).toHaveFocus();
+    });
+
+    it("moves focus to where the notice was when Try again finds full access, so the notice leaves the page", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createApproval(medplum, robert);
+      const answers: SearchAnswers = {
+        openPatients: [accountPatient, robert],
+        failingConsentSearchCount: Number.POSITIVE_INFINITY,
+      };
+      answerSearches(medplum, answers);
+      renderRoutes(medplum);
+      await user.click(await screen.findByTestId("patient-switcher"));
+      await user.click(
+        await screen.findByTestId(`patient-option-${robert.id}`),
+      );
+      const notice = await screen.findByTestId("limited-access-notice");
+      answers.failingConsentSearchCount = 0;
+
+      await user.click(
+        within(notice).getByRole("button", { name: "Try again" }),
+      );
+
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId("limited-access-notice"),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByTestId("limited-access-notice-region")).toHaveFocus();
     });
   });
 });

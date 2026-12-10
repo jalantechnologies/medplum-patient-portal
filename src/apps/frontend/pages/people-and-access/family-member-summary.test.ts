@@ -7,8 +7,10 @@ import type { Consent, Patient } from "@medplum/fhirtypes";
 import { describe, expect, it } from "vitest";
 
 import {
+  ANOTHER_ADULT_ROLE,
   CODE_SYSTEM,
   CONSENT_CODING,
+  CONSENT_PROVISION_TYPE,
   CONSENT_STATUS,
   CONTAINED_REFERENCE_PREFIX,
   FAMILY_ACCESS_POLICY,
@@ -376,7 +378,7 @@ describe("summarizeFamilyMembers", () => {
       withRole({
         actor: [
           {
-            role: { text: "Another adult" },
+            role: ANOTHER_ADULT_ROLE,
             reference: createReference(account),
           },
         ],
@@ -463,6 +465,31 @@ describe("summarizeFamilyMembers", () => {
       );
     },
   );
+
+  it("keeps the approval when the clinic later records a consent that refuses the account", () => {
+    const approval = createConsent(createReference(robert), {
+      sourceAttachment: { title: "Healthcare power of attorney" },
+    });
+    const refusal = createConsent(createReference(robert), {
+      meta: { lastUpdated: "2026-11-02T14:00:00Z" },
+      policy: undefined,
+      sourceAttachment: { title: "Patient's wish" },
+      provision: {
+        type: CONSENT_PROVISION_TYPE.DENY,
+        actor: [
+          {
+            role: { coding: [FAMILY_ROLE.CHILD] },
+            reference: createReference(account),
+          },
+        ],
+      },
+    });
+
+    const familyMember = summarizeOne([approval, refusal], robert);
+
+    expect(familyMember.access.status).toBe("Full access");
+    expect(familyMember.basis).toBe("Healthcare power of attorney");
+  });
 
   it("keeps access that ends at this very moment, since a period includes its end", () => {
     showDatesInTimeZone("America/Chicago");
@@ -552,6 +579,25 @@ describe("summarizeRequests", () => {
     expect(
       summarizeRequests(account, [...listedPatients, robert], [approval]),
     ).toEqual([]);
+  });
+
+  it("leaves out a consent that refuses the account access to a record it does not open", () => {
+    const refusal = createRequest({
+      status: CONSENT_STATUS.ACTIVE,
+      contained: undefined,
+      patient: createReference(robert),
+      provision: {
+        type: CONSENT_PROVISION_TYPE.DENY,
+        actor: [
+          {
+            role: { coding: [FAMILY_ROLE.CHILD] },
+            reference: createReference(account),
+          },
+        ],
+      },
+    });
+
+    expect(summarizeRequests(account, listedPatients, [refusal])).toEqual([]);
   });
 
   it.each([

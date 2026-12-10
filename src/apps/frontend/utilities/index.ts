@@ -7,6 +7,7 @@ import { joinDetails, omitRepeatedDetail } from "./detail-line";
 import {
   describeAccess,
   findAccessConsent,
+  isActiveApproval,
   isReferenceToPatient,
 } from "./family-care-access";
 import {
@@ -55,6 +56,7 @@ export {
   formatRecordDateTime,
   hasEnded,
   humanizeCode,
+  isActiveApproval,
   isFormerName,
   isReferenceToPatient,
   isSameRecordFilter,

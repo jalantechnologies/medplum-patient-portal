@@ -8,29 +8,33 @@ const LimitedAccessNotice: FC = () => {
   const { hasFailed, isUnrecorded, notice, noticeReference, retryConsentList } =
     useLimitedAccessNotice();
 
-  if (!notice) {
-    return null;
-  }
   return (
     <Block
       ref={noticeReference}
       tabIndex={-1}
-      marginBottom="scale600"
-      data-testid="limited-access-notice"
+      data-testid="limited-access-notice-region"
     >
-      <Banner
-        kind={
-          hasFailed ? KIND.negative : isUnrecorded ? KIND.warning : KIND.info
-        }
-        action={
-          hasFailed
-            ? { label: "Try again", onClick: () => void retryConsentList() }
-            : undefined
-        }
-        overrides={{ Root: { props: { "aria-label": "Your access" } } }}
-      >
-        {notice}
-      </Banner>
+      {notice ? (
+        <Block marginBottom="scale600" data-testid="limited-access-notice">
+          <Banner
+            kind={
+              hasFailed
+                ? KIND.negative
+                : isUnrecorded
+                  ? KIND.warning
+                  : KIND.info
+            }
+            action={
+              hasFailed
+                ? { label: "Try again", onClick: () => void retryConsentList() }
+                : undefined
+            }
+            overrides={{ Root: { props: { "aria-label": "Your access" } } }}
+          >
+            {notice}
+          </Banner>
+        </Block>
+      ) : null}
     </Block>
   );
 };

@@ -1,9 +1,9 @@
 import type { WithId } from "@medplum/core";
 import type { Consent, Patient } from "@medplum/fhirtypes";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { useFamilyCareContext, usePatientContext } from "../../contexts";
-import { useReader, useRecordOwner } from "../../hooks";
+import { useFocusAfterRetry, useReader, useRecordOwner } from "../../hooks";
 import type { FamilyAccessLevel, Nullable } from "../../types";
 import { describeAccess, findAccessConsent } from "../../utilities";
 
@@ -60,7 +60,6 @@ const useLimitedAccessNotice = () => {
   const isAccountRecord = selectedPatient.id === accountPatient.id;
   const { consentListState, listConsents } = useFamilyCareContext();
   const { error, hasAnswer, result: consents } = useReader(consentListState);
-  const noticeReference = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isAccountRecord) {
@@ -68,21 +67,26 @@ const useLimitedAccessNotice = () => {
     }
   }, [isAccountRecord, listConsents]);
 
-  const retryConsentList = async () => {
-    await Promise.allSettled([listConsents()]);
-    noticeReference.current?.focus();
-  };
+  const { focusTargetReference, isRetrying, retryWithFocus } =
+    useFocusAfterRetry<HTMLDivElement>(async () => {
+      const [outcome] = await Promise.allSettled([listConsents()]);
+      return outcome.status === "fulfilled";
+    });
 
   const noticeState = isAccountRecord
     ? NO_NOTICE
     : describeNotice({
         consents,
         hasAnswer,
-        hasFailed: error !== null,
+        hasFailed: error !== null || isRetrying,
         recordName: fullName ? `${fullName}'s record` : "this record",
         selectedPatient,
       });
-  return { ...noticeState, noticeReference, retryConsentList };
+  return {
+    ...noticeState,
+    noticeReference: focusTargetReference,
+    retryConsentList: retryWithFocus,
+  };
 };
 
 export default useLimitedAccessNotice;
