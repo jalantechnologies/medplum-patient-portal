@@ -16,6 +16,7 @@ const labelPatientOption = ({ option }: { option: Option }) => (
 const PatientSwitcher: FC = () => {
   const {
     choosePatient,
+    hasPatientList,
     hasPatientListFailed,
     isPatientListLoading,
     isRetrying,
@@ -28,41 +29,53 @@ const PatientSwitcher: FC = () => {
     trackSwitcherFocus,
   } = usePatientSwitcher();
 
-  if (hasPatientListFailed || isRetrying) {
-    return (
+  const patientListError =
+    hasPatientListFailed || isRetrying ? (
       <PatientListError
         isRetrying={isRetrying}
         onRetry={() => void retryPatientList()}
         retryButtonReference={retryButtonReference}
       />
-    );
+    ) : null;
+
+  if (!hasPatientList && patientListError) {
+    return patientListError;
   }
   if (options.length === 0) {
     return null;
   }
   return (
     <Block
-      width={SWITCHER_WIDTH}
-      onFocus={trackSwitcherFocus}
-      onBlur={trackSwitcherBlur}
+      display="flex"
+      flexWrap
+      alignItems="center"
+      gridColumnGap="scale300"
+      gridRowGap="scale300"
     >
-      <Select
-        aria-label="Patient record"
-        options={options}
-        value={selectedOption ? [selectedOption] : []}
-        getOptionLabel={labelPatientOption}
-        size={SELECT_SIZE.compact}
-        clearable={false}
-        controlRef={switcherControlReference}
-        isLoading={isPatientListLoading}
-        onChange={({ option }) => option && choosePatient(String(option.id))}
-        overrides={{
-          Input: { props: { "data-testid": "patient-switcher" } },
-          LoadingIndicator: {
-            props: { "data-testid": "patient-switcher-loading" },
-          },
-        }}
-      />
+      <Block
+        width={SWITCHER_WIDTH}
+        onFocus={trackSwitcherFocus}
+        onBlur={trackSwitcherBlur}
+      >
+        <Select
+          aria-label="Patient record"
+          options={options}
+          value={selectedOption ? [selectedOption] : []}
+          getOptionLabel={labelPatientOption}
+          size={SELECT_SIZE.compact}
+          clearable={false}
+          controlRef={switcherControlReference}
+          isLoading={isPatientListLoading}
+          onChange={({ option }) => option && choosePatient(String(option.id))}
+          overrides={{
+            Input: { props: { "data-testid": "patient-switcher" } },
+            LoadingIndicator: {
+              props: { "data-testid": "patient-switcher-loading" },
+            },
+          }}
+        />
+      </Block>
+      {patientListError}
     </Block>
   );
 };

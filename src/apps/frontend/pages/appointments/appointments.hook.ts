@@ -47,7 +47,7 @@ const APPOINTMENT_TAB_TEXT = {
 
 interface AppointmentTabsSource {
   activeTabKey: Key;
-  patientReference: string | undefined;
+  patientReference: string;
   recordListFilter: RecordListFilter;
   recordSourceNames: RecordSourceNames;
 }

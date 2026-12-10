@@ -77,7 +77,7 @@ const CARE_PLAN_TAB_TEXT = {
 
 interface CarePlanTabsSource {
   activeTabKey: Key;
-  patientReference: string | undefined;
+  patientReference: string;
   recordListFilter: RecordListFilter;
   recordSourceNames: RecordSourceNames;
 }

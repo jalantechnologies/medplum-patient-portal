@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 interface RouterLinkProperties extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
+  state?: unknown;
 }
 
 const RouterLink = forwardRef<HTMLAnchorElement, RouterLinkProperties>(

@@ -5,11 +5,11 @@ import { createContext, useContext } from "react";
 import type { AsynchronousResultState, Nullable } from "../types";
 
 type PatientContextType = {
-  accountPatient: WithId<Patient> | undefined;
+  accountPatient: WithId<Patient>;
   listPatients: () => Promise<Nullable<WithId<Patient>[]>>;
   patientListState: AsynchronousResultState<WithId<Patient>[]>;
   selectPatient: (patient: WithId<Patient>) => void;
-  selectedPatient: WithId<Patient> | undefined;
+  selectedPatient: WithId<Patient>;
 };
 
 export const PatientContext = createContext<Nullable<PatientContextType>>(null);

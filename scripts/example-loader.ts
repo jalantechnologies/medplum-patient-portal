@@ -123,6 +123,8 @@ const PORTAL_ACCESS_POLICY_FILE = "data/core/patient-access-policy.json";
 
 const SET_PASSWORD_PATH = "admin/projects/setpassword";
 
+const IF_MATCH_HEADER = "If-Match";
+
 const VARIABLE_NAME = {
   CLIENT_IDENTIFIER: "MEDPLUM_CLIENT_IDENTIFIER",
   CLIENT_SECRET: "MEDPLUM_CLIENT_SECRET",
@@ -573,21 +575,28 @@ const grantDependent = async ({
   if (access.some((entry) => namesDependent(entry, dependent))) {
     return false;
   }
-  await medplumClient.updateResource({
-    ...currentMembership,
-    access: [
-      ...access,
-      {
-        policy: createReference(accessPolicy),
-        parameter: [
-          {
-            name: ACCESS_POLICY_PARAMETER.PATIENT,
-            valueReference: createReference(dependent),
-          },
-        ],
+  await medplumClient.updateResource(
+    {
+      ...currentMembership,
+      access: [
+        ...access,
+        {
+          policy: createReference(accessPolicy),
+          parameter: [
+            {
+              name: ACCESS_POLICY_PARAMETER.PATIENT,
+              valueReference: createReference(dependent),
+            },
+          ],
+        },
+      ],
+    },
+    {
+      headers: {
+        [IF_MATCH_HEADER]: `W/"${currentMembership.meta?.versionId}"`,
       },
-    ],
-  });
+    },
+  );
   return true;
 };
 

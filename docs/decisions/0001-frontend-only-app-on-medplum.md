@@ -9,7 +9,7 @@ A patient portal needs a store for health data, patient sign-in, rules for who m
 
 - a FHIR R4 API that holds patients' records
 - [authentication](https://www.medplum.com/docs/auth), including a login a custom app can embed
-- [access policies](https://www.medplum.com/docs/access/access-policies) that limit each patient to their own record
+- [access policies](https://www.medplum.com/docs/access/access-policies) that limit each patient to their own record (and, since [0024](0024-one-account-several-patient-records.md), to the records shared with them)
 - [Bots](https://www.medplum.com/docs/bots) for server-side logic
 
 Medplum's TypeScript SDK, `@medplum/core`, and its React hooks, `@medplum/react-hooks`, let a browser app use all of this directly.

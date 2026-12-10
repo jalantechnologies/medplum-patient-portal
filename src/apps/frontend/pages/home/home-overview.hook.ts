@@ -131,9 +131,6 @@ const useHomeOverview = () => {
   const { findLastReceived, listRecordSourceNames } = recordSource;
 
   const loadOverview = useCallback(async () => {
-    if (!patientReference) {
-      return;
-    }
     await Promise.allSettled([
       countActiveCarePlans(patientReference),
       getNextAppointment(patientReference),

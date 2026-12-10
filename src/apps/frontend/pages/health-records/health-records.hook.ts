@@ -88,7 +88,7 @@ const readKindActiveTabKey = (
 
 interface HealthRecordTabSource {
   activeTabKey: Key;
-  patientReference: string | undefined;
+  patientReference: string;
   recordListFilter: RecordListFilter;
   recordSourceNames: RecordSourceNames;
 }

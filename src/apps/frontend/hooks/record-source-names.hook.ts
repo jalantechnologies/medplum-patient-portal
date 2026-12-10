@@ -13,7 +13,7 @@ interface RecordSourceNamesSource {
   listRecordSourceNames: (
     parameters: ListRecordSourcesParameters,
   ) => Promise<unknown>;
-  patientReference: string | undefined;
+  patientReference: string;
   recordSourceNames: Nullable<ListedRecordSourceNames>;
   recordSourceNamesError: Nullable<AsynchronousOperationError>;
 }
@@ -27,9 +27,7 @@ const useRecordSourceNames = ({
   recordSourceNamesError,
 }: RecordSourceNamesSource) => {
   const listNames = useCallback(async () => {
-    if (patientReference) {
-      await Promise.allSettled([listRecordSourceNames({ patientReference })]);
-    }
+    await Promise.allSettled([listRecordSourceNames({ patientReference })]);
   }, [listRecordSourceNames, patientReference]);
 
   useEffect(() => {

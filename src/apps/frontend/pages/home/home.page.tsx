@@ -14,7 +14,6 @@ import useHomeOverview from "./home-overview.hook";
 const Home: FC = () => {
   const {
     accountOwner: { givenName },
-    isAccountRecord,
     recordOwner,
   } = useRecordOwner();
   const {
@@ -69,7 +68,7 @@ const Home: FC = () => {
       >
         <Block display="grid" gridGap="scale1000" alignContent="start">
           <CurrentCare {...currentCare} />
-          <HealthProfileSection isAccountRecord={isAccountRecord} />
+          <HealthProfileSection />
         </Block>
         <ConnectedRecords {...connectedRecords} />
       </Block>

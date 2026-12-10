@@ -1008,6 +1008,45 @@ describe("loadExampleData with a dependent", () => {
     expect(messages).toContain(DEPENDENT_FOUND_MESSAGE);
   });
 
+  it("should give the dependent only if the account is still the version it read, so a change made meanwhile is not overwritten", async () => {
+    const membership = await loadAccountWithDependent();
+    await medplumClient.updateResource({
+      ...(await readMembership(membership)),
+      access: [],
+    });
+    const readVersion = (await readMembership(membership)).meta?.versionId;
+    const updateResource = vi.spyOn(medplumClient, "updateResource");
+
+    await loadWithDependent();
+
+    const membershipUpdates = updateResource.mock.calls.filter(
+      ([resource]) =>
+        resource.resourceType === RESOURCE_TYPE.PROJECT_MEMBERSHIP,
+    );
+    expect(membershipUpdates).toHaveLength(1);
+    expect(membershipUpdates[0][1]).toMatchObject({
+      headers: { "If-Match": `W/"${readVersion}"` },
+    });
+  });
+
+  it("should stop, and not report that the account already has access, when the entry naming the dependent has a policy other than the portal's", async () => {
+    const membership = await loadAccountWithDependent();
+    const grantedMembership = await readMembership(membership);
+    const [dependentAccess] = grantedMembership.access ?? [];
+    await medplumClient.updateResource({
+      ...grantedMembership,
+      access: [{ ...dependentAccess, policy: OTHER_POLICY }],
+    });
+
+    await expect(loadWithDependent()).rejects.toThrow(
+      `Eleanor Walsh's records loaded, but their account has an access policy other than the portal's`,
+    );
+    expect(messages).not.toContain(DEPENDENT_FOUND_MESSAGE);
+    expect((await readMembership(membership)).access).toEqual([
+      { ...dependentAccess, policy: OTHER_POLICY },
+    ]);
+  });
+
   it("should keep the access entries the account already had when it gives the dependent", async () => {
     const membership = await loadAccountWithDependent();
     const otherDependentAccess: ProjectMembershipAccess = {

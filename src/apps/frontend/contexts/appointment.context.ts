@@ -1,7 +1,7 @@
 import type { Appointment } from "@medplum/fhirtypes";
 import { createContext, useContext, useMemo } from "react";
 
-import { useReader } from "../hooks";
+import useReader from "../hooks/reader.hook";
 import type {
   AppointmentSearch,
   AsynchronousResultState,

@@ -83,9 +83,6 @@ const useHealthProfile = () => {
 
   const loadRows = useCallback(
     async (loads: RowLoad[]) => {
-      if (!patientReference) {
-        return;
-      }
       await Promise.allSettled(loads.map((load) => load(patientReference)));
     },
     [patientReference],

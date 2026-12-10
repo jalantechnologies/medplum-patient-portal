@@ -19,7 +19,7 @@ interface RecordListTabSource<
 >
   extends RecordSearch<Resource, Page>, RecordListFilter {
   activeTabKey: Key;
-  patientReference: string | undefined;
+  patientReference: string;
   summarize: (resource: Resource, page: Page) => Summary;
   text: RecordListTabText;
 }
@@ -81,7 +81,7 @@ const useRecordListTab = <
   const { subjectPronoun } = useRecordOwner();
   const listPage = useCallback(
     async (previousPage: Nullable<Page>) => {
-      if (patientReference && recordFilter) {
+      if (recordFilter) {
         await Promise.allSettled([
           list({ patientReference, previousPage, recordFilter }),
         ]);

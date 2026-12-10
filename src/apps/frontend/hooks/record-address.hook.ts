@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useLocation, useSearchParams } from "react-router";
 
 import { ROUTE_SEARCH_PARAMETER } from "../constants/routes";
-import { usePatientContext } from "../contexts/patient.context";
+import { usePatientContext } from "../contexts";
 
 const RECORD_CHOICE_SEARCH_PARAMETERS = [
   ROUTE_SEARCH_PARAMETER.PLAN,
@@ -11,16 +11,13 @@ const RECORD_CHOICE_SEARCH_PARAMETERS = [
   ROUTE_SEARCH_PARAMETER.VISIT,
 ];
 
-const readEntryState = (state: unknown): object =>
-  typeof state === "object" && state !== null ? state : {};
-
-const readRecordIdentifier = (state: unknown): string | undefined => {
-  const entryState = readEntryState(state);
-  return "recordIdentifier" in entryState &&
-    typeof entryState.recordIdentifier === "string"
-    ? entryState.recordIdentifier
+const readRecordIdentifier = (state: unknown): string | undefined =>
+  typeof state === "object" &&
+  state !== null &&
+  "recordIdentifier" in state &&
+  typeof state.recordIdentifier === "string"
+    ? state.recordIdentifier
     : undefined;
-};
 
 const removeRecordChoices = (searchParameters: URLSearchParams) => {
   const remainingParameters = new URLSearchParams(searchParameters);
@@ -33,18 +30,16 @@ const removeRecordChoices = (searchParameters: URLSearchParams) => {
 const useRecordAddress = () => {
   const { state } = useLocation();
   const [searchParameters] = useSearchParams();
-  const { selectedPatient } = usePatientContext();
-  const selectedRecordIdentifier = selectedPatient?.id;
+  const {
+    selectedPatient: { id: selectedRecordIdentifier },
+  } = usePatientContext();
   const addressRecordIdentifier = readRecordIdentifier(state);
   const hasRecordChoices = RECORD_CHOICE_SEARCH_PARAMETERS.some((name) =>
     searchParameters.has(name),
   );
   const entryState = useMemo(
-    () => ({
-      ...readEntryState(state),
-      recordIdentifier: selectedRecordIdentifier,
-    }),
-    [selectedRecordIdentifier, state],
+    () => ({ recordIdentifier: selectedRecordIdentifier }),
+    [selectedRecordIdentifier],
   );
 
   return {

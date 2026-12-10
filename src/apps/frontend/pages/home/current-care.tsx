@@ -8,6 +8,7 @@ import routes, {
   CARE_PLANS_TAB,
   ROUTE_SEARCH_PARAMETER,
 } from "../../constants/routes";
+import { useRecordAddress } from "../../hooks";
 import type { CarePlanSummary } from "../../types";
 
 const buildCarePlanPath = ({
@@ -33,27 +34,32 @@ interface CurrentCarePlanRowProperties {
   carePlan: CarePlanSummary;
 }
 
-const CurrentCarePlanRow: FC<CurrentCarePlanRowProperties> = ({ carePlan }) => (
-  <RecordRow
-    author={carePlan.author}
-    date={carePlan.date}
-    source={carePlan.source}
-    status={carePlan.status}
-    testIdentifier="current-care-plan"
-    title={carePlan.title}
-  >
-    <Button
-      href={buildCarePlanPath(carePlan)}
-      kind={KIND.tertiary}
-      size={SIZE.compact}
-      aria-label={`View record: ${carePlan.title}`}
-      overrides={{ BaseButton: { props: { $as: RouterLink } } }}
-      data-testid="current-care-plan-view"
+const CurrentCarePlanRow: FC<CurrentCarePlanRowProperties> = ({ carePlan }) => {
+  const { entryState } = useRecordAddress();
+  return (
+    <RecordRow
+      author={carePlan.author}
+      date={carePlan.date}
+      source={carePlan.source}
+      status={carePlan.status}
+      testIdentifier="current-care-plan"
+      title={carePlan.title}
     >
-      View record
-    </Button>
-  </RecordRow>
-);
+      <Button
+        href={buildCarePlanPath(carePlan)}
+        kind={KIND.tertiary}
+        size={SIZE.compact}
+        aria-label={`View record: ${carePlan.title}`}
+        overrides={{
+          BaseButton: { props: { $as: RouterLink, state: entryState } },
+        }}
+        data-testid="current-care-plan-view"
+      >
+        View record
+      </Button>
+    </RecordRow>
+  );
+};
 
 const CurrentCare: FC<CurrentCareProperties> = ({
   carePlans,

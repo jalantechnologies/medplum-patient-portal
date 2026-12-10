@@ -79,6 +79,6 @@ const listOtherNames = (names: HumanName[]): string[] => {
 };
 
 const useOtherNames = (): string[] =>
-  listOtherNames(usePatientContext().selectedPatient?.name ?? []);
+  listOtherNames(usePatientContext().selectedPatient.name ?? []);
 
 export default useOtherNames;

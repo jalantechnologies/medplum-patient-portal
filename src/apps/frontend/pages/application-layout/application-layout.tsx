@@ -30,7 +30,7 @@ const ApplicationLayout: FC<PropsWithChildren> = ({ children }) => {
       isSignOutLoading={isSignOutLoading}
       onSignOut={() => signOut()}
     >
-      <Fragment key={selectedPatient?.id}>{children}</Fragment>
+      <Fragment key={selectedPatient.id}>{children}</Fragment>
     </ApplicationShell>
   );
 };
