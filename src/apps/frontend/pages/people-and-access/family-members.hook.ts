@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useFamilyCareContext, usePatientContext } from "../../contexts";
 import { useFocusAfterRetry, useReader } from "../../hooks";
@@ -15,20 +15,14 @@ const useFamilyMembers = () => {
   const consentList = useReader(consentListState);
   const [arrivedAt] = useState(() => new Date());
 
-  const loadAccess = useCallback(
-    () => Promise.allSettled([listPatients(), listConsents()]),
-    [listConsents, listPatients],
-  );
-
   useEffect(() => {
-    void loadAccess();
-  }, [loadAccess]);
+    void Promise.allSettled([listConsents()]);
+  }, [listConsents]);
 
   const { focusTargetReference, isRetrying, retryWithFocus } =
-    useFocusAfterRetry<HTMLHeadingElement>(async () => {
-      const outcomes = await loadAccess();
-      return outcomes.every(({ status }) => status === "fulfilled");
-    });
+    useFocusAfterRetry<HTMLHeadingElement>(() =>
+      Promise.allSettled([listPatients(), listConsents()]),
+    );
 
   const hasAnswers = patientList.hasAnswer && consentList.hasAnswer;
   const patients = patientList.result ?? [];
@@ -44,7 +38,7 @@ const useFamilyMembers = () => {
       patientList.error !== null || consentList.error !== null || isRetrying,
     hasAnswers,
     requests: summaryPatient
-      ? summarizeRequests(summaryPatient, patients, consents)
+      ? summarizeRequests(summaryPatient, patients, consents, arrivedAt)
       : [],
     retryAccess: retryWithFocus,
   };

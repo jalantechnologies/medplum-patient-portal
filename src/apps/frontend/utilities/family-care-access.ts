@@ -16,7 +16,7 @@ const ACCESS_BY_POLICY: ReadonlyMap<string, FamilyAccess> = new Map([
     FAMILY_ACCESS_POLICY.FULL,
     {
       coverage:
-        "Covers their whole record, apart from records the clinic marks restricted.",
+        "Covers their whole record, apart from records the clinic marks restricted or very restricted.",
       level: "full",
       status: "Full access",
     },
@@ -25,7 +25,7 @@ const ACCESS_BY_POLICY: ReadonlyMap<string, FamilyAccess> = new Map([
     FAMILY_ACCESS_POLICY.LIMITED,
     {
       coverage:
-        "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted. Leaves out every other kind of record.",
+        "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted or very restricted. Leaves out every other kind of record.",
       level: "limited",
       status: "Limited access",
     },

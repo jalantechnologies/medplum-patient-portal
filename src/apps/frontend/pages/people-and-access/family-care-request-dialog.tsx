@@ -1,20 +1,9 @@
-import { Banner, KIND as BANNER_KIND } from "baseui/banner";
-import { Block } from "baseui/block";
-import { KIND as BUTTON_KIND } from "baseui/button";
-import {
-  Modal,
-  ModalBody,
-  ModalButton,
-  ModalFooter,
-  ModalHeader,
-} from "baseui/modal";
-import { ParagraphSmall } from "baseui/typography";
+import { Modal, ModalHeader } from "baseui/modal";
 import type { FC } from "react";
 
-import BirthDateField from "./birth-date-field";
+import FamilyCareRequestBody from "./family-care-request-body";
+import FamilyCareRequestFooter from "./family-care-request-footer";
 import useFamilyCareRequestForm from "./family-care-request-form.hook";
-import PersonNameFields from "./person-name-fields";
-import RelationshipField from "./relationship-field";
 
 interface FamilyCareRequestDialogProperties {
   isOpen: boolean;
@@ -57,63 +46,16 @@ const FamilyCareRequestDialog: FC<FamilyCareRequestDialogProperties> = ({
     >
       <form onSubmit={submitRequest} noValidate>
         <ModalHeader>Manage family care</ModalHeader>
-        <ModalBody>
-          <ParagraphSmall marginTop="0" data-testid="family-care-explanation">
-            Ask the clinic for access to a family member's record: a child's, a
-            parent's, or a spouse's or partner's.
-          </ParagraphSmall>
-          <ParagraphSmall data-testid="family-care-authority">
-            Access depends on legal authority, state law, the person's age and
-            the kind of information. An adult controls permission to their own
-            record. The clinic checks your identity and your authority first,
-            and no record opens until it approves.
-          </ParagraphSmall>
-          {requestError ? (
-            <Block role="alert" data-testid="family-care-error">
-              <Banner
-                kind={BANNER_KIND.negative}
-                overrides={{
-                  Root: { props: { "aria-label": "Request error" } },
-                }}
-              >
-                {requestError}
-              </Banner>
-            </Block>
-          ) : null}
-          <RelationshipField
-            control={control}
-            inputReference={inputReferences.relationship}
-            isDisabled={isSendingRequest}
-          />
-          <PersonNameFields
-            control={control}
-            inputReferences={inputReferences}
-            isDisabled={isSendingRequest}
-          />
-          <BirthDateField
-            control={control}
-            inputReference={inputReferences.birthDate}
-            isDisabled={isSendingRequest}
-          />
-        </ModalBody>
-        <ModalFooter>
-          <ModalButton
-            type="button"
-            kind={BUTTON_KIND.tertiary}
-            onClick={closeDialog}
-            disabled={isSendingRequest}
-            data-testid="family-care-cancel"
-          >
-            Cancel
-          </ModalButton>
-          <ModalButton
-            type="submit"
-            isLoading={isSendingRequest}
-            data-testid="family-care-send"
-          >
-            Send request
-          </ModalButton>
-        </ModalFooter>
+        <FamilyCareRequestBody
+          control={control}
+          inputReferences={inputReferences}
+          isSendingRequest={isSendingRequest}
+          requestError={requestError}
+        />
+        <FamilyCareRequestFooter
+          isSendingRequest={isSendingRequest}
+          onCancel={closeDialog}
+        />
       </form>
     </Modal>
   );

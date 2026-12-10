@@ -686,7 +686,7 @@ const grantDependent = async ({
   return true;
 };
 
-const findAgeOfMajority = (birthDate: string | undefined) =>
+const findEighteenthBirthday = (birthDate: string | undefined) =>
   birthDate
     ? Temporal.PlainDate.from(birthDate)
         .add({ years: AGE_OF_MAJORITY_IN_YEARS })
@@ -716,7 +716,7 @@ const buildDependentApproval = ({
   provision: {
     period: {
       start: day.toString(),
-      end: findAgeOfMajority(dependent.birthDate),
+      end: findEighteenthBirthday(dependent.birthDate),
     },
     actor: [
       {

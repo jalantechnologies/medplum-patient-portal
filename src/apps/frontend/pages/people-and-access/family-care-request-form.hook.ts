@@ -88,6 +88,10 @@ const useFamilyCareRequestForm = (onSent: () => void) => {
   };
 };
 
+export type FamilyCareRequestInputReferences = ReturnType<
+  typeof createInputReferences
+>;
+
 export type FamilyCareRequestControl = ReturnType<
   typeof useFamilyCareRequestForm
 >["control"];

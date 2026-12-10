@@ -11,6 +11,8 @@ const routes = {
   TEST_RESULTS: "/test-results",
 };
 
+export const HEADING_FOCUS_STATE = { isHeadingFocusDue: true } as const;
+
 export const ROUTE_SEARCH_PARAMETER = {
   PLAN: "plan",
   SEARCH: "search",

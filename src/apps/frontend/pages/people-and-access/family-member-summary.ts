@@ -49,10 +49,16 @@ const RELATIONSHIP_BY_ACCOUNT_OWNER_ROLE: ReadonlyMap<string, string> = new Map(
   ],
 );
 
-const LISTED_REQUEST_STATUSES: readonly string[] = [
-  CONSENT_STATUS.PROPOSED,
-  CONSENT_STATUS.REJECTED,
-];
+const DECLINED_REQUEST_SHOWN_MILLISECONDS =
+  constant.DECLINED_REQUEST_SHOWN_DAYS * 24 * 60 * 60 * 1000;
+
+const isRecentlyDeclined = (consent: Consent, arrivedAt: Date): boolean => {
+  const declinedAt = Date.parse(consent.meta?.lastUpdated ?? "");
+  return (
+    Number.isNaN(declinedAt) ||
+    arrivedAt.getTime() - declinedAt <= DECLINED_REQUEST_SHOWN_MILLISECONDS
+  );
+};
 
 const describeRelationship = (
   consent: Consent | undefined,
@@ -146,11 +152,14 @@ export const summarizeRequests = (
   accountPatient: WithId<Patient>,
   patients: WithId<Patient>[],
   consents: WithId<Consent>[],
+  arrivedAt: Date,
 ): FamilyCareRequestSummary[] =>
   consents
     .filter(
       (consent) =>
-        LISTED_REQUEST_STATUSES.includes(consent.status) ||
+        consent.status === CONSENT_STATUS.PROPOSED ||
+        (consent.status === CONSENT_STATUS.REJECTED &&
+          isRecentlyDeclined(consent, arrivedAt)) ||
         isAwaitingRecord(consent, patients),
     )
     .map((consent) => ({

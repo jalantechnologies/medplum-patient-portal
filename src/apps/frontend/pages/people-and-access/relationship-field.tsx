@@ -1,12 +1,9 @@
 import { FormControl } from "baseui/form-control";
-import { Radio, RadioGroup } from "baseui/radio";
 import { useId, type FC, type RefObject } from "react";
 import { Controller } from "react-hook-form";
 
-import {
-  RELATIONSHIP_CHOICES,
-  type FamilyCareRequestControl,
-} from "./family-care-request-form.hook";
+import type { FamilyCareRequestControl } from "./family-care-request-form.hook";
+import RelationshipChoices from "./relationship-choices";
 
 interface RelationshipFieldProperties {
   control: FamilyCareRequestControl;
@@ -36,36 +33,15 @@ const RelationshipField: FC<RelationshipFieldProperties> = ({
             },
           }}
         >
-          <RadioGroup
+          <RelationshipChoices
+            hasError={Boolean(fieldState.error)}
+            inputReference={inputReference}
+            isDisabled={isDisabled}
+            labelIdentifier={labelIdentifier}
             name={field.name}
-            value={field.value ?? ""}
-            onChange={(event) => field.onChange(event.currentTarget.value)}
-            error={Boolean(fieldState.error)}
-            disabled={isDisabled}
-            aria-labelledby={labelIdentifier}
-            overrides={{
-              RadioGroupRoot: {
-                props: { "data-testid": "family-care-relationship" },
-              },
-            }}
-          >
-            {RELATIONSHIP_CHOICES.map(({ label, value }, index) => (
-              <Radio
-                key={value}
-                value={value}
-                inputRef={index === 0 ? inputReference : undefined}
-                overrides={{
-                  Input: {
-                    props: {
-                      "data-testid": `family-care-relationship-${value}`,
-                    },
-                  },
-                }}
-              >
-                {label}
-              </Radio>
-            ))}
-          </RadioGroup>
+            onChange={field.onChange}
+            value={field.value}
+          />
         </FormControl>
       )}
     />

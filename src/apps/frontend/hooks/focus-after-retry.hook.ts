@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
 const useFocusAfterRetry = <FocusTarget extends HTMLElement>(
-  retry: () => Promise<boolean>,
+  retry: () => Promise<unknown>,
 ) => {
   const [isRetrying, setIsRetrying] = useState(false);
+  const [hasRetried, setHasRetried] = useState(false);
   const isFocusDue = useRef(false);
   const focusTargetReference = useRef<FocusTarget>(null);
 
@@ -21,11 +22,13 @@ const useFocusAfterRetry = <FocusTarget extends HTMLElement>(
       return;
     }
     setIsRetrying(true);
-    isFocusDue.current = await retry();
+    await retry();
+    isFocusDue.current = true;
+    setHasRetried(true);
     setIsRetrying(false);
   };
 
-  return { focusTargetReference, isRetrying, retryWithFocus };
+  return { focusTargetReference, hasRetried, isRetrying, retryWithFocus };
 };
 
 export default useFocusAfterRetry;

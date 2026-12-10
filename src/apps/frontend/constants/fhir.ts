@@ -44,6 +44,7 @@ export const RESOURCE_TYPE = {
   CONDITION: "Condition",
   CONSENT: "Consent",
   DIAGNOSTIC_REPORT: "DiagnosticReport",
+  DOCUMENT_REFERENCE: "DocumentReference",
   GOAL: "Goal",
   IMMUNIZATION: "Immunization",
   LIST: "List",

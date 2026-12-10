@@ -16,7 +16,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ApplicationErrorBoundary } from "../../components";
 import {
@@ -48,7 +48,7 @@ import {
   readSearchRequest,
 } from "../../test-medplum";
 import { TestProviders } from "../../test-providers";
-import { showDatesInChicago } from "../../test-time-zone";
+import { showDatesInChicago, showDatesInTimeZone } from "../../test-time-zone";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -319,6 +319,18 @@ describe("People & access", () => {
     ).toHaveTextContent(/^Full access$/);
   });
 
+  it("names an account owner with no name on record Unnamed person", async () => {
+    const namelessAccount = { ...accountPatient, name: undefined };
+    const medplum = new MockClient({ profile: namelessAccount });
+    answerSearches(medplum, { openPatients: [namelessAccount] });
+    renderRoutes(medplum);
+
+    const card = await screen.findByTestId("account-owner");
+    expect(within(card).getByTestId("account-owner-name")).toHaveTextContent(
+      /^Unnamed person$/,
+    );
+  });
+
   it("explains how to ask for access when the account opens no one else's record and has no request waiting", async () => {
     const medplum = new MockClient({ profile: HomerSimpson });
     answerSearches(medplum, { openPatients: [accountPatient] });
@@ -328,6 +340,22 @@ describe("People & access", () => {
       "No family member's record opens from this account yet. To help with a child's, a parent's or a spouse's or partner's care, choose \"Manage family care\" and say who the person is. The clinic checks your identity and your authority before their record opens here.",
     );
     expect(screen.queryByTestId("family-member")).not.toBeInTheDocument();
+  });
+
+  it("asks Medplum once for the records the account can open when the page is opened directly", async () => {
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const search = answerSearches(medplum, {
+      openPatients: [accountPatient, theo],
+    });
+    renderRoutes(medplum);
+
+    await findFamilyMember("Theo Synthetic");
+
+    expect(
+      search.mock.calls.filter(
+        ([resourceType]) => resourceType === RESOURCE_TYPE.PATIENT,
+      ),
+    ).toHaveLength(1);
   });
 
   it("shows the records list as loading until both answers arrive", async () => {
@@ -398,7 +426,7 @@ describe("People & access", () => {
     expect(
       within(theoCard).getByTestId("family-member-coverage"),
     ).toHaveTextContent(
-      /^Covers their whole record, apart from records the clinic marks restricted\.$/,
+      /^Covers their whole record, apart from records the clinic marks restricted or very restricted\.$/,
     );
     expect(
       within(theoCard).getByTestId("family-member-access-end"),
@@ -414,7 +442,7 @@ describe("People & access", () => {
     expect(
       within(robertCard).getByTestId("family-member-coverage"),
     ).toHaveTextContent(
-      /^Covers their appointments and where their records come from, apart from appointments the clinic marks restricted\. Leaves out every other kind of record\.$/,
+      /^Covers their appointments and where their records come from, apart from appointments the clinic marks restricted or very restricted\. Leaves out every other kind of record\.$/,
     );
     expect(
       within(robertCard).getByTestId("family-member-access-end"),
@@ -439,7 +467,7 @@ describe("People & access", () => {
     ).toHaveTextContent(/^No end date set$/);
   });
 
-  it("opens a family member's record from its card, switching the header to it and showing its Home, then marks it as the open record on this page, which still names the account owner", async () => {
+  it("opens a family member's record from its card, switching the header to it and showing its Home with focus on its heading, then marks it as the open record on this page, which still names the account owner", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
     await createApproval(medplum, theo);
@@ -459,6 +487,9 @@ describe("People & access", () => {
     expect(screen.getByTestId("patient-switcher")).toHaveAccessibleName(
       "Selected Theo Synthetic · Record you manage. Patient record",
     );
+    await waitFor(() =>
+      expect(screen.getByTestId("home-greeting")).toHaveFocus(),
+    );
 
     await act(() => router.navigate(routes.PEOPLE_AND_ACCESS));
     const theoCard = await findFamilyMember("Theo Synthetic");
@@ -471,6 +502,32 @@ describe("People & access", () => {
     expect(
       within(theoCard).queryByTestId("family-member-open-record"),
     ).not.toBeInTheDocument();
+  });
+
+  it("does not build this page again under the family member's record while their Home opens, so it asks Medplum for nothing more", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    await createApproval(medplum, theo);
+    const search = answerSearches(medplum, {
+      openPatients: [accountPatient, theo],
+    });
+    renderRoutes(medplum);
+    const openRecord = within(
+      await findFamilyMember("Theo Synthetic"),
+    ).getByTestId("family-member-open-record");
+    const countConsentSearches = () =>
+      search.mock.calls.filter(
+        ([resourceType]) => resourceType === RESOURCE_TYPE.CONSENT,
+      ).length;
+    const consentSearchCount = countConsentSearches();
+
+    await user.click(openRecord);
+
+    expect(await screen.findByTestId("home-record-owner")).toHaveTextContent(
+      /^Record you manage · Theo Synthetic$/,
+    );
+    await screen.findByTestId("active-care-plans");
+    expect(countConsentSearches()).toBe(consentSearchCount + 1);
   });
 
   it("tells the account when the clinic declines a request, and to contact the clinic", async () => {
@@ -621,6 +678,80 @@ describe("People & access", () => {
       ).toHaveFocus();
       expect(createResource).not.toHaveBeenCalled();
     });
+
+    it("opens empty again after a request is sent, so the next request starts afresh", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      answerSearches(medplum, { openPatients: [accountPatient] });
+      renderRoutes(medplum);
+      await openDialog(user);
+      await user.click(screen.getByTestId("family-care-relationship-parent"));
+      await fillRequest(user, {
+        firstName: "Robert",
+        lastName: "Synthetic",
+        birthDate: "1950-03-02",
+      });
+      await user.click(screen.getByTestId("family-care-send"));
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId("family-care-dialog"),
+        ).not.toBeInTheDocument(),
+      );
+
+      await openDialog(user);
+
+      expect(
+        screen.getByTestId("family-care-relationship-parent"),
+      ).not.toBeChecked();
+      for (const testIdentifier of [
+        "family-care-first-name",
+        "family-care-last-name",
+        "family-care-birth-date",
+      ]) {
+        expect(screen.getByTestId(testIdentifier)).toHaveValue("");
+      }
+    });
+
+    it.each([
+      ["Pacific/Kiritimati", "2026-03-11"],
+      ["Asia/Tokyo", "2026-03-11"],
+      ["Europe/London", "2026-03-10"],
+      ["America/Chicago", "2026-03-10"],
+      ["Pacific/Honolulu", "2026-03-10"],
+    ])(
+      "accepts today's date in %s, %s, as a date of birth, by the patient's own calendar",
+      async (timeZone, today) => {
+        showDatesInTimeZone(timeZone);
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-03-10T23:30:00Z"));
+        onTestFinished(() => {
+          vi.useRealTimers();
+        });
+        const user = userEvent.setup();
+        const medplum = new MockClient({ profile: HomerSimpson });
+        answerSearches(medplum, { openPatients: [accountPatient] });
+        renderRoutes(medplum);
+        await openDialog(user);
+        await user.click(screen.getByTestId("family-care-relationship-child"));
+        await fillRequest(user, {
+          firstName: "Theo",
+          lastName: "Synthetic",
+          birthDate: today,
+        });
+
+        await user.click(screen.getByTestId("family-care-send"));
+
+        await waitFor(() =>
+          expect(
+            screen.queryByTestId("family-care-dialog"),
+          ).not.toBeInTheDocument(),
+        );
+        const [request] = await listConsents(medplum);
+        expect(request.contained).toEqual([
+          expect.objectContaining({ birthDate: today }),
+        ]);
+      },
+    );
 
     it("refuses a date of birth in the future, and names that are only spaces, moving focus to the first of them", async () => {
       const user = userEvent.setup();
@@ -923,9 +1054,9 @@ describe("People & access", () => {
       screen.getByTestId("family-care-relationship-child").focus();
       await user.keyboard(" ");
       await user.tab();
-      await user.keyboard("Milo");
+      await user.keyboard("Mo");
       await user.tab();
-      await user.keyboard("Synthetic");
+      await user.keyboard("Li");
       await user.tab();
       await user.keyboard("2018-05-01");
       await user.keyboard("{Enter}");
@@ -934,7 +1065,7 @@ describe("People & access", () => {
         within(await screen.findByTestId("family-care-request")).getByTestId(
           "family-care-request-title",
         ),
-      ).toHaveTextContent("Milo Synthetic · Your child");
+      ).toHaveTextContent("Mo Li · Your child");
     });
   });
 
@@ -1047,6 +1178,37 @@ describe("People & access", () => {
     );
   });
 
+  it("asks for the records once when Try again is pressed twice while it asks", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    const answers: SearchAnswers = {
+      openPatients: [accountPatient, theo],
+      failingConsentSearchCount: 1,
+    };
+    const search = answerSearches(medplum, answers);
+    renderRoutes(medplum);
+    const error = await screen.findByTestId("family-members-error");
+    const countConsentSearches = () =>
+      search.mock.calls.filter(
+        ([resourceType]) => resourceType === RESOURCE_TYPE.CONSENT,
+      ).length;
+    const consentSearchCount = countConsentSearches();
+    let release = () => {};
+    answers.heldConsentSearch = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const retry = within(error).getByRole("button", { name: "Try again" });
+    await user.click(retry);
+    await user.click(retry);
+    await act(async () => {
+      release();
+    });
+
+    await findFamilyMember("Theo Synthetic");
+    expect(countConsentSearches()).toBe(consentSearchCount + 1);
+  });
+
   it("keeps the open record and the switcher with its last list when the records cannot be listed on a later visit, with the error and Try again beside it", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
@@ -1093,7 +1255,7 @@ describe("People & access", () => {
   });
 
   it.each([
-    ["the records it can open", { failingPatientSearchCount: 2 }],
+    ["the records it can open", { failingPatientSearchCount: 1 }],
     ["what the clinic approved", { failingConsentSearchCount: 1 }],
   ])(
     "says when %s cannot be loaded, loads them when the patient tries again, and moves focus to the Family members heading",
@@ -1273,7 +1435,7 @@ describe("People & access", () => {
         expect(
           await screen.findByTestId("limited-access-notice"),
         ).toHaveTextContent(
-          "Your access to Robert Synthetic's record covers appointments and where the records come from, apart from appointments the clinic marks restricted. Pages for anything else show nothing from this record.",
+          "Your access to Robert Synthetic's record covers appointments and where the records come from, apart from appointments the clinic marks restricted or very restricted. Pages for anything else show nothing from this record.",
         );
       }
     });
@@ -1358,6 +1520,7 @@ describe("People & access", () => {
       expect(notice).toHaveTextContent(
         "Could not load what your access to Robert Synthetic's record covers.",
       );
+      expect(notice).toHaveAttribute("role", "alert");
       answers.failingConsentSearchCount = 0;
       await user.click(
         within(notice).getByRole("button", { name: "Try again" }),
@@ -1399,6 +1562,7 @@ describe("People & access", () => {
 
       expect(screen.getByTestId("limited-access-notice")).toBe(notice);
       expect(retry).toHaveFocus();
+      expect(retry).toHaveAttribute("aria-busy", "true");
       await act(async () => {
         release();
         await held;
@@ -1409,9 +1573,10 @@ describe("People & access", () => {
       );
       expect(retry).toBeInTheDocument();
       expect(retry).toHaveFocus();
+      expect(retry).not.toHaveAttribute("aria-busy");
     });
 
-    it("moves focus to where the notice was when Try again finds full access, so the notice leaves the page", async () => {
+    it("moves focus to where the notice was and says the access loaded when Try again finds full access, so the notice leaves the page", async () => {
       const user = userEvent.setup();
       const medplum = new MockClient({ profile: HomerSimpson });
       await createApproval(medplum, robert);
@@ -1438,6 +1603,32 @@ describe("People & access", () => {
         ).not.toBeInTheDocument(),
       );
       expect(screen.getByTestId("limited-access-notice-region")).toHaveFocus();
+      const status = screen.getByTestId("limited-access-notice-status");
+      expect(status).toHaveAttribute("role", "status");
+      expect(status).toHaveTextContent(
+        /^Loaded your access to Robert Synthetic's record: full access.$/,
+      );
+    });
+
+    it("loads the notice when the record is opened from the switcher on another page, before People & access has asked for anything", async () => {
+      const user = userEvent.setup();
+      const medplum = new MockClient({ profile: HomerSimpson });
+      await createApproval(medplum, robert, {
+        ...limitedApproval("2030-01-01"),
+      });
+      answerSearches(medplum, { openPatients: [accountPatient, robert] });
+      renderRoutes(medplum, routes.HOME);
+
+      await user.click(await screen.findByTestId("patient-switcher"));
+      await user.click(
+        await screen.findByTestId(`patient-option-${robert.id}`),
+      );
+
+      expect(
+        await screen.findByTestId("limited-access-notice"),
+      ).toHaveTextContent(
+        "Your access to Robert Synthetic's record covers appointments",
+      );
     });
   });
 });

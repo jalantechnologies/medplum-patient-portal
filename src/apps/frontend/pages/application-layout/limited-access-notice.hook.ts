@@ -23,7 +23,7 @@ const NOTICE_BY_ACCESS_LEVEL: Record<
 > = {
   full: () => "",
   limited: (recordName) =>
-    `Your access to ${recordName} covers appointments and where the records come from, apart from appointments the clinic marks restricted. Pages for anything else show nothing from this record.`,
+    `Your access to ${recordName} covers appointments and where the records come from, apart from appointments the clinic marks restricted or very restricted. Pages for anything else show nothing from this record.`,
   unrecorded: (recordName) =>
     `The clinic has not recorded what your access to ${recordName} covers. A page that shows nothing may be one your access leaves out, not an empty record.`,
 };
@@ -67,11 +67,11 @@ const useLimitedAccessNotice = () => {
     }
   }, [isAccountRecord, listConsents]);
 
-  const { focusTargetReference, isRetrying, retryWithFocus } =
-    useFocusAfterRetry<HTMLDivElement>(async () => {
-      const [outcome] = await Promise.allSettled([listConsents()]);
-      return outcome.status === "fulfilled";
-    });
+  const { focusTargetReference, hasRetried, isRetrying, retryWithFocus } =
+    useFocusAfterRetry<HTMLDivElement>(() =>
+      Promise.allSettled([listConsents()]),
+    );
+  const recordName = fullName ? `${fullName}'s record` : "this record";
 
   const noticeState = isAccountRecord
     ? NO_NOTICE
@@ -79,11 +79,17 @@ const useLimitedAccessNotice = () => {
         consents,
         hasAnswer,
         hasFailed: error !== null || isRetrying,
-        recordName: fullName ? `${fullName}'s record` : "this record",
+        recordName,
         selectedPatient,
       });
+  const isAccessLoaded = hasAnswer && !noticeState.notice && !isAccountRecord;
   return {
     ...noticeState,
+    isRetrying,
+    loadedStatus:
+      hasRetried && isAccessLoaded
+        ? `Loaded your access to ${recordName}: full access.`
+        : "",
     noticeReference: focusTargetReference,
     retryConsentList: retryWithFocus,
   };

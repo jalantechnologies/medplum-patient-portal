@@ -7,6 +7,7 @@ import type { FC } from "react";
 import { useRecordOwner } from "../../hooks";
 import ConnectedRecords from "./connected-records";
 import CurrentCare from "./current-care";
+import useHeadingFocus from "./heading-focus.hook";
 import HealthProfileSection from "./health-profile-section";
 import HomeOverview from "./home-overview";
 import useHomeOverview from "./home-overview.hook";
@@ -24,6 +25,8 @@ const Home: FC = () => {
     overviewErrorMessage,
   } = useHomeOverview();
 
+  const headingReference = useHeadingFocus();
+
   const greeting = givenName ? `Hello, ${givenName}` : "Hello";
 
   return (
@@ -37,6 +40,8 @@ const Home: FC = () => {
         {recordOwner}
       </ParagraphSmall>
       <HeadingMedium
+        ref={headingReference}
+        tabIndex={-1}
         as="h1"
         marginTop="0"
         marginBottom="scale900"

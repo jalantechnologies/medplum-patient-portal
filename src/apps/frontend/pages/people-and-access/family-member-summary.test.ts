@@ -128,7 +128,7 @@ describe("summarizeFamilyMembers", () => {
     ).toEqual({
       access: {
         coverage:
-          "Covers their whole record, apart from records the clinic marks restricted.",
+          "Covers their whole record, apart from records the clinic marks restricted or very restricted.",
         level: "full",
         status: "Full access",
       },
@@ -149,7 +149,7 @@ describe("summarizeFamilyMembers", () => {
       ]).access,
     ).toEqual({
       coverage:
-        "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted. Leaves out every other kind of record.",
+        "Covers their appointments and where their records come from, apart from appointments the clinic marks restricted or very restricted. Leaves out every other kind of record.",
       level: "limited",
       status: "Limited access",
     });
@@ -170,6 +170,14 @@ describe("summarizeFamilyMembers", () => {
               uri: "https://fhir.pine-family-clinic.example/policies/guardian",
             },
           ],
+        }),
+      ],
+    ],
+    [
+      "an approval whose policy address is a name every JavaScript object has",
+      [
+        createConsent(createReference(theo), {
+          policy: [{ uri: "constructor" }],
         }),
       ],
     ],
@@ -306,7 +314,11 @@ describe("summarizeFamilyMembers", () => {
     },
     {
       shape: "a reference to a document with no display",
-      source: { sourceReference: { reference: "DocumentReference/synthetic" } },
+      source: {
+        sourceReference: {
+          reference: `${RESOURCE_TYPE.DOCUMENT_REFERENCE}/synthetic`,
+        },
+      },
     },
   ])(
     "says a document is on file with the clinic when the basis is $shape",
@@ -535,7 +547,7 @@ describe("summarizeRequests", () => {
     showDatesInTimeZone("America/Chicago");
     const request = createRequest({ dateTime: "2026-12-08T03:30:00Z" });
 
-    expect(summarizeRequests(account, listedPatients, [request])).toEqual([
+    expect(summarizeRequests(account, listedPatients, [request], NOW)).toEqual([
       {
         identifier: request.id,
         isDeclined: false,
@@ -548,11 +560,42 @@ describe("summarizeRequests", () => {
 
   it("lists a request the clinic declined as declined, so the account is told", () => {
     expect(
-      summarizeRequests(account, listedPatients, [
-        createRequest({ status: CONSENT_STATUS.REJECTED }),
-      ]).map(({ isDeclined, name }) => ({ isDeclined, name })),
+      summarizeRequests(
+        account,
+        listedPatients,
+        [
+          createRequest({
+            status: CONSENT_STATUS.REJECTED,
+            meta: { lastUpdated: "2026-11-10T15:00:00Z" },
+          }),
+        ],
+        NOW,
+      ).map(({ isDeclined, name }) => ({ isDeclined, name })),
     ).toEqual([{ isDeclined: true, name: "Robert Synthetic" }]);
   });
+
+  it.each([
+    ["exactly 30 days before", "2026-11-08T15:00:00Z", ["Robert Synthetic"]],
+    ["more than 30 days before", "2026-11-08T14:59:59.999Z", []],
+    ["at no recorded time", undefined, ["Robert Synthetic"]],
+  ])(
+    "lists a declined request the clinic last changed %s the page opened only while it is recent",
+    (_description, lastUpdated, names) => {
+      expect(
+        summarizeRequests(
+          account,
+          listedPatients,
+          [
+            createRequest({
+              status: CONSENT_STATUS.REJECTED,
+              meta: lastUpdated ? { lastUpdated } : undefined,
+            }),
+          ],
+          NOW,
+        ).map(({ name }) => name),
+      ).toEqual(names);
+    },
+  );
 
   it("keeps an approval on the page as waiting until the person's record opens, and leaves it out once it does", () => {
     const approval = createRequest({
@@ -562,7 +605,7 @@ describe("summarizeRequests", () => {
     });
 
     expect(
-      summarizeRequests(account, listedPatients, [approval]).map(
+      summarizeRequests(account, listedPatients, [approval], NOW).map(
         ({ isDeclined, name, relationship }) => ({
           isDeclined,
           name,
@@ -577,7 +620,7 @@ describe("summarizeRequests", () => {
       },
     ]);
     expect(
-      summarizeRequests(account, [...listedPatients, robert], [approval]),
+      summarizeRequests(account, [...listedPatients, robert], [approval], NOW),
     ).toEqual([]);
   });
 
@@ -597,7 +640,9 @@ describe("summarizeRequests", () => {
       },
     });
 
-    expect(summarizeRequests(account, listedPatients, [refusal])).toEqual([]);
+    expect(summarizeRequests(account, listedPatients, [refusal], NOW)).toEqual(
+      [],
+    );
   });
 
   it.each([
@@ -606,23 +651,33 @@ describe("summarizeRequests", () => {
     CONSENT_STATUS.INACTIVE,
   ])("leaves out a request whose status is %s", (status) => {
     expect(
-      summarizeRequests(account, listedPatients, [createRequest({ status })]),
+      summarizeRequests(
+        account,
+        listedPatients,
+        [createRequest({ status })],
+        NOW,
+      ),
     ).toEqual([]);
   });
 
   it("names the person from the reference when the request holds no description of them, and says nothing of a day it does not have", () => {
     expect(
-      summarizeRequests(account, listedPatients, [
-        createRequest({
-          contained: undefined,
-          patient: { ...createReference(theo), display: "Theo Synthetic" },
-          dateTime: undefined,
-        }),
-        createRequest({
-          contained: undefined,
-          patient: personReference,
-        }),
-      ]).map(({ name, sent }) => ({ name, sent })),
+      summarizeRequests(
+        account,
+        listedPatients,
+        [
+          createRequest({
+            contained: undefined,
+            patient: { ...createReference(theo), display: "Theo Synthetic" },
+            dateTime: undefined,
+          }),
+          createRequest({
+            contained: undefined,
+            patient: personReference,
+          }),
+        ],
+        NOW,
+      ).map(({ name, sent }) => ({ name, sent })),
     ).toEqual([
       { name: "Theo Synthetic", sent: "" },
       { name: "Unnamed person", sent: expect.stringMatching(/^Sent /) },
@@ -642,11 +697,12 @@ describe("summarizeRequests", () => {
       });
 
     expect(
-      summarizeRequests(account, listedPatients, [
-        named("Robert"),
-        named("Ada"),
-        named("Milo"),
-      ]).map(({ name }) => name),
+      summarizeRequests(
+        account,
+        listedPatients,
+        [named("Robert"), named("Ada"), named("Milo")],
+        NOW,
+      ).map(({ name }) => name),
     ).toEqual(["Ada Synthetic", "Milo Synthetic", "Robert Synthetic"]);
   });
 });

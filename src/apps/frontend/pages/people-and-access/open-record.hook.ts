@@ -3,7 +3,7 @@ import type { Patient } from "@medplum/fhirtypes";
 import { startTransition } from "react";
 import { useNavigate } from "react-router";
 
-import routes from "../../constants/routes";
+import routes, { HEADING_FOCUS_STATE } from "../../constants/routes";
 import { usePatientContext } from "../../contexts";
 
 const useOpenRecord = () => {
@@ -11,7 +11,7 @@ const useOpenRecord = () => {
   const navigate = useNavigate();
 
   const openRecord = (patient: WithId<Patient>) => {
-    void navigate(routes.HOME);
+    void navigate(routes.HOME, { state: HEADING_FOCUS_STATE });
     startTransition(() => selectPatient(patient));
   };
 

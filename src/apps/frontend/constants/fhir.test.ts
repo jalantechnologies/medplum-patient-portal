@@ -86,6 +86,19 @@ import {
   SERVICE_REQUEST_STATUS,
 } from "./fhir";
 
+const OTHER_CONSENT_SCOPES = [
+  {
+    system: CODE_SYSTEM.CONSENT_SCOPE,
+    code: "adr",
+    display: "Advanced Care Directive",
+  },
+  {
+    system: CODE_SYSTEM.CONSENT_SCOPE,
+    code: "treatment",
+    display: "Treatment",
+  },
+];
+
 describe("CODE_SYSTEM", () => {
   const terminologyBundle = readJson(
     "fhir/r4/valuesets.json",
@@ -259,6 +272,18 @@ describe("CODE_SYSTEM", () => {
       display: CONSENT_CODING.PRIVACY_CONSENT.display,
     });
   });
+
+  it.each(OTHER_CONSENT_SCOPES)(
+    "names the consent scope $display, used in the policy tests, as FHIR names it",
+    ({ code, display }) => {
+      expect(
+        listHl7CodesAndNames(
+          "fhir/r4/valuesets.json",
+          CODE_SYSTEM.CONSENT_SCOPE,
+        ),
+      ).toContainEqual({ code, display });
+    },
+  );
 
   it("names only diagnostic service sections that HL7 version 2 defines", () => {
     const diagnosticServiceSectionCodes = listHl7Concepts(
@@ -796,6 +821,95 @@ describe("patient access policy", () => {
       }),
     ).toBe(false);
   });
+
+  it.each(OTHER_CONSENT_SCOPES)(
+    "never lets an account search a consent of the scope $display that names it as actor, since only family care requests and the clinic's answers are its to see",
+    (scope) => {
+      const quinnWithHarperPolicy = combinePolicies(
+        fillPolicyFor(quinn),
+        fillFamilyPolicyFor(harper, quinn),
+      );
+
+      expect(
+        listAllowedInteractions(
+          {
+            ...buildRequest(quinn, CONSENT_STATUS.ACTIVE),
+            scope: { coding: [scope] },
+            patient: createReference(harper),
+            contained: undefined,
+          },
+          quinnWithHarperPolicy,
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it.each([
+    {
+      field: "provision.type",
+      changes: (request: Consent): Consent => ({
+        ...request,
+        provision: {
+          ...request.provision,
+          type: CONSENT_PROVISION_TYPE.DENY,
+        },
+      }),
+    },
+    {
+      field: "provision.data",
+      changes: (request: Consent): Consent => ({
+        ...request,
+        provision: {
+          ...request.provision,
+          data: [{ meaning: "related", reference: createReference(harper) }],
+        },
+      }),
+    },
+    {
+      field: "scope, another one",
+      changes: (request: Consent): Consent => ({
+        ...request,
+        scope: { coding: [OTHER_CONSENT_SCOPES[1]] },
+      }),
+    },
+    {
+      field: "scope, a second coding",
+      changes: (request: Consent): Consent => ({
+        ...request,
+        scope: {
+          coding: [CONSENT_CODING.PRIVACY_CONSENT, OTHER_CONSENT_SCOPES[0]],
+        },
+      }),
+    },
+    {
+      field: "category, a second one",
+      changes: (request: Consent): Consent => ({
+        ...request,
+        category: [
+          ...(request.category ?? []),
+          { coding: [{ ...CONSENT_CODING.PATIENT_CONSENT, code: "64292-6" }] },
+        ],
+      }),
+    },
+    {
+      field: "category, another one",
+      changes: (request: Consent): Consent => ({
+        ...request,
+        category: [
+          { coding: [{ ...CONSENT_CODING.PATIENT_CONSENT, code: "64292-6" }] },
+        ],
+      }),
+    },
+  ])(
+    "refuses a family care request that sets its own $field, which the portal never sends",
+    ({ changes }) => {
+      expect(
+        meetsWriteConstraints(
+          changes(buildRequest(quinn, CONSENT_STATUS.PROPOSED)),
+        ),
+      ).toBe(false);
+    },
+  );
 
   const restrictedLabels = Object.values(CONFIDENTIALITY);
 

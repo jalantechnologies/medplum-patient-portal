@@ -29,17 +29,17 @@
     },
     {
       "resourceType": "Consent",
-      "criteria": "Consent?actor=%profile",
+      "criteria": "Consent?actor=%profile&scope=http://terminology.hl7.org/CodeSystem/consentscope|patient-privacy",
       "interaction": ["search"]
     },
     {
       "resourceType": "Consent",
-      "criteria": "Consent?actor=%profile",
+      "criteria": "Consent?actor=%profile&scope=http://terminology.hl7.org/CodeSystem/consentscope|patient-privacy",
       "interaction": ["create"],
       "writeConstraint": [
         {
           "language": "text/fhirpath",
-          "expression": "%after.status = 'proposed' and %after.provision.actor.count() = 1 and %after.provision.provision.exists().not() and %after.patient.reference.startsWith('#') and %after.policy.exists().not() and %after.source.exists().not() and %after.provision.period.exists().not() and %after.identifier.exists().not()"
+          "expression": "%after.status = 'proposed' and %after.provision.actor.count() = 1 and %after.provision.provision.exists().not() and %after.patient.reference.startsWith('#') and %after.policy.exists().not() and %after.source.exists().not() and %after.provision.period.exists().not() and %after.identifier.exists().not() and %after.provision.type.exists().not() and %after.provision.data.exists().not() and %after.scope.coding.count() = 1 and %after.scope.coding.all(system = 'http://terminology.hl7.org/CodeSystem/consentscope' and code = 'patient-privacy') and %after.category.count() = 1 and %after.category.coding.count() = 1 and %after.category.coding.all(system = 'http://loinc.org' and code = '59284-0')"
         }
       ]
     },
