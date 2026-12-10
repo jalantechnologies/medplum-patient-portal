@@ -4,6 +4,7 @@ import { StyledDivider } from "baseui/divider";
 import { HeadingMedium, ParagraphSmall } from "baseui/typography";
 import type { FC } from "react";
 
+import { BookAppointmentLink } from "../../components";
 import { useRecordOwner } from "../../hooks";
 import ConnectedRecords from "./connected-records";
 import CurrentCare from "./current-care";
@@ -15,6 +16,7 @@ import useHomeOverview from "./home-overview.hook";
 const Home: FC = () => {
   const {
     accountOwner: { givenName },
+    isAccountRecord,
     recordOwner,
   } = useRecordOwner();
   const {
@@ -39,16 +41,25 @@ const Home: FC = () => {
       >
         {recordOwner}
       </ParagraphSmall>
-      <HeadingMedium
-        ref={headingReference}
-        tabIndex={-1}
-        as="h1"
-        marginTop="0"
+      <Block
+        display="flex"
+        flexWrap
+        alignItems="center"
+        justifyContent="space-between"
+        gridGap="scale600"
         marginBottom="scale900"
-        data-testid="home-greeting"
       >
-        {greeting}
-      </HeadingMedium>
+        <HeadingMedium
+          ref={headingReference}
+          tabIndex={-1}
+          as="h1"
+          margin="0"
+          data-testid="home-greeting"
+        >
+          {greeting}
+        </HeadingMedium>
+        {isAccountRecord ? <BookAppointmentLink /> : null}
+      </Block>
       {overviewErrorMessage ? (
         <Block role="alert" data-testid="home-overview-error">
           <Banner

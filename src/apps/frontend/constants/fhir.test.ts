@@ -24,6 +24,7 @@ import type {
   Consent,
   DiagnosticReport,
   Goal,
+  HealthcareService,
   Immunization,
   List,
   Location,
@@ -35,7 +36,9 @@ import type {
   Procedure,
   Reference,
   Resource,
+  Schedule,
   ServiceRequest,
+  Slot,
 } from "@medplum/fhirtypes";
 import { describe, expect, it } from "vitest";
 
@@ -84,6 +87,7 @@ import {
   SEARCH_PARAMETER,
   SERVICE_REQUEST_INTENT,
   SERVICE_REQUEST_STATUS,
+  SLOT_STATUS,
 } from "./fhir";
 
 const OTHER_CONSENT_SCOPES = [
@@ -455,9 +459,25 @@ describe("patient access policy", () => {
       satisfiedAccessPolicy(record, interaction, accessPolicy),
     );
 
-  const policyResourceTypes = patientAccessPolicy.resource.map(
-    (policyResource) => policyResource.resourceType,
-  );
+  const policyResourceTypes = [
+    ...new Set(
+      patientAccessPolicy.resource.map(
+        (policyResource) => policyResource.resourceType,
+      ),
+    ),
+  ];
+
+  const bookingResourceTypes: string[] = [
+    RESOURCE_TYPE.HEALTHCARE_SERVICE,
+    RESOURCE_TYPE.SCHEDULE,
+    RESOURCE_TYPE.SLOT,
+  ];
+
+  const listOwnRecordInteractions = (resourceType: string) =>
+    (resourceType === RESOURCE_TYPE.APPOINTMENT
+      ? [AccessPolicyInteraction.CREATE, AccessPolicyInteraction.SEARCH]
+      : [AccessPolicyInteraction.SEARCH]
+    ).toSorted();
 
   const resourceTypesAboutNoPatient: string[] = [
     RESOURCE_TYPE.LOCATION,
@@ -466,6 +486,7 @@ describe("patient access policy", () => {
   ];
   const resourceTypesCheckedApart: string[] = [
     ...resourceTypesAboutNoPatient,
+    ...bookingResourceTypes,
     RESOURCE_TYPE.CONSENT,
     RESOURCE_TYPE.PATIENT,
   ];
@@ -475,8 +496,9 @@ describe("patient access policy", () => {
 
   it("asks when records were last received from every record type a patient may search, by the parameter the policy limits it with", () => {
     const recordCriteria = patientAccessPolicy.resource.flatMap(
-      ({ criteria, resourceType }) =>
+      ({ criteria, interaction, resourceType }) =>
         criteria &&
+        interaction.includes(AccessPolicyInteraction.SEARCH) &&
         resourceType !== RESOURCE_TYPE.CONSENT &&
         resourceType !== RESOURCE_TYPE.LIST &&
         resourceType !== RESOURCE_TYPE.PATIENT
@@ -498,7 +520,7 @@ describe("patient access policy", () => {
         ...Object.keys(buildRecordAbout),
         ...resourceTypesCheckedApart,
       ].toSorted(),
-    ).toEqual([...new Set(policyResourceTypes)].toSorted());
+    ).toEqual(policyResourceTypes.toSorted());
   });
 
   it("lets every patient only read a medicine or one of its versions, which are about no patient, so no patient can search for the medicines another patient takes", () => {
@@ -581,14 +603,18 @@ describe("patient access policy", () => {
         fillFamilyPolicyFor(harper, quinn),
       );
 
-      for (const patient of [quinn, harper]) {
-        expect(
-          listAllowedInteractions(
-            buildRecordAbout[resourceType](createReference(patient)),
-            quinnWithHarperPolicy,
-          ),
-        ).toEqual([AccessPolicyInteraction.SEARCH]);
-      }
+      expect(
+        listAllowedInteractions(
+          buildRecordAbout[resourceType](createReference(quinn)),
+          quinnWithHarperPolicy,
+        ).toSorted(),
+      ).toEqual(listOwnRecordInteractions(resourceType));
+      expect(
+        listAllowedInteractions(
+          buildRecordAbout[resourceType](createReference(harper)),
+          quinnWithHarperPolicy,
+        ),
+      ).toEqual([AccessPolicyInteraction.SEARCH]);
       expect(
         listAllowedInteractions(
           buildRecordAbout[resourceType](createReference(rowan)),
@@ -609,9 +635,9 @@ describe("patient access policy", () => {
         createReference(harper),
       );
 
-      expect(listAllowedInteractions(quinnRecord, quinnPolicy)).toEqual([
-        AccessPolicyInteraction.SEARCH,
-      ]);
+      expect(
+        listAllowedInteractions(quinnRecord, quinnPolicy).toSorted(),
+      ).toEqual(listOwnRecordInteractions(resourceType));
       expect(listAllowedInteractions(harperRecord, quinnPolicy)).toEqual([]);
     },
   );
@@ -704,6 +730,137 @@ describe("patient access policy", () => {
     );
     expect(listAllowedInteractions(quinn, quinnWithHarperPolicy)).toContain(
       AccessPolicyInteraction.READ,
+    );
+  });
+
+  const clinician = getReferenceString({
+    resourceType: RESOURCE_TYPE.PRACTITIONER,
+    id: "mira",
+  });
+  const clinicianSchedule = getReferenceString({
+    resourceType: RESOURCE_TYPE.SCHEDULE,
+    id: "mira-schedule",
+  });
+  const bookedTime = getReferenceString({
+    resourceType: RESOURCE_TYPE.SLOT,
+    id: "booked-time",
+  });
+
+  const buildSlot = (status: Slot["status"]): Slot => ({
+    resourceType: RESOURCE_TYPE.SLOT,
+    schedule: { reference: clinicianSchedule },
+    status,
+    start: "2026-12-14T15:00:00.000Z",
+    end: "2026-12-14T15:30:00.000Z",
+  });
+
+  const buildBooking = (...patients: WithId<Patient>[]): Appointment => ({
+    resourceType: RESOURCE_TYPE.APPOINTMENT,
+    status: APPOINTMENT_STATUS.BOOKED,
+    start: "2026-12-14T15:00:00.000Z",
+    end: "2026-12-14T15:30:00.000Z",
+    slot: [{ reference: bookedTime }],
+    participant: [
+      {
+        actor: { reference: clinician },
+        status: APPOINTMENT_PARTICIPANT_STATUS.NEEDS_ACTION,
+      },
+      ...patients.map((patient) => ({
+        actor: createReference(patient),
+        status: APPOINTMENT_PARTICIPANT_STATUS.ACCEPTED,
+      })),
+    ],
+  });
+
+  it("lets every patient read and search the clinics' schedules and kinds of visit, which are about no patient", () => {
+    const schedule: Schedule = {
+      resourceType: RESOURCE_TYPE.SCHEDULE,
+      active: true,
+      actor: [{ reference: clinician }],
+    };
+    const service: HealthcareService = {
+      resourceType: RESOURCE_TYPE.HEALTHCARE_SERVICE,
+      active: true,
+      name: "Skin concern",
+    };
+
+    for (const patient of [quinn, harper]) {
+      for (const resource of [schedule, service]) {
+        expect(
+          listAllowedInteractions(resource, fillPolicyFor(patient)).toSorted(),
+        ).toEqual(
+          [
+            AccessPolicyInteraction.READ,
+            AccessPolicyInteraction.SEARCH,
+          ].toSorted(),
+        );
+      }
+    }
+  });
+
+  it("lets every patient read and search booked and blocked times, and create one only as busy, as Medplum's booking does", () => {
+    const quinnPolicy = fillPolicyFor(quinn);
+
+    expect(
+      listAllowedInteractions(
+        buildSlot(SLOT_STATUS.BUSY),
+        quinnPolicy,
+      ).toSorted(),
+    ).toEqual(
+      [
+        AccessPolicyInteraction.CREATE,
+        AccessPolicyInteraction.READ,
+        AccessPolicyInteraction.SEARCH,
+      ].toSorted(),
+    );
+    expect(meetsWriteConstraints(buildSlot(SLOT_STATUS.BUSY))).toBe(true);
+    for (const status of [
+      SLOT_STATUS.BUSY_TENTATIVE,
+      SLOT_STATUS.BUSY_UNAVAILABLE,
+      SLOT_STATUS.ENTERED_IN_ERROR,
+      SLOT_STATUS.FREE,
+    ]) {
+      expect(
+        listAllowedInteractions(buildSlot(status), quinnPolicy).toSorted(),
+      ).toEqual(
+        [
+          AccessPolicyInteraction.READ,
+          AccessPolicyInteraction.SEARCH,
+        ].toSorted(),
+      );
+      expect(meetsWriteConstraints(buildSlot(status))).toBe(false);
+    }
+  });
+
+  it("lets a patient book a visit only for themselves, booked, on a slot, and never for a dependent or anyone else", () => {
+    const quinnWithHarperPolicy = combinePolicies(
+      fillPolicyFor(quinn),
+      fillFamilyPolicyFor(harper, quinn),
+    );
+
+    expect(
+      listAllowedInteractions(buildBooking(quinn), quinnWithHarperPolicy),
+    ).toContain(AccessPolicyInteraction.CREATE);
+    expect(meetsWriteConstraints(buildBooking(quinn))).toBe(true);
+    for (const patient of [harper, rowan]) {
+      expect(
+        listAllowedInteractions(buildBooking(patient), quinnWithHarperPolicy),
+      ).not.toContain(AccessPolicyInteraction.CREATE);
+    }
+    expect(meetsWriteConstraints(buildBooking(quinn, harper))).toBe(false);
+    expect(meetsWriteConstraints(buildBooking())).toBe(false);
+    expect(
+      meetsWriteConstraints({ ...buildBooking(quinn), slot: undefined }),
+    ).toBe(false);
+  });
+
+  it.each(
+    Object.values(APPOINTMENT_STATUS).filter(
+      (status) => status !== APPOINTMENT_STATUS.BOOKED,
+    ),
+  )("refuses a visit a patient creates as %s", (status) => {
+    expect(meetsWriteConstraints({ ...buildBooking(quinn), status })).toBe(
+      false,
     );
   });
 
@@ -927,7 +1084,7 @@ describe("patient access policy", () => {
       fillFamilyPolicyFor(harper, quinn),
     );
 
-    it("grants every resource type the portal's policy grants, apart from family care requests", () => {
+    it("grants every resource type the portal's policy grants, apart from family care requests and booking", () => {
       expect(
         [
           ...new Set(
@@ -935,8 +1092,12 @@ describe("patient access policy", () => {
           ),
         ].toSorted(),
       ).toEqual(
-        [...new Set(policyResourceTypes)]
-          .filter((resourceType) => resourceType !== RESOURCE_TYPE.CONSENT)
+        policyResourceTypes
+          .filter(
+            (resourceType) =>
+              resourceType !== RESOURCE_TYPE.CONSENT &&
+              !bookingResourceTypes.includes(resourceType),
+          )
           .toSorted(),
       );
     });
@@ -964,8 +1125,8 @@ describe("patient access policy", () => {
               label,
             ),
             quinnWithHarperPolicy,
-          ),
-        ).toEqual([AccessPolicyInteraction.SEARCH]);
+          ).toSorted(),
+        ).toEqual(listOwnRecordInteractions(resourceType));
       },
     );
   });
@@ -1015,8 +1176,8 @@ describe("patient access policy", () => {
               label,
             ),
             quinnWithLimitedHarperPolicy,
-          ),
-        ).toEqual([AccessPolicyInteraction.SEARCH]);
+          ).toSorted(),
+        ).toEqual(listOwnRecordInteractions(RESOURCE_TYPE.APPOINTMENT));
       },
     );
 

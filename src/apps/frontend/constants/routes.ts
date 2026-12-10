@@ -1,5 +1,6 @@
 const routes = {
   APPOINTMENTS: "/appointments",
+  BOOK_APPOINTMENT: "/book-appointment",
   CARE_PLANS: "/care-plans",
   HEALTH_PROFILE: "/health-profile",
   HEALTH_RECORDS: "/health-records",

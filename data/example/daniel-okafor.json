@@ -175,6 +175,95 @@
       }
     },
     {
+      "fullUrl": "urn:uuid:f1191145-d77b-4571-9953-04680972506e",
+      "resource": {
+        "resourceType": "HealthcareService",
+        "meta": { "source": "https://fhir.westside-primary-care.example" },
+        "extension": [
+          {
+            "url": "https://medplum.com/fhir/StructureDefinition/SchedulingParameters",
+            "extension": [
+              {
+                "url": "duration",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              {
+                "url": "alignmentInterval",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              { "url": "timezone", "valueCode": "America/Chicago" }
+            ]
+          }
+        ],
+        "identifier": [
+          {
+            "system": "https://fhir.westside-primary-care.example/HealthcareService",
+            "value": "general-consultation"
+          }
+        ],
+        "active": true,
+        "providedBy": {
+          "reference": "urn:uuid:90c1b68f-9261-5470-ac7e-4cd531729aca",
+          "display": "Westside Primary Care"
+        },
+        "location": [
+          {
+            "reference": "urn:uuid:b906e729-cc59-5505-80d0-6766d3b95944",
+            "display": "Westside Primary Care"
+          }
+        ],
+        "name": "General consultation",
+        "availableTime": [
+          {
+            "daysOfWeek": ["mon", "tue", "wed", "thu", "fri"],
+            "availableStartTime": "09:00:00",
+            "availableEndTime": "17:00:00"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "HealthcareService?identifier=https://fhir.westside-primary-care.example/HealthcareService|general-consultation"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:3ccf3060-8934-4472-8fcc-cc769a0b65b5",
+      "resource": {
+        "resourceType": "Schedule",
+        "meta": { "source": "https://fhir.westside-primary-care.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.westside-primary-care.example/Schedule",
+            "value": "owen-brooks"
+          }
+        ],
+        "active": true,
+        "serviceType": [
+          {
+            "extension": [
+              {
+                "url": "https://medplum.com/fhir/service-type-reference",
+                "valueReference": {
+                  "reference": "urn:uuid:f1191145-d77b-4571-9953-04680972506e",
+                  "display": "General consultation"
+                }
+              }
+            ]
+          }
+        ],
+        "actor": [
+          {
+            "reference": "urn:uuid:75f82a4b-be5e-573c-85b1-420b19312dec",
+            "display": "Dr. Owen Brooks"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Schedule?identifier=https://fhir.westside-primary-care.example/Schedule|owen-brooks"
+      }
+    },
+    {
       "fullUrl": "urn:uuid:541fb060-d8dc-5369-b523-03a8333efbea",
       "resource": {
         "resourceType": "Patient",

@@ -774,12 +774,13 @@ describe("Home", () => {
     );
   });
 
-  it("says when the portal last received any of the patient's records, in their time zone, and not another patient's", async () => {
+  it("says when the portal last received any of the patient's records, in their time zone, and not another patient's or a visit the patient booked", async () => {
     receiveRecordsAt(RECEIVED_AT);
     showDatesInChicago();
     const medplum = new MockClient({ profile: HomerSimpson });
     await medplum.createResource<Condition>({
       resourceType: RESOURCE_TYPE.CONDITION,
+      meta: { source: oakDermatology.address },
       subject: createReference(HomerSimpson),
       code: { text: "Eczema" },
     });
@@ -788,12 +789,20 @@ describe("Home", () => {
       resourceType: RESOURCE_TYPE.MEDICATION_REQUEST,
       status: MEDICATION_REQUEST_STATUS.ACTIVE,
       intent: MEDICATION_REQUEST_INTENT.ORDER,
+      meta: { source: oakDermatology.address },
       subject: createReference(HomerSimpson),
       medicationCodeableConcept: { text: "Triamcinolone 0.1% cream" },
     });
+    vi.setSystemTime("2026-11-02T15:00:00.000Z");
+    await createAppointment(
+      medplum,
+      APPOINTMENT_STATUS.BOOKED,
+      new Date("2026-11-20T15:00:00.000Z"),
+    );
     vi.setSystemTime("2026-11-05T12:00:00.000Z");
     await medplum.createResource<Condition>({
       resourceType: RESOURCE_TYPE.CONDITION,
+      meta: { source: oakDermatology.address },
       subject: {
         reference: getReferenceString({
           resourceType: RESOURCE_TYPE.PATIENT,
@@ -849,6 +858,11 @@ describe("Home", () => {
       ].map(([resourceType, code]) => ({
         count: 1,
         filters: [
+          {
+            code: SEARCH_PARAMETER.SOURCE,
+            operator: Operator.MISSING,
+            value: String(false),
+          },
           {
             code,
             operator: Operator.EQUALS,

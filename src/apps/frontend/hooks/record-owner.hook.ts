@@ -102,6 +102,7 @@ const useRecordOwner = () => {
     accountOwner: nameAccountOwner(accountPatient),
     fullName: formatNameInUse(selectedPatient.name ?? []),
     healthProfileHeading,
+    isAccountRecord: selectedPatient.id === accountPatient.id,
     listRecordChoices: () =>
       [
         accountPatient,

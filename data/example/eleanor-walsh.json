@@ -239,6 +239,247 @@
       }
     },
     {
+      "fullUrl": "urn:uuid:9827ef35-d325-463e-9896-f1709327f58e",
+      "resource": {
+        "resourceType": "HealthcareService",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "extension": [
+          {
+            "url": "https://medplum.com/fhir/StructureDefinition/SchedulingParameters",
+            "extension": [
+              {
+                "url": "duration",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              {
+                "url": "alignmentInterval",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              { "url": "timezone", "valueCode": "America/Chicago" }
+            ]
+          }
+        ],
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/HealthcareService",
+            "value": "skin-concern"
+          }
+        ],
+        "active": true,
+        "providedBy": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        },
+        "location": [
+          {
+            "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+            "display": "Oak Dermatology"
+          }
+        ],
+        "name": "Skin concern",
+        "availableTime": [
+          {
+            "daysOfWeek": ["mon", "tue", "wed", "thu", "fri"],
+            "availableStartTime": "09:00:00",
+            "availableEndTime": "17:00:00"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "HealthcareService?identifier=https://fhir.oak-dermatology.example/HealthcareService|skin-concern"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:2d3a806b-2852-44f6-850b-6a98bb48b2fb",
+      "resource": {
+        "resourceType": "HealthcareService",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "extension": [
+          {
+            "url": "https://medplum.com/fhir/StructureDefinition/SchedulingParameters",
+            "extension": [
+              {
+                "url": "duration",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              {
+                "url": "alignmentInterval",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              { "url": "timezone", "valueCode": "America/Chicago" }
+            ]
+          }
+        ],
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/HealthcareService",
+            "value": "follow-up-review"
+          }
+        ],
+        "active": true,
+        "providedBy": {
+          "reference": "urn:uuid:bc2dd428-5677-41fb-9cf5-fb3ac6b39ff4",
+          "display": "Oak Dermatology"
+        },
+        "location": [
+          {
+            "reference": "urn:uuid:4c0e5a51-7d0b-4b8e-9f2d-6a1c3e8b5f01",
+            "display": "Oak Dermatology"
+          }
+        ],
+        "name": "Follow-up review",
+        "availableTime": [
+          {
+            "daysOfWeek": ["mon", "tue", "wed", "thu", "fri"],
+            "availableStartTime": "09:00:00",
+            "availableEndTime": "17:00:00"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "HealthcareService?identifier=https://fhir.oak-dermatology.example/HealthcareService|follow-up-review"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:5d3e9eac-e38b-4b83-b9c3-86a9e02d1207",
+      "resource": {
+        "resourceType": "Schedule",
+        "meta": { "source": "https://fhir.oak-dermatology.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.oak-dermatology.example/Schedule",
+            "value": "mira-chen"
+          }
+        ],
+        "active": true,
+        "serviceType": [
+          {
+            "extension": [
+              {
+                "url": "https://medplum.com/fhir/service-type-reference",
+                "valueReference": {
+                  "reference": "urn:uuid:9827ef35-d325-463e-9896-f1709327f58e",
+                  "display": "Skin concern"
+                }
+              }
+            ]
+          },
+          {
+            "extension": [
+              {
+                "url": "https://medplum.com/fhir/service-type-reference",
+                "valueReference": {
+                  "reference": "urn:uuid:2d3a806b-2852-44f6-850b-6a98bb48b2fb",
+                  "display": "Follow-up review"
+                }
+              }
+            ]
+          }
+        ],
+        "actor": [
+          {
+            "reference": "urn:uuid:1d89bf3c-dd6a-4845-a0e4-308b3df8a82e",
+            "display": "Dr. Mira Chen"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Schedule?identifier=https://fhir.oak-dermatology.example/Schedule|mira-chen"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:5970e243-5351-43e3-8c45-1a8a705a34f3",
+      "resource": {
+        "resourceType": "HealthcareService",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "extension": [
+          {
+            "url": "https://medplum.com/fhir/StructureDefinition/SchedulingParameters",
+            "extension": [
+              {
+                "url": "duration",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              {
+                "url": "alignmentInterval",
+                "valueDuration": { "value": 30, "unit": "min" }
+              },
+              { "url": "timezone", "valueCode": "America/Chicago" }
+            ]
+          }
+        ],
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/HealthcareService",
+            "value": "dental-checkup"
+          }
+        ],
+        "active": true,
+        "providedBy": {
+          "reference": "urn:uuid:8f3744a9-2c33-41f2-b892-5023a6fd2bb3",
+          "display": "Maple Dental"
+        },
+        "location": [
+          {
+            "reference": "urn:uuid:d1a6f3c8-5b2e-4d97-8c40-7e9b1a2f6c03",
+            "display": "Maple Dental"
+          }
+        ],
+        "name": "Dental checkup",
+        "availableTime": [
+          {
+            "daysOfWeek": ["mon", "tue", "wed", "thu", "fri"],
+            "availableStartTime": "09:00:00",
+            "availableEndTime": "17:00:00"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "HealthcareService?identifier=https://fhir.maple-dental.example/HealthcareService|dental-checkup"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:b64cc5a9-dfcc-4a07-9c00-78b40a83cd7e",
+      "resource": {
+        "resourceType": "Schedule",
+        "meta": { "source": "https://fhir.maple-dental.example" },
+        "identifier": [
+          {
+            "system": "https://fhir.maple-dental.example/Schedule",
+            "value": "lena-park"
+          }
+        ],
+        "active": true,
+        "serviceType": [
+          {
+            "extension": [
+              {
+                "url": "https://medplum.com/fhir/service-type-reference",
+                "valueReference": {
+                  "reference": "urn:uuid:5970e243-5351-43e3-8c45-1a8a705a34f3",
+                  "display": "Dental checkup"
+                }
+              }
+            ]
+          }
+        ],
+        "actor": [
+          {
+            "reference": "urn:uuid:486030a0-1d21-412d-9725-f8b32b87f835",
+            "display": "Dr. Lena Park"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Schedule?identifier=https://fhir.maple-dental.example/Schedule|lena-park"
+      }
+    },
+    {
       "fullUrl": "urn:uuid:2d5839cd-8a6b-4df9-adb3-ef949c2c2262",
       "resource": {
         "resourceType": "Patient",

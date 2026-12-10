@@ -98,6 +98,11 @@ export default class RecordSourceService extends MedplumService {
             operator: Operator.EQUALS,
             value: patientReference,
           },
+          {
+            code: SEARCH_PARAMETER.SOURCE,
+            operator: Operator.MISSING,
+            value: String(false),
+          },
         ],
       }),
     );

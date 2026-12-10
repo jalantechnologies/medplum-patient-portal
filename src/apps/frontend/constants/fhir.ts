@@ -30,6 +30,7 @@ import type {
   ResourceType,
   SearchParameter,
   ServiceRequest,
+  Slot,
   TimingRepeat,
   User,
 } from "@medplum/fhirtypes";
@@ -46,6 +47,7 @@ export const RESOURCE_TYPE = {
   DIAGNOSTIC_REPORT: "DiagnosticReport",
   DOCUMENT_REFERENCE: "DocumentReference",
   GOAL: "Goal",
+  HEALTHCARE_SERVICE: "HealthcareService",
   IMMUNIZATION: "Immunization",
   LIST: "List",
   LOCATION: "Location",
@@ -53,6 +55,7 @@ export const RESOURCE_TYPE = {
   MEDICATION_REQUEST: "MedicationRequest",
   OBSERVATION: "Observation",
   ORGANIZATION: "Organization",
+  PARAMETERS: "Parameters",
   PATIENT: "Patient",
   PRACTITIONER: "Practitioner",
   PRACTITIONER_ROLE: "PractitionerRole",
@@ -61,7 +64,9 @@ export const RESOURCE_TYPE = {
   PROJECT_MEMBERSHIP: "ProjectMembership",
   QUESTIONNAIRE_RESPONSE: "QuestionnaireResponse",
   RELATED_PERSON: "RelatedPerson",
+  SCHEDULE: "Schedule",
   SERVICE_REQUEST: "ServiceRequest",
+  SLOT: "Slot",
   USER: "User",
 } as const satisfies Record<string, ResourceType>;
 
@@ -84,6 +89,14 @@ export const APPOINTMENT_PARTICIPANT_STATUS = {
   NEEDS_ACTION: "needs-action",
   TENTATIVE: "tentative",
 } as const satisfies Record<string, AppointmentParticipant["status"]>;
+
+export const SLOT_STATUS = {
+  BUSY: "busy",
+  BUSY_TENTATIVE: "busy-tentative",
+  BUSY_UNAVAILABLE: "busy-unavailable",
+  ENTERED_IN_ERROR: "entered-in-error",
+  FREE: "free",
+} as const satisfies Record<string, Slot["status"]>;
 
 export const CARE_PLAN_INTENT = {
   OPTION: "option",
@@ -563,6 +576,7 @@ export const HUMAN_NAME_USE = {
 } as const satisfies Record<string, HumanName["use"]>;
 
 export const SEARCH_PARAMETER = {
+  ACTIVE: "active",
   ACTOR: "actor",
   AUTHORED: "authored",
   AUTHORED_ON: "authoredon",
@@ -580,6 +594,7 @@ export const SEARCH_PARAMETER = {
   LOCATION: "location",
   MEDICATION: "medication",
   NAME: "name",
+  ORGANIZATION: "organization",
   PATIENT: "patient",
   PROFILE: "profile",
   PROJECT: "project",
@@ -710,6 +725,23 @@ export const USER_MULTI_FACTOR_AUTHENTICATION_METHOD = {
   EMAIL: "email",
   TOTP: "totp",
 } as const satisfies Record<string, NonNullable<User["mfaMethod"]>[number]>;
+
+export const SCHEDULING_OPERATION = {
+  BOOK: "$book",
+  FIND: "$find",
+} as const;
+
+export const FIND_PARAMETER = {
+  COUNT: "_count",
+  END: "end",
+  SCHEDULE: "schedule",
+  SERVICE_TYPE_REFERENCE: "service-type-reference",
+  START: "start",
+} as const;
+
+export const BOOK_PARAMETER = {
+  APPOINTMENT: "appointment",
+} as const;
 
 export const CONTAINED_REFERENCE_PREFIX = "#";
 

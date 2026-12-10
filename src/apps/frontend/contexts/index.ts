@@ -12,6 +12,7 @@ import {
   AuthenticationContext,
   useAuthenticationContext,
 } from "./authentication.context";
+import { BookingContext, useBookingContext } from "./booking.context";
 import {
   CarePlanContext,
   CarePlanListContext,
@@ -50,6 +51,7 @@ import {
 } from "./service-request.context";
 
 export {
+  BookingContext,
   AllergyIntoleranceContext,
   AppointmentContext,
   AppointmentListContext,
@@ -72,6 +74,7 @@ export {
   useAppointmentContext,
   useAppointmentListContext,
   useAuthenticationContext,
+  useBookingContext,
   useCarePlanContext,
   useCarePlanListContext,
   useCareTeamContext,

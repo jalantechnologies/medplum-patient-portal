@@ -1,6 +1,7 @@
 import AllergyIntoleranceService from "./allergy-intolerance/allergy-intolerance.service";
 import AppointmentService from "./appointment/appointment.service";
 import AuthenticationService from "./authentication/authentication.service";
+import BookingService from "./booking/booking.service";
 import CarePlanService from "./care-plan/care-plan.service";
 import CareTeamService from "./care-team/care-team.service";
 import ConditionService from "./condition/condition.service";
@@ -20,6 +21,7 @@ export {
   AllergyIntoleranceService,
   AppointmentService,
   AuthenticationService,
+  BookingService,
   CarePlanService,
   CareTeamService,
   ConditionService,

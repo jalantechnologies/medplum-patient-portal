@@ -4,6 +4,7 @@ import {
   ApplicationError,
   ApplicationLayout,
   Appointments,
+  BookAppointment,
   CarePlans,
   HealthProfile,
   HealthRecords,
@@ -21,6 +22,7 @@ import {
   AllergyIntoleranceProvider,
   AppointmentListProvider,
   AppointmentProvider,
+  BookingProvider,
   CarePlanListProvider,
   CarePlanProvider,
   CareTeamProvider,
@@ -124,6 +126,14 @@ export const routeObjects = [
                       <AppointmentListProvider>
                         <Appointments />
                       </AppointmentListProvider>
+                    ),
+                  },
+                  {
+                    path: routes.BOOK_APPOINTMENT,
+                    element: (
+                      <BookingProvider>
+                        <BookAppointment />
+                      </BookingProvider>
                     ),
                   },
                   {

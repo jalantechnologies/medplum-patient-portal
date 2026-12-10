@@ -30,7 +30,7 @@ Source: Medplum's [planning steps](https://www.medplum.com/ai/planning.md) and [
 - A visit an address names that is not on the open tab, or not under the chosen source, opens nothing.
 - A clinician the visit names by a reference with no name (`display`), to a record outside the visit, is not named on the card or in the dialog. Reading those clinicians, through `_include=Appointment:practitioner` and `read` on `Practitioner` in the access policy, is left for later.
 - A place's address can be read by any patient who knows its identifier, which shows where a clinic is, not who visits it.
-- Booking ([#33](https://github.com/jalantechnologies/medplum-patient-portal/issues/33)) and Booking assistance ([#39](https://github.com/jalantechnologies/medplum-patient-portal/issues/39)) add to this page later.
+- Booking, which opens from this page's "Book appointment", is set out in [decision 0026](0026-booking-through-medplum-scheduling.md). Booking assistance ([#39](https://github.com/jalantechnologies/medplum-patient-portal/issues/39)) adds to this page later.
 
 ## Alternatives considered
 
