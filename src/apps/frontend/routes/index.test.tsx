@@ -10,6 +10,7 @@ import type { Bundle, Dosage, Patient } from "@medplum/fhirtypes";
 import { DrAliceSmith, HomerSimpson, MockClient } from "@medplum/mock";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { LightTheme } from "baseui";
 import { createMemoryRouter, type InitialEntry } from "react-router";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -120,6 +121,43 @@ const getNavigationLink = (container: HTMLElement, path: string) => {
     .filter((element) => element.getAttribute("href") === path);
   expect(link).toBeDefined();
   return link;
+};
+
+const expectAccountAtFoot = (container: HTMLElement) => {
+  const navigation = within(container).getByTestId("sidebar-navigation");
+  const sidebarContent = within(container).getByTestId("sidebar-content");
+  const accountSpace = within(container).getByTestId("sidebar-account-space");
+  const accountSummary = within(container).getByTestId("account-summary");
+  expect(accountSummary).toContainElement(
+    within(container).getByTestId("account-name"),
+  );
+  expect(accountSummary).toContainElement(
+    within(container).getByTestId("sign-out"),
+  );
+  expect(accountSpace).toContainElement(accountSummary);
+  expect(accountSpace).not.toContainElement(navigation);
+  expect(sidebarContent).toContainElement(navigation);
+  expect(sidebarContent).toContainElement(accountSpace);
+  expect(
+    navigation.compareDocumentPosition(accountSpace) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(getComputedStyle(accountSummary)).toMatchObject({
+    position: "sticky",
+    bottom: LightTheme.sizing.scale800,
+  });
+  expect(getComputedStyle(accountSummary).marginTop).not.toBe("auto");
+  expect(getComputedStyle(accountSpace)).toMatchObject({
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "flex-end",
+    flexGrow: "1",
+  });
+  expect(getComputedStyle(sidebarContent)).toMatchObject({
+    display: "flex",
+    flexDirection: "column",
+    minHeight: "100%",
+  });
 };
 
 const openNavigationDrawer = async (
@@ -732,6 +770,21 @@ describe("ApplicationRoutes", () => {
       "Homer Simpson",
     );
   });
+
+  it.each([
+    ["a short page, Care plans with no plans", routes.CARE_PLANS, "care-plans"],
+    ["a long page, Home", routes.HOME, "home"],
+  ])(
+    "applies the rules that place the account and Sign out at the foot of the sidebar, after the links, and stick them to the bottom of the window, on %s",
+    async (_, path, pageTestIdentifier) => {
+      renderRoutes(new MockClient({ profile: HomerSimpson }), path);
+
+      await screen.findByTestId(pageTestIdentifier);
+      const sidebar = screen.getByTestId("sidebar");
+
+      expectAccountAtFoot(sidebar);
+    },
+  );
 
   it.each([
     ["Health profile", routes.HEALTH_PROFILE, "health-profile"],
@@ -1397,6 +1450,7 @@ describe("ApplicationRoutes", () => {
     expect(within(drawer).getByTestId("account-name")).toHaveTextContent(
       "Homer Simpson",
     );
+    expectAccountAtFoot(drawer);
     await user.click(getNavigationLink(drawer, routes.HOME));
 
     expect(await screen.findByTestId("home-greeting")).toBeInTheDocument();

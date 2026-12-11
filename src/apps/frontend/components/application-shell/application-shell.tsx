@@ -33,7 +33,12 @@ const ApplicationShell: FC<PropsWithChildren<ApplicationShellProperties>> = ({
     useNavigationDrawer();
 
   const sidebarContent = (
-    <>
+    <Block
+      display="flex"
+      flexDirection="column"
+      minHeight="100%"
+      data-testid="sidebar-content"
+    >
       <Navigation
         items={navigationItems}
         activeItemId={location.pathname}
@@ -42,12 +47,20 @@ const ApplicationShell: FC<PropsWithChildren<ApplicationShellProperties>> = ({
           Root: { props: { "data-testid": "sidebar-navigation" } },
         }}
       />
-      <AccountSummary
-        patientName={patientName}
-        isSignOutLoading={isSignOutLoading}
-        onSignOut={onSignOut}
-      />
-    </>
+      <Block
+        display="flex"
+        flexDirection="column"
+        justifyContent="flex-end"
+        flex="1"
+        data-testid="sidebar-account-space"
+      >
+        <AccountSummary
+          patientName={patientName}
+          isSignOutLoading={isSignOutLoading}
+          onSignOut={onSignOut}
+        />
+      </Block>
+    </Block>
   );
 
   return (

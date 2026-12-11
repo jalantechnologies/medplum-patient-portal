@@ -16,7 +16,14 @@ const AccountSummary: FC<AccountSummaryProperties> = ({
   onSignOut,
   patientName,
 }) => (
-  <Block marginTop="scale900" marginLeft="scale600" marginRight="scale600">
+  <Block
+    position="sticky"
+    bottom="scale800"
+    paddingTop="scale900"
+    marginLeft="scale600"
+    marginRight="scale600"
+    data-testid="account-summary"
+  >
     <Block as={StyledDivider} margin="0" />
     <Block
       display="grid"
