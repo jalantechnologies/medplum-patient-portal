@@ -14,6 +14,7 @@ vi.mock("../configuration", () => ({
     medplumServerAddress: "http://localhost:8103/",
     medplumProjectIdentifier: "test-project",
     isSignUpEnabled: false,
+    demoPatients: [],
   },
 }));
 

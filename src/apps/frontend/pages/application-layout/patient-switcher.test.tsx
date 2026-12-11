@@ -44,6 +44,7 @@ import routes, {
   MEDICATIONS_TAB,
   ROUTE_SEARCH_PARAMETER,
 } from "../../constants/routes";
+import "../landing/landing.page";
 import { AuthenticationProvider } from "../../providers";
 import { ApplicationRoutes } from "../../routes";
 import { routeObjects } from "../../routes/route-objects";
@@ -1409,6 +1410,7 @@ describe("PatientSwitcher", () => {
     );
 
     await user.click(screen.getByTestId("sign-out"));
+    await user.click(await screen.findByTestId("landing-sign-in"));
     vi.spyOn(medplum, "processCode").mockImplementation(async () => {
       medplum.mock.setProfile(HomerSimpson);
       return HomerSimpson;

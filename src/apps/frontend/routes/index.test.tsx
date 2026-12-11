@@ -23,6 +23,7 @@ import {
   HUMAN_NAME_USE,
   RESOURCE_TYPE,
 } from "../constants/fhir";
+import "../pages/landing/landing.page";
 import { AuthenticationProvider } from "../providers";
 import {
   addListedOrganizations,
@@ -406,20 +407,32 @@ const tabUntilFocused = async (
 };
 
 describe("ApplicationRoutes", () => {
-  it("shows the sign-in page to a visitor", async () => {
+  it("shows the first page to a visitor who opens the portal's address", async () => {
     const router = renderRoutes(new MockClient({ profile: null }));
 
-    expect(await screen.findByTestId("email")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/sign-in");
+    expect(await screen.findByTestId("landing")).toBeInTheDocument();
+    expect(screen.queryByTestId("email")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(routes.HOME);
   });
 
-  it("shows the sign-in page when the stored session belongs to staff, not a patient", async () => {
+  it("shows the sign-in page to a visitor who opens any other page", async () => {
+    const router = renderRoutes(
+      new MockClient({ profile: null }),
+      routes.MEDICATIONS,
+    );
+
+    expect(await screen.findByTestId("email")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(routes.SIGN_IN);
+  });
+
+  it("shows the first page, not Home, when the stored session belongs to staff, not a patient", async () => {
     renderRoutes(new MockClient({ profile: DrAliceSmith }));
 
-    expect(await screen.findByTestId("email")).toBeInTheDocument();
+    expect(await screen.findByTestId("landing")).toBeInTheDocument();
+    expect(screen.queryByTestId("home-greeting")).not.toBeInTheDocument();
   });
 
-  it("shows the sign-in page when the stored session has expired", async () => {
+  it("shows the first page when the stored session has expired", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -431,7 +444,7 @@ describe("ApplicationRoutes", () => {
 
     renderRoutes(medplum);
 
-    expect(await screen.findByTestId("email")).toBeInTheDocument();
+    expect(await screen.findByTestId("landing")).toBeInTheDocument();
     expect(screen.queryByTestId("session-loading")).not.toBeInTheDocument();
     expect(consoleError).toHaveBeenCalled();
   });
@@ -523,7 +536,7 @@ describe("ApplicationRoutes", () => {
       return HomerSimpson;
     });
 
-    const router = renderRoutes(medplum);
+    const router = renderRoutes(medplum, routes.SIGN_IN);
     await signIn(user);
 
     expect(await screen.findByTestId("home-greeting")).toHaveTextContent(
@@ -535,7 +548,10 @@ describe("ApplicationRoutes", () => {
 
   it("takes a visitor from the sign-in page to create an account, and Back returns to sign-in", async () => {
     const user = userEvent.setup();
-    const router = renderRoutes(new MockClient({ profile: null }));
+    const router = renderRoutes(
+      new MockClient({ profile: null }),
+      routes.SIGN_IN,
+    );
 
     await user.click(await screen.findByTestId("create-account-link"));
 
@@ -600,7 +616,7 @@ describe("ApplicationRoutes", () => {
       "1 ongoing plan",
     );
     await user.click(screen.getByTestId("sign-out"));
-    await user.click(await screen.findByTestId("create-account-link"));
+    await user.click(await screen.findByTestId("landing-create-account"));
 
     mockSignUp(medplum);
     interceptSearches(medplum, (search, resourceType) =>
@@ -628,7 +644,7 @@ describe("ApplicationRoutes", () => {
         return new Promise(() => {});
       });
 
-    renderRoutes(medplum);
+    renderRoutes(medplum, routes.SIGN_IN);
     await signIn(user);
 
     await waitFor(() => expect(processCode).toHaveBeenCalledTimes(1));
@@ -659,7 +675,7 @@ describe("ApplicationRoutes", () => {
       },
     });
 
-    renderRoutes(medplum);
+    renderRoutes(medplum, routes.SIGN_IN);
     await signIn(user);
 
     expect(await screen.findByTestId("sign-in-error")).toHaveTextContent(
@@ -669,7 +685,7 @@ describe("ApplicationRoutes", () => {
     expect(medplum.getActiveLogin()).toBeUndefined();
   });
 
-  it("shows Home to a signed-in patient and returns to sign-in after signing out", async () => {
+  it("shows Home to a signed-in patient and returns to the first page after signing out on Home", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: HomerSimpson });
     vi.spyOn(medplum, "signOut").mockImplementation(async () => {
@@ -683,8 +699,40 @@ describe("ApplicationRoutes", () => {
     );
     expect(router.state.location.pathname).toBe("/");
     await user.click(screen.getByTestId("sign-out"));
+    expect(await screen.findByTestId("landing")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(routes.HOME);
+  });
+
+  it("opens the first page at its top after signing out on Home, though Home was scrolled", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    vi.spyOn(medplum, "signOut").mockImplementation(async () => {
+      medplum.mock.setProfile(undefined);
+    });
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    renderRoutes(medplum);
+    await screen.findByTestId("home-greeting");
+
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId("sign-out"));
+
+    expect(await screen.findByTestId("landing")).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+  });
+
+  it("shows the sign-in page after signing out on any page other than Home", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: HomerSimpson });
+    vi.spyOn(medplum, "signOut").mockImplementation(async () => {
+      medplum.mock.setProfile(undefined);
+    });
+
+    const router = renderRoutes(medplum, routes.MEDICATIONS);
+    await user.click(await screen.findByTestId("sign-out"));
+
     expect(await screen.findByTestId("email")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/sign-in");
+    expect(router.state.location.pathname).toBe(routes.SIGN_IN);
   });
 
   it("does not show the previous patient's record to the next patient who signs in on the same device", async () => {
@@ -700,6 +748,7 @@ describe("ApplicationRoutes", () => {
       "1 ongoing plan",
     );
     await user.click(screen.getByTestId("sign-out"));
+    await user.click(await screen.findByTestId("landing-sign-in"));
     expect(await screen.findByTestId("email")).toBeInTheDocument();
 
     const nextPatient: Patient = {

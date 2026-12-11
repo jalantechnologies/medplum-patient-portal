@@ -33,6 +33,7 @@ import type {
   ConditionSearch,
   ListConditionsParameters,
 } from "./condition";
+import type { DemoPatient } from "./demo-patient";
 import type {
   DiagnosticReportKind,
   DiagnosticReportPage,
@@ -129,6 +130,7 @@ export {
   type ConditionPage,
   type ConditionSearch,
   type CreateFamilyCareRequestParameters,
+  type DemoPatient,
   type DiagnosticReportKind,
   type DiagnosticReportPage,
   type DiagnosticReportSearch,

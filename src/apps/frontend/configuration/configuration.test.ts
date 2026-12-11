@@ -2,6 +2,32 @@ import { describe, expect, it } from "vitest";
 
 import { readConfiguration } from "./configuration";
 
+const DEMO_PATIENTS = [
+  {
+    name: "Eleanor Walsh",
+    journey: "Three clinics · one active plan",
+    record: "Eczema care, a care review to come, records of every kind.",
+    sources: ["Oak Dermatology", "Harbor Laboratory"],
+    email: "eleanor.walsh@example.com",
+    password: "synthetic-password",
+  },
+  {
+    name: "Liam Carter",
+    journey: "Seen once",
+    record: "One urgent care visit, for strep throat.",
+    sources: ["Cedar Urgent Care"],
+    email: "liam.carter@example.com",
+    password: "synthetic-password",
+  },
+];
+
+const readDemoPatients = (setting: string | undefined) =>
+  readConfiguration({
+    VITE_MEDPLUM_SERVER_ADDRESS: "http://localhost:8103/",
+    VITE_MEDPLUM_PROJECT_IDENTIFIER: "synthetic-project",
+    VITE_DEMO_PATIENTS: setting,
+  }).demoPatients;
+
 describe("readConfiguration", () => {
   it("reads the Medplum server address and project identifier", () => {
     expect(
@@ -13,6 +39,7 @@ describe("readConfiguration", () => {
       medplumServerAddress: "http://localhost:8103/",
       medplumProjectIdentifier: "synthetic-project",
       isSignUpEnabled: false,
+      demoPatients: [],
     });
   });
 
@@ -46,6 +73,45 @@ describe("readConfiguration", () => {
         VITE_SIGN_UP_ENABLED: "sometimes",
       }),
     ).toThrow(/VITE_SIGN_UP_ENABLED/);
+  });
+
+  it("reads every demo patient from the demo setting", () => {
+    expect(readDemoPatients(JSON.stringify(DEMO_PATIENTS))).toEqual(
+      DEMO_PATIENTS,
+    );
+  });
+
+  it("lists no demo patient when the demo setting is blank or missing", () => {
+    expect(readDemoPatients("")).toEqual([]);
+    expect(readDemoPatients(undefined)).toEqual([]);
+  });
+
+  it.each([
+    ["is not JSON", "Eleanor Walsh"],
+    ["is not a list", JSON.stringify(DEMO_PATIENTS[0])],
+    ["is an empty list", "[]"],
+    [
+      "has a patient with no password",
+      JSON.stringify([{ ...DEMO_PATIENTS[0], password: undefined }]),
+    ],
+    [
+      "has a patient with an empty password",
+      JSON.stringify([{ ...DEMO_PATIENTS[0], password: "" }]),
+    ],
+    [
+      "has a patient with an empty name",
+      JSON.stringify([{ ...DEMO_PATIENTS[0], name: "" }]),
+    ],
+    [
+      "has a patient whose email is not an email",
+      JSON.stringify([{ ...DEMO_PATIENTS[0], email: "Eleanor Walsh" }]),
+    ],
+    [
+      "has a patient with no sources",
+      JSON.stringify([{ ...DEMO_PATIENTS[0], sources: [] }]),
+    ],
+  ])("names a demo setting that %s", (_, setting) => {
+    expect(() => readDemoPatients(setting)).toThrow(/VITE_DEMO_PATIENTS/);
   });
 
   it("names every missing or empty value at once", () => {

@@ -19,6 +19,19 @@ window.matchMedia = (query: string) =>
     removeListener: () => undefined,
   });
 
+window.scrollTo = () => undefined;
+
+window.IntersectionObserver = class {
+  readonly root = null;
+  readonly rootMargin = "";
+  readonly scrollMargin = "";
+  readonly thresholds = [];
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+  takeRecords = () => [];
+};
+
 afterEach(() => {
   globalThis.localStorage.clear();
 });
