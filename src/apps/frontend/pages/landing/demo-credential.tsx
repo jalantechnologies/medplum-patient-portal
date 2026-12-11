@@ -37,7 +37,11 @@ const DemoCredential: FC<DemoCredentialProperties> = ({
           {isCopied ? "Copied" : ""}
         </span>
         {copyStatus === "failed" && (
-          <span className="cred-error" role="alert">
+          <span
+            className="cred-error"
+            role="alert"
+            data-testid={`${testIdentifier}-copy-error`}
+          >
             Could not copy. Select the text to copy it.
           </span>
         )}

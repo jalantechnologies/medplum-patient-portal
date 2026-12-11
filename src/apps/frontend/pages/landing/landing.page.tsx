@@ -14,6 +14,7 @@ import HeroSection from "./hero-section";
 import LandingHeader from "./landing-header";
 import { DemoPatientSection, PageTourSection } from "./landing-sections";
 import useRevealOnScroll from "./reveal-on-scroll.hook";
+import useScrollToAddressSection from "./section-address.hook";
 
 const LandingFooter: FC<{ hasDemoPatients: boolean }> = ({
   hasDemoPatients,
@@ -36,10 +37,11 @@ const LandingFooter: FC<{ hasDemoPatients: boolean }> = ({
 
 const Landing: FC = () => {
   useRevealOnScroll();
+  useScrollToAddressSection();
   const { demoPatients, isSignUpEnabled } = configuration;
   const hasDemoPatients = demoPatients.length > 0;
   return (
-    <div className="d10" data-testid="landing">
+    <div className="landing" data-testid="landing">
       <a className="skip" href="#main">
         Skip to content
       </a>

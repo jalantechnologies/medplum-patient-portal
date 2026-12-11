@@ -57,14 +57,14 @@ const HeroSection: FC<HeroSectionProperties> = ({
           isSignUpEnabled={isSignUpEnabled}
         />
         <ul className="for">
-          <li>
+          <li data-testid="landing-audience-patients">
             <LandingIcon name="user" size={18} /> For patients
           </li>
-          <li>
+          <li data-testid="landing-audience-developers">
             <LandingIcon name="command" size={18} /> For developers
           </li>
           {hasDemoPatients && (
-            <li>
+            <li data-testid="landing-synthetic-demo-data">
               <LandingIcon name="shield" size={18} /> Synthetic demo data
             </li>
           )}

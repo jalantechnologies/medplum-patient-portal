@@ -1,6 +1,6 @@
 import type { FC } from "react";
 
-import { findShadeIndex } from "./source-shade";
+import findShadeIndex from "./source-shade";
 
 export const SourceDot: FC<{ source: string }> = ({ source }) => (
   <i className="bdg-d" data-shade={findShadeIndex(source)} aria-hidden="true" />

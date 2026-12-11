@@ -37,8 +37,6 @@ export const DEVELOPER_LINKS = [
   { title: "Medplum", address: "https://github.com/medplum/medplum" },
 ];
 
-export const TOUR_INTERVAL_MILLISECONDS = 4200;
-
 export const COPIED_STATUS_MILLISECONDS = 1600;
 
 export const readInitials = (name: string) =>

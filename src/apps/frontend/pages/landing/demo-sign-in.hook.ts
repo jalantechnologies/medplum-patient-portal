@@ -12,6 +12,9 @@ const useDemoSignIn = () => {
   const [signInError, setSignInError] = useState<Nullable<string>>(null);
 
   const signInAsDemoPatient = async ({ email, password }: DemoPatient) => {
+    if (isSignInLoading) {
+      return;
+    }
     setSignInError(null);
     try {
       await signIn(email, password);

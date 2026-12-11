@@ -2,7 +2,7 @@ import type { FC } from "react";
 
 import type { DemoPatient } from "../../types";
 import { readInitials } from "./landing-content";
-import { findShadeIndex } from "./source-shade";
+import findShadeIndex from "./source-shade";
 
 interface DemoPatientTabProperties {
   patient: DemoPatient;

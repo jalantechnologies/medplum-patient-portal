@@ -111,12 +111,14 @@ interface TourTabsProperties {
   activeIndex: number;
   isPlaying: boolean;
   choosePage: (index: number) => void;
+  showNextPage: () => void;
 }
 
 const TourTabs: FC<TourTabsProperties> = ({
   activeIndex,
   choosePage,
   isPlaying,
+  showNextPage,
 }) => {
   const { moveByKey, referTab } = useTabListKeyboard(
     TOUR_PAGES.length,
@@ -148,7 +150,13 @@ const TourTabs: FC<TourTabsProperties> = ({
             <LandingIcon name={page.icon} size={18} />
           </span>
           {page.name}
-          {index === activeIndex && isPlaying && <span className="tick" />}
+          {index === activeIndex && isPlaying && (
+            <span
+              className="tick"
+              onAnimationEnd={showNextPage}
+              data-testid="tour-progress"
+            />
+          )}
         </button>
       ))}
     </div>
@@ -162,23 +170,11 @@ const PageTour: FC = () => {
     holdTour,
     isMotionAllowed,
     isPlaying,
+    showNextPage,
     toggleTour,
   } = usePageTour(TOUR_PAGES.length);
   return (
     <>
-      <div
-        className="tour"
-        onMouseEnter={holdTour}
-        onFocus={holdTour}
-        data-testid="page-tour"
-      >
-        <TourTabs
-          activeIndex={activeIndex}
-          choosePage={choosePage}
-          isPlaying={isPlaying}
-        />
-        <TourStage activeIndex={activeIndex} />
-      </div>
       {isMotionAllowed && (
         <button
           type="button"
@@ -189,6 +185,20 @@ const PageTour: FC = () => {
           {isPlaying ? "Pause tour" : "Play tour"}
         </button>
       )}
+      <div
+        className="tour"
+        onMouseEnter={holdTour}
+        onFocus={holdTour}
+        data-testid="page-tour"
+      >
+        <TourTabs
+          activeIndex={activeIndex}
+          choosePage={choosePage}
+          isPlaying={isPlaying}
+          showNextPage={showNextPage}
+        />
+        <TourStage activeIndex={activeIndex} />
+      </div>
     </>
   );
 };

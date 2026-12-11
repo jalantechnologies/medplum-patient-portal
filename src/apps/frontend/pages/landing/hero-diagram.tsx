@@ -5,7 +5,7 @@ import LandingIcon from "./landing-icon";
 import { EXAMPLE_RECORDS, EXAMPLE_SOURCES } from "./landing-content";
 import useMotionAllowed from "./motion-allowed.hook";
 import SourceBadge, { SourceDot } from "./source-badge";
-import shadeSource from "./source-shade";
+import findShadeIndex from "./source-shade";
 
 const SOURCE_TOPS = [36, 140, 244, 348];
 
@@ -23,10 +23,8 @@ const HeroWires: FC = () => {
           key={wire}
           d={wire}
           className="wire"
-          style={{
-            stroke: shadeSource(EXAMPLE_SOURCES[index]),
-            animationDelay: `${index * 0.15}s`,
-          }}
+          data-shade={findShadeIndex(EXAMPLE_SOURCES[index])}
+          style={{ animationDelay: `${index * 0.15}s` }}
         />
       ))}
       {isMotionAllowed &&
@@ -34,7 +32,7 @@ const HeroWires: FC = () => {
           <circle
             key={`pulse-${wire}`}
             r="5"
-            fill={shadeSource(EXAMPLE_SOURCES[index])}
+            data-shade={findShadeIndex(EXAMPLE_SOURCES[index])}
           >
             <animateMotion
               dur="2.6s"
@@ -62,7 +60,7 @@ const HeroFlow: FC = () => (
           cx="28"
           cy="28"
           r="9"
-          fill={shadeSource(source)}
+          data-shade={findShadeIndex(source)}
           stroke="#000"
           strokeWidth="1.5"
         />

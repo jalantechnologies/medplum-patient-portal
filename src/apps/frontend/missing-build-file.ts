@@ -1,16 +1,12 @@
-const RELOAD_TIME_STORAGE_KEY = "missing-build-file-reload-time";
-const RELOAD_INTERVAL_MILLISECONDS = 10_000;
-
-const hasReloadedRecently = () =>
-  Date.now() - Number(sessionStorage.getItem(RELOAD_TIME_STORAGE_KEY)) <
-  RELOAD_INTERVAL_MILLISECONDS;
+const RELOADED_BUILD_STORAGE_KEY = "missing-build-file-reloaded-build";
+const RUNNING_BUILD = import.meta.url;
 
 export const reloadOnMissingBuildFile = () => {
   window.addEventListener("vite:preloadError", () => {
-    if (hasReloadedRecently()) {
+    if (sessionStorage.getItem(RELOADED_BUILD_STORAGE_KEY) === RUNNING_BUILD) {
       return;
     }
-    sessionStorage.setItem(RELOAD_TIME_STORAGE_KEY, String(Date.now()));
+    sessionStorage.setItem(RELOADED_BUILD_STORAGE_KEY, RUNNING_BUILD);
     window.location.reload();
   });
 };

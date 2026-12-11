@@ -16,7 +16,11 @@ const LandingHeader: FC<{ hasDemoPatients: boolean }> = ({
       </a>
       <nav className="hdr-nav" aria-label="Sections">
         <a href="#inside">What&apos;s inside</a>
-        {hasDemoPatients && <a href="#demo">Demo patients</a>}
+        {hasDemoPatients && (
+          <a href="#demo" data-testid="landing-header-demo-patients">
+            Demo patients
+          </a>
+        )}
         <a href="#developers">Developers</a>
       </nav>
       <Link

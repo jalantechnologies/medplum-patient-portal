@@ -44,7 +44,6 @@ import routes, {
   MEDICATIONS_TAB,
   ROUTE_SEARCH_PARAMETER,
 } from "../../constants/routes";
-import "../landing/landing.page";
 import { AuthenticationProvider } from "../../providers";
 import { ApplicationRoutes } from "../../routes";
 import { routeObjects } from "../../routes/route-objects";
@@ -63,6 +62,7 @@ import {
 } from "../../test-medplum";
 import { TestProviders } from "../../test-providers";
 import { getSearchBox, searchRecords } from "../../test-record-filter";
+import "../landing/landing.page";
 
 type User = ReturnType<typeof userEvent.setup>;
 

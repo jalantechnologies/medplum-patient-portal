@@ -1,5 +1,12 @@
 import { HomerSimpson, MockClient } from "@medplum/mock";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, type InitialEntry } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,10 +17,7 @@ import { ApplicationRoutes } from "../../routes";
 import { routeObjects } from "../../routes/route-objects";
 import { TestProviders } from "../../test-providers";
 import type { DemoPatient } from "../../types";
-import {
-  COPIED_STATUS_MILLISECONDS,
-  TOUR_INTERVAL_MILLISECONDS,
-} from "./landing-content";
+import { COPIED_STATUS_MILLISECONDS } from "./landing-content";
 import "./landing.page";
 
 const DEMO_PATIENTS: DemoPatient[] = [
@@ -158,7 +162,13 @@ const watchSectionsScrollIntoView = (
 const listRevealedSections = () =>
   Array.from(document.querySelectorAll("[data-reveal]"));
 
-const fakeTourTimers = () =>
+const finishTourStep = () =>
+  fireEvent.animationEnd(screen.getByTestId("tour-progress"));
+
+const expectTourStill = () =>
+  expect(screen.queryByTestId("tour-progress")).not.toBeInTheDocument();
+
+const fakeTimers = () =>
   vi.useFakeTimers({
     toFake: ["setTimeout", "clearTimeout"],
     shouldAdvanceTime: true,
@@ -194,8 +204,12 @@ describe("Landing", () => {
     const hero = screen.getByRole("region", {
       name: "Your health, connected",
     });
-    expect(within(hero).getByText("For patients")).toBeInTheDocument();
-    expect(within(hero).getByText("For developers")).toBeInTheDocument();
+    expect(
+      within(hero).getByTestId("landing-audience-patients"),
+    ).toHaveTextContent("For patients");
+    expect(
+      within(hero).getByTestId("landing-audience-developers"),
+    ).toHaveTextContent("For developers");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
@@ -275,16 +289,15 @@ describe("Landing", () => {
 
   it("moves the tour to the next page on its own when motion is allowed, until the visitor points at it", async () => {
     allowMotion();
-    fakeTourTimers();
     await renderLanding();
 
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS));
+    finishTourStep();
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent(
       "Health profile",
     );
 
     fireEvent.mouseEnter(screen.getByTestId("page-tour"));
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS * 2));
+    expectTourStill();
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent(
       "Health profile",
     );
@@ -292,21 +305,18 @@ describe("Landing", () => {
 
   it("stops the tour once the visitor moves focus into it", async () => {
     allowMotion();
-    fakeTourTimers();
     await renderLanding();
 
     fireEvent.focus(screen.getByRole("tab", { name: "Home" }));
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS * 2));
+    expectTourStill();
 
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent("Home");
   });
 
   it("keeps the tour still when the visitor prefers reduced motion", async () => {
-    fakeTourTimers();
     await renderLanding();
 
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS * 2));
-
+    expectTourStill();
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent("Home");
   });
   it("moves between demo patients with the arrow keys, wrapping at either end", async () => {
@@ -366,6 +376,15 @@ describe("Landing", () => {
     expect(email.closest("[aria-hidden=true]")).toBeNull();
     expect(password.closest("[aria-hidden=true]")).toBeNull();
     expect(panel).toHaveTextContent(
+      "Every demo patient uses the same password.",
+    );
+  });
+
+  it("leaves out the shared password line when there is only one demo patient", async () => {
+    mockedConfiguration.demoPatients = [DEMO_PATIENTS[0]];
+    await renderLanding();
+
+    expect(screen.getByTestId("demo-patient-panel")).not.toHaveTextContent(
       "Every demo patient uses the same password.",
     );
   });
@@ -467,8 +486,8 @@ describe("Landing", () => {
     await user.click(screen.getByTestId("demo-patient-password-copy"));
 
     expect(
-      await screen.findByText("Could not copy. Select the text to copy it."),
-    ).toBeInTheDocument();
+      await screen.findByTestId("demo-patient-password-copy-error"),
+    ).toHaveTextContent("Could not copy. Select the text to copy it.");
     expect(screen.getByTestId("demo-patient-password-copy")).toHaveTextContent(
       "Copy",
     );
@@ -485,8 +504,12 @@ describe("Landing", () => {
       screen.queryByRole("region", { name: "Try a demo patient" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId("try-demo-patient")).not.toBeInTheDocument();
-    expect(screen.queryByText("Demo patients")).not.toBeInTheDocument();
-    expect(screen.queryByText("Synthetic demo data")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("landing-header-demo-patients"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("landing-synthetic-demo-data"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("landing-synthetic-data-notice"),
     ).not.toBeInTheDocument();
@@ -494,7 +517,29 @@ describe("Landing", () => {
       screen.queryByTestId("landing-footer-notice"),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent(/synthetic/i);
-    expect(screen.queryByText(/example\.com/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("landing")).not.toHaveTextContent(/example\.com/);
+  });
+
+  it.each(["demo", "inside", "developers"])(
+    "brings a visitor who opens the address of the %s section to that section",
+    async (sectionIdentifier) => {
+      const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+      renderPortal(new MockClient({ profile: null }), `/#${sectionIdentifier}`);
+      await screen.findByTestId("landing");
+
+      await waitFor(() =>
+        expect(scrollIntoView.mock.contexts).toContain(
+          document.getElementById(sectionIdentifier),
+        ),
+      );
+    },
+  );
+
+  it("leaves a visitor at the top of the first page when its address names no section", async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    await renderLanding();
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("takes a visitor to the demo patients from the first screen", async () => {
@@ -504,7 +549,7 @@ describe("Landing", () => {
       "href",
       "#demo",
     );
-    expect(screen.getByText("Demo patients").closest("a")).toHaveAttribute(
+    expect(screen.getByTestId("landing-header-demo-patients")).toHaveAttribute(
       "href",
       "#demo",
     );
@@ -527,7 +572,9 @@ describe("Landing", () => {
     expect(
       screen.queryByTestId("landing-create-account"),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText("Create account")).not.toBeInTheDocument();
+    expect(screen.getByTestId("landing")).not.toHaveTextContent(
+      "Create account",
+    );
   });
 
   it.each(["landing-sign-in", "landing-header-sign-in"])(
@@ -655,7 +702,7 @@ describe("Landing", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("disables Sign in as while the sign-in runs", async () => {
+  it("ignores Sign in as while the sign-in runs, and keeps it focusable", async () => {
     const user = userEvent.setup();
     const medplum = new MockClient({ profile: null });
     const startLogin = vi
@@ -666,12 +713,28 @@ describe("Landing", () => {
     await user.click(await findDemoSignIn());
     await user.click(screen.getByTestId("demo-patient-sign-in"));
 
-    expect(screen.getByTestId("demo-patient-sign-in")).toBeDisabled();
-    expect(screen.getByTestId("demo-patient-sign-in")).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
+    const signInButton = screen.getByTestId("demo-patient-sign-in");
+    expect(signInButton).toHaveAttribute("aria-disabled", "true");
+    expect(signInButton).toHaveAttribute("aria-busy", "true");
+    expect(signInButton).toBeEnabled();
+    expect(signInButton).toHaveFocus();
     expect(startLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps focus on Sign in as when the sign-in fails, beside its message", async () => {
+    const user = userEvent.setup();
+    const medplum = new MockClient({ profile: null });
+    vi.spyOn(medplum, "startLogin").mockRejectedValue(
+      new Error("Email or password is invalid"),
+    );
+    renderPortal(medplum);
+
+    await user.click(await findDemoSignIn());
+
+    expect(
+      await screen.findByTestId("demo-patient-sign-in-error"),
+    ).toBeVisible();
+    expect(screen.getByTestId("demo-patient-sign-in")).toHaveFocus();
   });
 
   it("drops a sign-in error once the visitor chooses another demo patient", async () => {
@@ -694,7 +757,7 @@ describe("Landing", () => {
   });
 
   it("goes back to Copy a moment after copying", async () => {
-    fakeTourTimers();
+    fakeTimers();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     await renderLanding();
@@ -751,20 +814,30 @@ describe("Landing", () => {
 
   it("pauses and plays the tour from its button", async () => {
     allowMotion();
-    fakeTourTimers();
     await renderLanding();
 
     fireEvent.click(screen.getByTestId("tour-pause"));
     expect(screen.getByTestId("tour-pause")).toHaveTextContent("Play tour");
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS * 2));
+    expectTourStill();
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent("Home");
 
     fireEvent.click(screen.getByTestId("tour-pause"));
     expect(screen.getByTestId("tour-pause")).toHaveTextContent("Pause tour");
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS));
+    finishTourStep();
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent(
       "Health profile",
     );
+  });
+
+  it("puts the pause button before the tour, so it is reached before the changing page", async () => {
+    allowMotion();
+    await renderLanding();
+
+    expect(
+      screen
+        .getByTestId("tour-pause")
+        .compareDocumentPosition(screen.getByTestId("page-tour")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("offers no pause button when the tour cannot move on its own", async () => {
@@ -775,15 +848,14 @@ describe("Landing", () => {
 
   it("stops the tour when the visitor turns on reduced motion while the page is open", async () => {
     const setMotionAllowed = controlMotion(true);
-    fakeTourTimers();
     await renderLanding();
 
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS));
+    finishTourStep();
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent(
       "Health profile",
     );
     act(() => setMotionAllowed(false));
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS * 2));
+    expectTourStill();
 
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent(
       "Health profile",
@@ -793,11 +865,10 @@ describe("Landing", () => {
 
   it("starts the tour when the visitor turns off reduced motion while the page is open", async () => {
     const setMotionAllowed = controlMotion(false);
-    fakeTourTimers();
     await renderLanding();
 
     act(() => setMotionAllowed(true));
-    act(() => vi.advanceTimersByTime(TOUR_INTERVAL_MILLISECONDS));
+    finishTourStep();
 
     expect(readSelectedTab("Pages in the portal")).toHaveTextContent(
       "Health profile",

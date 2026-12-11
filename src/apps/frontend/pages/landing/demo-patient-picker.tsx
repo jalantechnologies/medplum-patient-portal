@@ -15,6 +15,7 @@ const DemoPatientPicker: FC<{ demoPatients: DemoPatient[] }> = ({
     setActiveIndex,
   );
   const isPasswordShared =
+    demoPatients.length > 1 &&
     new Set(demoPatients.map((patient) => patient.password)).size === 1;
   return (
     <div className="picker">

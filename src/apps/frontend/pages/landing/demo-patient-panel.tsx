@@ -21,7 +21,7 @@ const DemoPatientSignIn: FC<{ patient: DemoPatient }> = ({ patient }) => {
         type="button"
         className="btn btn-pri btn-block"
         onClick={() => void signInAsDemoPatient(patient)}
-        disabled={isSignInLoading}
+        aria-disabled={isSignInLoading}
         aria-busy={isSignInLoading}
         data-testid="demo-patient-sign-in"
       >

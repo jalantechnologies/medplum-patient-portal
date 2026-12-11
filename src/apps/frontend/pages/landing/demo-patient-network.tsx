@@ -2,7 +2,7 @@ import type { FC } from "react";
 
 import type { DemoPatient } from "../../types";
 import { readInitials } from "./landing-content";
-import shadeSource from "./source-shade";
+import findShadeIndex from "./source-shade";
 
 const placeSource = (index: number, sourceCount: number) => {
   if (sourceCount === 1) {
@@ -26,7 +26,7 @@ const DemoPatientNetwork: FC<{ patient: DemoPatient }> = ({ patient }) => {
           x2={place.x}
           y2={place.y}
           className="net-l"
-          stroke={shadeSource(patient.sources[index])}
+          data-shade={findShadeIndex(patient.sources[index])}
           style={{ animationDelay: `${index * 0.12}s` }}
         />
       ))}
@@ -43,7 +43,7 @@ const DemoPatientNetwork: FC<{ patient: DemoPatient }> = ({ patient }) => {
             cx={place.x}
             cy={place.y}
             r="9"
-            fill={shadeSource(patient.sources[index])}
+            data-shade={findShadeIndex(patient.sources[index])}
             stroke="#000"
             strokeWidth="1.5"
           />

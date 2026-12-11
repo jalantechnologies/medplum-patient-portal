@@ -20,6 +20,12 @@ window.matchMedia = (query: string) =>
   });
 
 window.scrollTo = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
+window.AnimationEvent = class extends Event implements AnimationEvent {
+  readonly animationName = "";
+  readonly elapsedTime = 0;
+  readonly pseudoElement = "";
+};
 
 window.IntersectionObserver = class {
   readonly root = null;

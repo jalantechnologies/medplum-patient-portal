@@ -25,7 +25,7 @@ export const DemoPatientSection: FC<{ demoPatients: DemoPatient[] }> = ({
 }) => (
   <section
     id="demo"
-    className="sec sec-grey"
+    className="sec sec-gray"
     aria-labelledby="demo-h"
     data-testid="demo-patients"
   >
