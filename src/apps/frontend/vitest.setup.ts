@@ -19,6 +19,25 @@ window.matchMedia = (query: string) =>
     removeListener: () => undefined,
   });
 
+window.scrollTo = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
+window.AnimationEvent = class extends Event implements AnimationEvent {
+  readonly animationName = "";
+  readonly elapsedTime = 0;
+  readonly pseudoElement = "";
+};
+
+window.IntersectionObserver = class {
+  readonly root = null;
+  readonly rootMargin = "";
+  readonly scrollMargin = "";
+  readonly thresholds = [];
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+  takeRecords = () => [];
+};
+
 afterEach(() => {
   globalThis.localStorage.clear();
 });

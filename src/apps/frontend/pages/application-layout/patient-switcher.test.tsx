@@ -62,6 +62,7 @@ import {
 } from "../../test-medplum";
 import { TestProviders } from "../../test-providers";
 import { getSearchBox, searchRecords } from "../../test-record-filter";
+import "../landing/landing.page";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -1409,6 +1410,7 @@ describe("PatientSwitcher", () => {
     );
 
     await user.click(screen.getByTestId("sign-out"));
+    await user.click(await screen.findByTestId("landing-sign-in"));
     vi.spyOn(medplum, "processCode").mockImplementation(async () => {
       medplum.mock.setProfile(HomerSimpson);
       return HomerSimpson;

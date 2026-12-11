@@ -1,3 +1,5 @@
+import { lazy } from "react";
+
 import ApplicationError from "./application-error/application-error.page";
 import ApplicationLayout from "./application-layout/application-layout";
 import RecordChoiceOutlet from "./application-layout/record-choice-outlet";
@@ -15,6 +17,8 @@ import SignIn from "./sign-in/sign-in.page";
 import SignUp from "./sign-up/sign-up.page";
 import TestResults from "./test-results/test-results.page";
 
+const Landing = lazy(() => import("./landing/landing.page"));
+
 export {
   ApplicationError,
   ApplicationLayout,
@@ -23,6 +27,7 @@ export {
   HealthProfile,
   HealthRecords,
   Home,
+  Landing,
   Medications,
   NotFound,
   PageError,

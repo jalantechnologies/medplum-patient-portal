@@ -28,6 +28,7 @@ One file per consequential decision: what was decided, why, and what follows fro
 | [0023](0023-hosting-the-demo-on-cloudflare-pages.md)    | Hosting the demo on Cloudflare Pages                     | Accepted                                                                                                                                                                   |
 | [0024](0024-one-account-several-patient-records.md)     | One account, several patient records                     | Accepted; which policy opens a dependent's record, and `search` only on the account's own `Patient`, superseded by [0025](0025-family-care-requests-and-limited-access.md) |
 | [0025](0025-family-care-requests-and-limited-access.md) | Family care requests and limited access                  | Accepted                                                                                                                                                                   |
+| [0027](0027-first-page-and-demo-patients.md)            | First page and demo patients                             | Accepted                                                                                                                                                                   |
 
 Number 0014 is held for where a patient's connection tokens are kept, which is decided before the first hospital connection is built.
 
