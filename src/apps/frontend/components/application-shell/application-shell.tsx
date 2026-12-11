@@ -50,6 +50,7 @@ const ApplicationShell: FC<PropsWithChildren<ApplicationShellProperties>> = ({
       <Block
         display="flex"
         flexDirection="column"
+        justifyContent="flex-end"
         flex="1"
         data-testid="sidebar-account-space"
       >

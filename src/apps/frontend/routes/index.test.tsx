@@ -145,11 +145,12 @@ const expectAccountAtFoot = (container: HTMLElement) => {
   expect(getComputedStyle(accountSummary)).toMatchObject({
     position: "sticky",
     bottom: LightTheme.sizing.scale800,
-    marginTop: "auto",
   });
+  expect(getComputedStyle(accountSummary).marginTop).not.toBe("auto");
   expect(getComputedStyle(accountSpace)).toMatchObject({
     display: "flex",
     flexDirection: "column",
+    justifyContent: "flex-end",
     flexGrow: "1",
   });
   expect(getComputedStyle(sidebarContent)).toMatchObject({
@@ -774,7 +775,7 @@ describe("ApplicationRoutes", () => {
     ["a short page, Care plans with no plans", routes.CARE_PLANS, "care-plans"],
     ["a long page, Home", routes.HOME, "home"],
   ])(
-    "keeps the account and Sign out at the foot of the sidebar and at the bottom of the window, below the links and never over them, on %s",
+    "applies the rules that place the account and Sign out at the foot of the sidebar, after the links, and stick them to the bottom of the window, on %s",
     async (_, path, pageTestIdentifier) => {
       renderRoutes(new MockClient({ profile: HomerSimpson }), path);
 

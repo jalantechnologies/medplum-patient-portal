@@ -19,7 +19,6 @@ const AccountSummary: FC<AccountSummaryProperties> = ({
   <Block
     position="sticky"
     bottom="scale800"
-    marginTop="auto"
     paddingTop="scale900"
     marginLeft="scale600"
     marginRight="scale600"
