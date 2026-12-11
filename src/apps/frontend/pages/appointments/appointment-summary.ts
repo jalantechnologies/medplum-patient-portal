@@ -115,19 +115,30 @@ const findLocation = (
     ? contained
     : locations.get(identifier ?? "");
 
+const listLocationActors = (actors: ParticipantActor[]) =>
+  actors.filter(({ type }) => type === RESOURCE_TYPE.LOCATION);
+
 const describeLocations = (
   actors: ParticipantActor[],
   page: AppointmentPage,
 ): string =>
   listNames(
-    actors
-      .filter(({ type }) => type === RESOURCE_TYPE.LOCATION)
-      .map((actor) => {
-        const location = findLocation(actor, page);
-        return (
-          describeAddress(location?.address) || location?.name || actor.display
-        );
-      }),
+    listLocationActors(actors).map((actor) => {
+      const location = findLocation(actor, page);
+      return (
+        describeAddress(location?.address) || location?.name || actor.display
+      );
+    }),
+  );
+
+const nameLocations = (
+  actors: ParticipantActor[],
+  page: AppointmentPage,
+): string =>
+  listNames(
+    listLocationActors(actors).map(
+      (actor) => findLocation(actor, page)?.name || actor.display,
+    ),
   );
 
 const nameVisit = ({
@@ -150,7 +161,9 @@ export const summarizeAppointment = (
   );
   return {
     address: describeLocations(actors, page),
-    clinic: recordSourceNames.findName(appointment.meta?.source),
+    clinic: appointment.meta?.source
+      ? recordSourceNames.findName(appointment.meta.source)
+      : nameLocations(actors, page),
     clinician: nameClinicians(actors),
     identifier: appointment.id,
     preparation: appointment.patientInstruction ?? "",

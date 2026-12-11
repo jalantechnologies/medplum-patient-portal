@@ -222,7 +222,7 @@ These apply to every requirement below.
 ### FR8: Appointments
 
 - **Description:** Visits from every source, and booking where a clinic allows it.
-- **User flow:** Tabs for Upcoming, Past visits and Booking assistance. Each visit shows its kind, date and time with the time zone, clinician, clinic, address and status, and "Details & preparation". "Book appointment" asks: new or returning patient, who the visit is for, the reason, a time, the patient's details, then a confirmation.
+- **User flow:** Tabs for Upcoming, Past visits and Booking assistance. Each visit shows its kind, date and time with the time zone, clinician, clinic, address and status, and "Details & preparation". "Book appointment" lists the clinicians at clinics that allow booking; the patient chooses one, a kind of visit, which is the reason for the visit and says whether they are new or returning, and a time, then reviews and confirms the booking. The visit is for the account's own record, whose details are already known ([decision 0026](decisions/0026-booking-through-medplum-scheduling.md)).
 - **Acceptance criteria:**
   - AC1: Eleanor sees her care review with Dr. Mira Chen at Oak Dermatology, with its address, as "Scheduled".
   - AC2: A patient books a visit at a synthetic clinic on Medplum and sees it under Upcoming.

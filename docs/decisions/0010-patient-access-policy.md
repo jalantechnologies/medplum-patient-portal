@@ -1,6 +1,6 @@
 # 0010. Patient access policy
 
-Status: Accepted; extended by [0024](0024-one-account-several-patient-records.md), which adds `Patient`, and [0025](0025-family-care-requests-and-limited-access.md), which adds family care requests
+Status: Accepted; extended by [0024](0024-one-account-several-patient-records.md), which adds `Patient`, [0025](0025-family-care-requests-and-limited-access.md), which adds family care requests, and [0026](0026-booking-through-medplum-scheduling.md), which adds booking
 Date: 2026-11-05
 
 ## Context

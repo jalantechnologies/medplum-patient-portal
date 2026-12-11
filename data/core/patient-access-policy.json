@@ -13,6 +13,17 @@
       "interaction": ["search"]
     },
     {
+      "resourceType": "Appointment",
+      "criteria": "Appointment?patient=%patient",
+      "interaction": ["create"],
+      "writeConstraint": [
+        {
+          "language": "text/fhirpath",
+          "expression": "%after.status = 'booked' and %after.slot.exists() and %after.participant.actor.where(reference.contains('Patient/')).count() = 1"
+        }
+      ]
+    },
+    {
       "resourceType": "CarePlan",
       "criteria": "CarePlan?subject=%patient",
       "interaction": ["search"]
@@ -54,6 +65,10 @@
       "interaction": ["search"]
     },
     {
+      "resourceType": "HealthcareService",
+      "interaction": ["read", "search"]
+    },
+    {
       "resourceType": "List",
       "criteria": "List?subject=%patient",
       "interaction": ["search"]
@@ -89,6 +104,25 @@
       "resourceType": "Procedure",
       "criteria": "Procedure?patient=%patient",
       "interaction": ["search"]
+    },
+    {
+      "resourceType": "Schedule",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Slot",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Slot",
+      "criteria": "Slot?status=busy",
+      "interaction": ["create"],
+      "writeConstraint": [
+        {
+          "language": "text/fhirpath",
+          "expression": "%after.status = 'busy'"
+        }
+      ]
     },
     {
       "resourceType": "ServiceRequest",

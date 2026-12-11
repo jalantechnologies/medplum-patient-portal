@@ -16,6 +16,15 @@ import {
   type AsynchronousResultState,
 } from "./asynchronous-operation";
 import type {
+  BookAppointmentParameters,
+  Booking,
+  BookingDirectory,
+  FindBookedAppointmentParameters,
+  FindOpenTimesParameters,
+  OpenTimes,
+  OpenTimeSearch,
+} from "./booking";
+import type {
   CarePlanPage,
   CarePlanSearch,
   CarePlanSummary,
@@ -121,6 +130,9 @@ export {
   type AppointmentSearch,
   type AsynchronousResult,
   type AsynchronousResultState,
+  type BookAppointmentParameters,
+  type Booking,
+  type BookingDirectory,
   type CarePlanPage,
   type CarePlanSearch,
   type CarePlanSummary,
@@ -137,6 +149,8 @@ export {
   type FamilyAccessLevel,
   type FamilyCareRequest,
   type FamilyRelationship,
+  type FindBookedAppointmentParameters,
+  type FindOpenTimesParameters,
   type FormerName,
   type GoalPage,
   type GoalSearch,
@@ -166,6 +180,8 @@ export {
   type MedicationRequestSearch,
   type MedicationsByReference,
   type Nullable,
+  type OpenTimes,
+  type OpenTimeSearch,
   type ProcedurePage,
   type ProcedureSearch,
   type RecordFilter,

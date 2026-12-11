@@ -4,6 +4,7 @@ import {
   AppointmentProvider,
 } from "./appointment.provider";
 import { AuthenticationProvider } from "./authentication.provider";
+import { BookingProvider } from "./booking.provider";
 import { CarePlanListProvider, CarePlanProvider } from "./care-plan.provider";
 import { CareTeamProvider } from "./care-team.provider";
 import { ConditionProvider } from "./condition.provider";
@@ -23,6 +24,7 @@ export {
   AppointmentListProvider,
   AppointmentProvider,
   AuthenticationProvider,
+  BookingProvider,
   CarePlanListProvider,
   CarePlanProvider,
   CareTeamProvider,
